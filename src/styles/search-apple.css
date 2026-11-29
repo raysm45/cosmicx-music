@@ -308,12 +308,12 @@
 .sa-cat{ isolation: isolate; }
 .sa-cat-img{
   position: absolute; right: 0; top: 0; width: 70%; height: 100%; object-fit: cover; object-position: center 22%;
-  filter: grayscale(1) contrast(1.25) brightness(1.12); mix-blend-mode: multiply; opacity: 0;
+  filter: grayscale(1) contrast(1.25) brightness(1.12); mix-blend-mode: multiply; animation: sa-img-in .5s ease both;
   -webkit-mask-image: linear-gradient(to left, #000 50%, transparent 100%);
           mask-image: linear-gradient(to left, #000 50%, transparent 100%);
-  transition: opacity .45s ease, transform .35s ease; pointer-events: none;
+  transition: transform .35s ease; pointer-events: none;
 }
-.sa-cat-img.is-in{ opacity: .95; }
+@keyframes sa-img-in{ from{ opacity: 0; } to{ opacity: .95; } }
 .sa-cat:hover .sa-cat-img{ transform: scale(1.04); }
 .sa-cat:hover{ filter: brightness(1.08); }
 .sa-cat:active{ transform: scale(.985); }

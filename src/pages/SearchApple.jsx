@@ -497,24 +497,47 @@ function pumpCat() {
     job().finally(() => { catActive--; pumpCat(); });
   }
 }
+const catFailed = new Set();
+
+function withTimeout(promise, ms = 8000) {
+  return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
+}
+function pickImage(o) {
+  return o?.image || o?.avatar || o?.banner || o?.thumbnail || o?.cover || null;
+}
+
+// Urutan: artistQuick (cepat) -> profil artis -> hasil pencarian (cover lagu teratas, pasti ada gambarnya).
+async function resolveCategoryImage(name) {
+  try {
+    const a = await withTimeout(Api.artistQuick(name));
+    if (a && isRelevantArtistMatch(a.name, name)) { const u = pickImage(a); if (u) return u; }
+  } catch { /* lanjut */ }
+  try {
+    const prof = await withTimeout(loadArtistProfile({ name }));
+    const u = pickImage(prof);
+    if (u) return u;
+  } catch { /* lanjut */ }
+  try {
+    const res = await withTimeout(Api.search(name));
+    if (res) {
+      const hit = (res.artists || []).find((x) => isRelevantArtistMatch(x?.name, name) && pickImage(x));
+      if (hit) return pickImage(hit);
+      const song = res.find?.((x) => x?.cover || x?.thumbnail);
+      if (song) return song.cover || song.thumbnail;
+    }
+  } catch { /* tanpa gambar */ }
+  return null;
+}
+
 function fetchCategoryImage(name) {
   const store = readCatStore();
   if (store[name]) return Promise.resolve(store[name]);
+  if (catFailed.has(name)) return Promise.resolve(null);
   if (catWaiting.has(name)) return catWaiting.get(name);
   const p = new Promise((resolve) => {
     catQueue.push(async () => {
-      let url = null;
-      try {
-        const prof = await loadArtistProfile({ name });
-        url = prof?.image || prof?.avatar || null;
-      } catch { /* lanjut ke fallback */ }
-      if (!url) {
-        try {
-          const a = await Api.artistQuick(name);
-          if (a && isRelevantArtistMatch(a.name, name)) url = a.image || a.avatar || null;
-        } catch { /* tanpa gambar */ }
-      }
-      if (url) { catStore[name] = url; writeCatStore(); }
+      const url = await resolveCategoryImage(name);
+      if (url) { catStore[name] = url; writeCatStore(); } else { catFailed.add(name); }
       catWaiting.delete(name);
       resolve(url);
     });
@@ -548,7 +571,9 @@ function useCategoryImage(name) {
 export function CategoryTile({ cat, onOpen, en }) {
   const label = en ? cat.label : (cat.labelId || cat.label);
   const q = (en ? cat.q : (cat.qId || cat.q)) || label;
-  const { ref, url, drop } = useCategoryImage(cat.artist);
+  // cat.img (opsional) = gambar sendiri, mis. "/categories/pop.jpg" di folder public; kalau ada, tidak perlu fetch.
+  const { ref, url: fetched, drop } = useCategoryImage(cat.img ? null : cat.artist);
+  const url = cat.img || fetched;
   return (
     <button ref={ref} type="button" className={`sa-cat${url ? " has-img" : ""}`} style={{ "--cat": cat.color }} onClick={() => onOpen(q)}>
       {url && (
@@ -559,7 +584,6 @@ export function CategoryTile({ cat, onOpen, en }) {
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          onLoad={(e) => e.currentTarget.classList.add("is-in")}
           onError={drop}
         />
       )}
