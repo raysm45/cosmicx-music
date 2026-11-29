@@ -1,0 +1,87 @@
+/*
+  Playlist & Album (halaman "immersive")
+
+  1. Hero cover full-bleed: gambar menutup seluruh lebar layar, termasuk di
+     belakang sidebar kiri dan panel kanan (keduanya kaca transparan).
+  2. Satu palet warna per halaman: warna diambil dari cover halaman itu sendiri
+     (--artist-bg). Background fluid / gradien body milik lagu yang sedang
+     diputar dimatikan selama di halaman ini, supaya tidak ada tepi keras di
+     bawah hero dan warna sidebar tidak beda dengan warna hero.
+*/
+
+/* ---------- 1. Hero full-bleed ---------- */
+
+.aivy-am-media.is-cover{
+  display: block;
+  padding-left: 0;
+  padding-right: 0;
+}
+.aivy-am-media.is-cover .aivy-animated-cover{
+  position: absolute; inset: 0;
+  width: 100% !important; height: 100% !important;
+  aspect-ratio: auto;
+  -webkit-mask-image: none; mask-image: none;
+}
+.aivy-am-media.is-cover :is(video, img, canvas, svg){
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center 32%;
+}
+.aivy-am-cover-bg{ display: none; }
+
+/* Hero sedikit lebih tinggi supaya cover terasa lega di layar lebar. */
+.aivy-am-page.is-cover-page{ --am-hero-h: min(80vh, 780px); }
+@media (max-width: 860px){
+  .aivy-am-page.is-cover-page{ --am-hero-h: min(64vh, 560px); }
+}
+
+/* Scrim: cover tetap jelas di bagian atas, lalu menyatu ke warna halaman di bawah. */
+.aivy-am-page.is-cover-page .aivy-am-media-scrim{
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, #000 22%, transparent) 0%,
+      transparent 16%),
+    linear-gradient(180deg,
+      transparent 38%,
+      color-mix(in srgb, var(--am-bg) 38%, transparent) 62%,
+      color-mix(in srgb, var(--am-bg) 78%, transparent) 82%,
+      var(--am-bg) 100%);
+}
+/* Blur bertingkat di tepi bawah saja, jangan menutupi seluruh gambar. */
+.aivy-am-page.is-cover-page .aivy-am-media-blur{ opacity: .85; }
+
+/* Tombol back/forward di atas gambar: konsisten di playlist maupun album. */
+body.aivy-artist-immersive .aivy-topbar .aivy-navbtn{
+  background: rgba(0,0,0,.32);
+  color: #fff;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+
+/* ---------- 2. Satu palet warna ---------- */
+
+/* Matikan warna dinamis lagu yang sedang diputar selama di halaman immersive. */
+body.aivy-artist-immersive .aivy-app-fluid{ display: none !important; }
+:root[data-cover-dyn] body.aivy-artist-immersive:not(#_){
+  background-image: none;
+  background-color: var(--artist-bg, var(--bg));
+}
+body.aivy-artist-immersive .aivy-shell,
+body.aivy-artist-immersive #aivy-content-scroll,
+body.aivy-artist-immersive .aivy-am-page{
+  background: var(--artist-bg, var(--bg));
+}
+
+/* Sidebar & panel kanan: kaca yang diwarnai palet halaman, sama di seluruh tinggi
+   (atas dan bawah), jadi tidak ada lagi pita warna yang terputus. */
+body.aivy-artist-immersive .aivy-sidebar,
+body.aivy-artist-immersive .aivy-rightpanel,
+body.aivy-artist-immersive .aivy-rightpanel-rail{
+  background: color-mix(in srgb, var(--artist-bg, var(--bg)) 46%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.25);
+  backdrop-filter: blur(28px) saturate(1.25);
+}
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-sidebar.sp-side{ background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* Daftar lagu: permukaan baris mengikuti palet halaman. */
+body.aivy-artist-immersive .aivy-am-body.is-tracklist{
+  background: var(--artist-bg, var(--bg));
+}

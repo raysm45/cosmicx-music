@@ -55,7 +55,7 @@ export function tintFromHsl(h, satPct) {
   const hue = Math.round(h);
   const s = Math.round(Math.min(52, Math.max(22, satPct)));
   return {
-    bg: `hsl(${hue} ${Math.round(Math.min(24, Math.max(8, s * 0.5)))}% 14%)`,
+    bg: `hsl(${hue} ${Math.round(Math.min(40, Math.max(14, s * 0.85)))}% 12%)`,
     accent: `hsl(${hue} ${Math.min(72, s + 24)}% 78%)`,
     accentInk: `hsl(${hue} ${Math.min(60, s + 10)}% 12%)`,
   };

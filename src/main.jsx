@@ -10,6 +10,7 @@ import "./styles/lossless-badge.css";
 import "./styles/home-mobile.css";
 import "./styles/explore-showcase.css";
 import "./styles/audio-fx.css";
+import "./styles/immersive-fix.css";
 import { applyLiquidGlass, readCachedLiquidGlass } from "./lib/perf.js";
 import { captureImpersonateToken } from "./lib/impersonate.js";
 import { warmExploreFeed } from "./lib/exploreCache.js";

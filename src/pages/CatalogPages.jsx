@@ -590,11 +590,8 @@ export function AlbumPage() {
         coverStyle
         media={(
           <>
-            <div className="aivy-am-cover-bg" aria-hidden="true">
-              <SmartCover src={albumCover} seed={"album-bg" + album.id + album.title} size={800} radius={0} style={{ width: "100%", height: "100%" }} />
-            </div>
             <AnimatedCover
-              src={albumCover} seed={"album-bg" + album.id + album.title} size={800} radius={0}
+              src={albumCover} seed={"album-bg" + album.id + album.title} size={1400} radius={0}
               song={album.title} artist={album.artist?.name}
               animated={!!settings.animatedArtwork} reduceMotion={reduceMotion}
               onColor={setArtColor}
