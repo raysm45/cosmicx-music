@@ -72,31 +72,38 @@ body.aivy-artist-immersive .aivy-am-page{
 }
 
 /* ---------- 3. Glass ala Apple Music (sidebar kiri & panel kanan) ----------
-   Dua kolom kaca setinggi layar yang menempel ke tepi kiri dan kanan: tanpa jarak,
-   tanpa sudut membulat. Hero full-bleed ada di belakangnya, jadi warna cover tembus
-   lewat blur kuat + saturasi tinggi. Pemisah ke konten cuma garis tipis di tepi dalam. */
+   Berlaku di SEMUA halaman desktop. Dua kolom kaca setinggi layar yang menempel ke
+   tepi kiri/kanan (tanpa jarak, tanpa sudut membulat). Efek kacanya dibangun dari:
+     - cahaya berwarna (accent cover / accent tema) yang terang di dekat konten, meredup ke bawah
+     - gradien putih di atas + kilau diagonal (specular)
+     - garis highlight tipis di tepi dalam dan glow lembut di dalam
+     - blur + saturasi tinggi untuk apa pun yang ada di belakangnya (hero di halaman immersive)
+   Jadi tetap terlihat seperti kaca walaupun di belakangnya cuma warna polos.        */
 
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile){
+.aivy-shell:not(.is-mobile){
   --lg-blur: 40px;
   --lg-sat: 1.9;
-  --lg-accent: var(--artist-accent, #c9a8ff);
-  /* tint tipis: biar yang di belakang kaca (hero) masih tembus */
-  --lg-tint: color-mix(in srgb, var(--artist-bg, #120d1c) 18%, transparent);
-  /* cahaya berwarna dari cover: terang di sudut dekat hero, meredup ke bawah */
+  --lg-accent: var(--artist-accent, var(--accent-strong, #c9a8ff));
+  --lg-base: var(--artist-bg, var(--bg));
+  --lg-tint: color-mix(in srgb, var(--lg-base) 18%, transparent);
   --lg-glow-l:
-    radial-gradient(130% 60% at 0% 0%, color-mix(in srgb, var(--lg-accent) 36%, transparent) 0%, transparent 72%),
-    radial-gradient(110% 50% at 100% 100%, color-mix(in srgb, var(--lg-accent) 26%, transparent) 0%, transparent 70%);
+    radial-gradient(130% 60% at 0% 0%, color-mix(in srgb, var(--lg-accent) 38%, transparent) 0%, transparent 72%),
+    radial-gradient(110% 50% at 100% 100%, color-mix(in srgb, var(--lg-accent) 24%, transparent) 0%, transparent 70%);
   --lg-glow-r:
-    radial-gradient(130% 60% at 100% 0%, color-mix(in srgb, var(--lg-accent) 36%, transparent) 0%, transparent 72%),
-    radial-gradient(110% 50% at 0% 100%, color-mix(in srgb, var(--lg-accent) 26%, transparent) 0%, transparent 70%);
-  /* permukaan kaca: terang di atas, makin bening ke bawah */
+    radial-gradient(130% 60% at 100% 0%, color-mix(in srgb, var(--lg-accent) 38%, transparent) 0%, transparent 72%),
+    radial-gradient(110% 50% at 0% 100%, color-mix(in srgb, var(--lg-accent) 24%, transparent) 0%, transparent 70%);
   --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.07) 34%, rgba(255,255,255,.03) 70%, rgba(255,255,255,.08) 100%);
-  --lg-edge: rgba(255,255,255,.22);
-  --lg-divider: rgba(255,255,255,.12);
+  --lg-spec: linear-gradient(160deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.05) 22%, transparent 40%);
+  --lg-edge: color-mix(in srgb, var(--ink) 18%, transparent);
+  --lg-divider: color-mix(in srgb, var(--ink) 12%, transparent);
   --lg-shadow-in: inset 0 1px 0 rgba(255,255,255,.34), inset 0 0 44px rgba(255,255,255,.06);
 }
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile){
+  --lg-edge: rgba(255,255,255,.22);
+  --lg-divider: rgba(255,255,255,.12);
+}
 
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side, .aivy-rightpanel){
+.aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side, .aivy-rightpanel){
   position: relative;
   z-index: 3; /* hero (fixed, z-index 0) tidak boleh menimpa kaca */
   -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.08);
@@ -104,46 +111,37 @@ body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side
   border: 0;
   border-radius: 0;
   margin: 0;
-  /* teks di atas kaca selalu terang, apa pun tema aplikasinya */
+}
+.aivy-shell:not(.is-mobile) .aivy-sidebar.sp-side{
+  background: var(--lg-spec), var(--lg-sheen), var(--lg-glow-l), var(--lg-tint);
+  padding: 0; gap: 0; overflow: visible;
+  box-shadow: var(--lg-shadow-in), inset -1px 0 0 var(--lg-edge), 10px 0 36px -14px rgba(0,0,0,.45);
+}
+.aivy-shell:not(.is-mobile) .aivy-rightpanel{
+  background: var(--lg-spec), var(--lg-sheen), var(--lg-glow-r), var(--lg-tint);
+  box-shadow: var(--lg-shadow-in), inset 1px 0 0 var(--lg-edge), -10px 0 36px -14px rgba(0,0,0,.45);
+}
+
+/* Di halaman immersive teks di atas kaca selalu terang, apa pun tema aplikasinya. */
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side, .aivy-rightpanel){
   --ink: #f5f3fa; --ink-dim: rgba(245,243,250,.76); --ink-faint: rgba(245,243,250,.54);
   --bg: var(--artist-bg, #120d1c);
   color: var(--ink);
 }
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-sidebar.sp-side{
-  background: var(--lg-sheen), var(--lg-glow-l), var(--lg-tint);
-}
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-rightpanel{
-  background: var(--lg-sheen), var(--lg-glow-r), var(--lg-tint);
-}
-
-/* Kolom kiri: nempel ke tepi kiri, panel-panel di dalamnya rata (tanpa kartu melayang). */
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-sidebar.sp-side{
-  padding: 0; gap: 0; overflow: visible;
-  box-shadow: var(--lg-shadow-in), inset -1px 0 0 var(--lg-edge), 10px 0 36px -14px rgba(0,0,0,.45);
-}
-/* Kolom kanan: nempel ke tepi kanan. */
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-rightpanel{
-  box-shadow: var(--lg-shadow-in), inset 1px 0 0 var(--lg-edge), -10px 0 36px -14px rgba(0,0,0,.45);
-}
-/* Kilau diagonal tipis (specular) di bagian atas kaca. */
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side, .aivy-rightpanel)::before{
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 42%; z-index: 0; pointer-events: none;
-  background: linear-gradient(160deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.05) 38%, transparent 60%);
-}
 
 /* Panel di dalam sidebar: transparan, dipisah garis tipis saja. */
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .sp-side .sp-panel{
+.aivy-shell:not(.is-mobile) .sp-side .sp-panel{
   background: transparent; border: 0; border-radius: 0; box-shadow: none;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .sp-side .sp-nav-panel{
+.aivy-shell:not(.is-mobile) .sp-side .sp-nav-panel{
   padding-top: 16px; border-bottom: 1px solid var(--lg-divider);
 }
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .sp-side .sp-side-foot{
+.aivy-shell:not(.is-mobile) .sp-side .sp-side-foot{
   border-top: 1px solid var(--lg-divider);
 }
 
-/* Kartu di dalam panel kanan: kaca bening saja, blur-nya sudah dari kolom induk
+/* Kartu di dalam panel kanan (immersive): kaca bening saja, blur-nya sudah dari kolom induk
    (backdrop-filter bersarang justru membuat kaca jadi rata). */
 body.aivy-artist-immersive .aivy-rightpanel :is(.aivy-nowplaying-about.is-glass, .aivy-credits-card.is-glass, .aivy-credits-card, .aivy-panel-card){
   background: rgba(255,255,255,.07);
@@ -153,8 +151,8 @@ body.aivy-artist-immersive .aivy-rightpanel :is(.aivy-nowplaying-about.is-glass,
 }
 /* Pengguna yang mematikan transparansi di OS: pakai permukaan solid. */
 @media (prefers-reduced-transparency: reduce){
-  body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side, .aivy-rightpanel){
-    background: color-mix(in srgb, var(--artist-bg, #120d1c) 92%, #fff);
+  .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side, .aivy-rightpanel){
+    background: color-mix(in srgb, var(--lg-base) 92%, #fff);
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
 }
