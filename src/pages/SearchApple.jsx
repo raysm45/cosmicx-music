@@ -1,5 +1,7 @@
-import React from "react";
-import { ChevronRight, Play, Pause, MoreHorizontal } from "lucide-react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
+import { ChevronRight, Play, Pause, MoreHorizontal, X, RotateCcw, RotateCw, Maximize, Minimize, Volume2, VolumeX } from "lucide-react";
+import { Api } from "../lib/api.js";
 import { useUI, usePlayer } from "../context.jsx";
 import { useRouter } from "../router.jsx";
 import { SmartCover } from "../lib/brand.jsx";
@@ -136,5 +138,273 @@ export function SongCell({ track }) {
         <MoreHorizontal size={16} />
       </button>
     </div>
+  );
+}
+
+// Kartu album / playlist polos ala Apple Music: cover persegi, judul, lalu baris kecil di bawahnya.
+// Tombol play kecil muncul di kiri bawah cover saat hover (bukan bulatan besar).
+export function AppleCard({ kind = "album", item }) {
+  const { navigate } = useRouter();
+  const { playList } = usePlayer();
+  const { settings } = useUI();
+  const en = settings.language === "en";
+
+  const title = item.title || item.name || "";
+  const cover = item.cover || item.thumbnail || null;
+  const sub = kind === "playlist"
+    ? (item.owner?.name || item.owner || item.author?.name || item.author || item.curator || (en ? "Playlist" : "Playlist"))
+    : [item.artist?.name || item.artistLine || "", item.releaseDate ? String(item.releaseDate).slice(0, 4) : ""].filter(Boolean).join(" \u00b7 ");
+
+  const open = () => navigate(kind === "playlist" ? "playlist" : "album", { params: { id: item.id } });
+  const playAll = async (e) => {
+    e.stopPropagation();
+    try {
+      const full = kind === "playlist" ? await Api.ytPlaylist(item.id) : await Api.album(item.id);
+      const tracks = full?.tracks || full?.songs;
+      if (tracks?.length) playList(tracks, 0);
+    } catch { /* abaikan */ }
+  };
+
+  return (
+    <div className="sa-card" role="button" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }}>
+      <span className="sa-card-art">
+        <SmartCover src={cover} seed={kind + (item.id || "") + title} size={240} radius={8} style={{ width: "100%", height: "100%" }} />
+        <span className="sa-card-shade" />
+        <button type="button" className="sa-card-play" onClick={playAll} aria-label={en ? "Play" : "Putar"}>
+          <Play size={16} fill="currentColor" />
+        </button>
+        <span className="sa-card-more" aria-hidden="true"><MoreHorizontal size={15} /></span>
+      </span>
+      <span className="sa-card-title">
+        <span className="txt">{title}</span>
+        {item.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+      </span>
+      {sub ? <span className="sa-card-sub">{sub}</span> : null}
+    </div>
+  );
+}
+
+// Kartu video 16:9 (section Music Videos).
+export function VideoCard({ video, onOpen }) {
+  const { settings } = useUI();
+  const en = settings.language === "en";
+  return (
+    <div className="sa-vcard" role="button" tabIndex={0} onClick={() => onOpen(video)} onKeyDown={(e) => { if (e.key === "Enter") onOpen(video); }}>
+      <span className="sa-vcard-art">
+        <SmartCover src={video.cover} seed={"mv" + video.id + video.title} size={320} radius={8} style={{ width: "100%", height: "100%" }} />
+        <span className="sa-card-shade" />
+        <span className="sa-card-play" aria-label={en ? "Play video" : "Putar video"}><Play size={16} fill="currentColor" /></span>
+      </span>
+      <span className="sa-card-title">
+        <span className="txt">{video.title}</span>
+        {video.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+      </span>
+      {video.artistName ? <span className="sa-card-sub">{video.artistName}</span> : null}
+    </div>
+  );
+}
+
+function fmtTime(sec) {
+  const n = Math.max(0, Math.floor(Number(sec) || 0));
+  return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
+}
+
+// Player video layar penuh ala Apple Music: latar hitam, tombol X kiri atas, judul + progress + kontrol di bawah.
+export function AppleVideoPlayer({ video, onClose }) {
+  const { settings, t } = useUI();
+  const { isPlaying: audioPlaying, togglePlay: toggleAudio } = usePlayer();
+  const en = settings.language === "en";
+  const stageRef = useRef(null);
+  const videoRef = useRef(null);
+  const hlsRef = useRef(null);
+  const hideTimer = useRef(null);
+  const playingRef = useRef(false);
+  const pausedAudioRef = useRef(false);
+
+  const [src, setSrc] = useState(null);
+  const [streamType, setStreamType] = useState("mp4");
+  const [status, setStatus] = useState("loading");
+  const [playing, setPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [current, setCurrent] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+
+  const vId = video?.videoId || video?.id || null;
+
+  const markPlaying = useCallback((v) => { playingRef.current = v; setPlaying(v); }, []);
+  const poke = useCallback(() => {
+    setHidden(false);
+    clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => { if (playingRef.current) setHidden(true); }, 2600);
+  }, []);
+
+  // Hentikan audio utama selama video diputar, lanjutkan lagi waktu ditutup.
+  useEffect(() => {
+    if (audioPlaying) { pausedAudioRef.current = true; toggleAudio(); }
+    document.body.classList.add("aivy-video-open");
+    const onKey = (e) => {
+      if (e.key === "Escape" && !document.fullscreenElement) onClose?.();
+      if (e.key === " ") { e.preventDefault(); togglePlay(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.classList.remove("aivy-video-open");
+      clearTimeout(hideTimer.current);
+      if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+      if (videoRef.current) { videoRef.current.pause(); videoRef.current.removeAttribute("src"); }
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const close = () => {
+    onClose?.();
+    if (pausedAudioRef.current) { pausedAudioRef.current = false; setTimeout(() => toggleAudio(), 0); }
+  };
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!vId) { setStatus("error"); return undefined; }
+    let alive = true;
+    setStatus("loading");
+    Api.musicVideoStream(vId)
+      .then(({ url, type }) => { if (alive) { setSrc(url); setStreamType(type); setStatus("ready"); } })
+      .catch(() => { if (alive) setStatus("error"); });
+    return () => { alive = false; };
+  }, [vId]);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (status !== "ready" || !src || !el) return undefined;
+    let cancelled = false;
+    const tryPlay = () => {
+      const pr = el.play();
+      if (pr?.then) pr.then(() => !cancelled && markPlaying(true)).catch(() => !cancelled && markPlaying(false));
+    };
+    if (streamType === "hls") {
+      let hls = null;
+      import("hls.js").then((mod) => {
+        if (cancelled) return;
+        const Hls = mod.default || mod;
+        if (!Hls.isSupported()) { setStatus("error"); return; }
+        hls = new Hls({ enableWorker: true, backBufferLength: 60 });
+        hlsRef.current = hls;
+        hls.loadSource(src);
+        hls.attachMedia(el);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => !cancelled && tryPlay());
+        hls.on(Hls.Events.ERROR, (_e, d) => { if (d?.fatal && !cancelled) setStatus("error"); });
+      }).catch(() => !cancelled && setStatus("error"));
+      return () => { cancelled = true; if (hls) { hls.destroy(); hlsRef.current = null; } };
+    }
+    el.src = src;
+    tryPlay();
+    return () => { cancelled = true; };
+  }, [status, src, streamType, markPlaying]);
+
+  function togglePlay() {
+    const el = videoRef.current;
+    if (!el || el.readyState === 0) return;
+    if (el.paused) el.play().catch(() => {}); else el.pause();
+  }
+  const skip = (d) => {
+    const el = videoRef.current;
+    if (!el || !Number.isFinite(el.duration)) return;
+    el.currentTime = Math.min(Math.max(el.currentTime + d, 0), el.duration);
+  };
+  const seek = (e) => {
+    const el = videoRef.current;
+    if (!el || !Number.isFinite(el.duration)) return;
+    const v = Number(e.target.value) || 0;
+    el.currentTime = v;
+    setCurrent(v);
+  };
+  const changeVolume = (e) => {
+    const v = Number(e.target.value);
+    const el = videoRef.current;
+    setVolume(v);
+    if (el) { el.volume = v; el.muted = v === 0; }
+    setMuted(v === 0);
+  };
+  const toggleMute = () => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.muted = !el.muted;
+    setMuted(el.muted);
+  };
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else stageRef.current?.requestFullscreen?.().catch(() => {});
+  };
+
+  const label = en ? "MUSIC VIDEO" : "VIDEO MUSIK";
+  const heading = [video.title, video.artistName].filter(Boolean).join(" \u00b7 ");
+  const pct = duration > 0 ? (current / duration) * 100 : 0;
+
+  return createPortal(
+    <div className={`sa-vp${hidden ? " is-idle" : ""}`} ref={stageRef} onMouseMove={poke} onTouchStart={poke} role="dialog" aria-modal="true" aria-label={video.title}>
+      <video
+        ref={videoRef}
+        className="sa-vp-video"
+        poster={video.cover || undefined}
+        playsInline
+        onClick={togglePlay}
+        onPlay={() => { markPlaying(true); poke(); }}
+        onPause={() => { markPlaying(false); setHidden(false); }}
+        onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime || 0)}
+        onLoadedMetadata={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onDurationChange={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onEnded={() => markPlaying(false)}
+      />
+
+      <button type="button" className="sa-vp-close" onClick={close} aria-label={t("close")}><X size={14} strokeWidth={3} /></button>
+
+      {status === "loading" && <div className="sa-vp-msg"><span className="sa-vp-spin" /></div>}
+      {status === "error" && <div className="sa-vp-msg">{t("videoUnavailable")}</div>}
+
+      <div className="sa-vp-bottom" onClick={(e) => e.stopPropagation()}>
+        <div className="sa-vp-label">{label}</div>
+        <div className="sa-vp-title">{heading}</div>
+
+        <div className="sa-vp-progress">
+          <span className="sa-vp-time">{fmtTime(current)}</span>
+          <div className="sa-vp-bar">
+            <div className="sa-vp-bar-fill" style={{ width: `${pct}%` }} />
+            <div className="sa-vp-bar-knob" style={{ left: `${pct}%` }} />
+            <input type="range" min={0} max={duration > 0 ? duration : 0} step={0.1} value={Math.min(current, duration || 0)} onChange={seek} disabled={!duration} aria-label="Seek" />
+          </div>
+          <span className="sa-vp-time">-{fmtTime(Math.max(duration - current, 0))}</span>
+        </div>
+
+        <div className="sa-vp-controls">
+          <div className="sa-vp-left">
+            <button type="button" className="sa-vp-btn" onClick={toggleMute} aria-label={muted ? t("unmute") : t("mute")}>
+              {muted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            </button>
+            <input className="sa-vp-vol" type="range" min={0} max={1} step={0.02} value={muted ? 0 : volume} onChange={changeVolume} aria-label="Volume" />
+          </div>
+          <div className="sa-vp-center">
+            <button type="button" className="sa-vp-btn sa-vp-skip" onClick={() => skip(-10)} aria-label="-10s"><RotateCcw size={22} /><i>10</i></button>
+            <button type="button" className="sa-vp-btn sa-vp-main" onClick={togglePlay} aria-label={playing ? t("pause") : t("play")}>
+              {playing ? <Pause size={26} fill="currentColor" /> : <Play size={26} fill="currentColor" />}
+            </button>
+            <button type="button" className="sa-vp-btn sa-vp-skip" onClick={() => skip(10)} aria-label="+10s"><RotateCw size={22} /><i>10</i></button>
+          </div>
+          <div className="sa-vp-right">
+            <button type="button" className="sa-vp-btn" onClick={toggleFullscreen} aria-label={fullscreen ? t("exitFullscreen") : t("fullscreen")}>
+              {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }

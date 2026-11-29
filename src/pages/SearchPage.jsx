@@ -3,9 +3,9 @@ import { Search, X, Clock, TrendingUp, ArrowLeft, ArrowUpLeft, Mic, Music2, Smil
 import { Api } from "../lib/api.js";
 import { useUI, usePlayer } from "../context.jsx";
 import { useRouter } from "../router.jsx";
-import { TrackRow, HoverRail, SkeletonList, CardAlbum, CardArtist, filterExplicit } from "../components.jsx";
+import { TrackRow, HoverRail, SkeletonList, CardArtist, filterExplicit } from "../components.jsx";
 import { SmartCover } from "../lib/brand.jsx";
-import { AppleSection, TopResultCard, ArtistCircle, SongCell } from "./SearchApple.jsx";
+import { AppleSection, TopResultCard, ArtistCircle, SongCell, AppleCard, VideoCard, AppleVideoPlayer } from "./SearchApple.jsx";
 import { loadArtistProfile, peekArtistProfile } from "../lib/artistProfile.js";
 import { useAnimatedList } from "../lib/useAnimatedList.js";
 import {
@@ -72,6 +72,28 @@ function renderLiveText(text, needle) {
   );
 }
 
+function normalizeVideo(v) {
+  const id = v?.videoId || v?.id;
+  if (!id) return null;
+  const artistName = typeof v.artist === "string" ? v.artist : (v.artist?.name || v.artists?.[0]?.name || v.author?.name || (typeof v.author === "string" ? v.author : "") || "");
+  return {
+    ...v,
+    id,
+    videoId: id,
+    title: v.title || "",
+    cover: v.thumbnail || v.cover || null,
+    artist: typeof v.artist === "string" ? { name: v.artist } : (v.artist || (artistName ? { name: artistName } : null)),
+    artistName,
+    explicit: !!v.explicit,
+  };
+}
+
+function normalizePlaylist(p) {
+  const id = p?.id || p?.playlistId || p?.browseId;
+  if (!id) return null;
+  return { ...p, id, title: p.title || p.name || "", cover: p.thumbnail || p.cover || null };
+}
+
 const EMPTY_LIVE = { q: "", suggestions: [], titles: [] };
 const VOICE_BARS = 23;
 
@@ -94,6 +116,9 @@ export function SearchPage() {
   const [artistHit, setArtistHit] = useState(null);
   const [artistHits, setArtistHits] = useState([]);
   const [albumHits, setAlbumHits] = useState([]);
+  const [videoHits, setVideoHits] = useState([]);
+  const [playlistHits, setPlaylistHits] = useState([]);
+  const [videoModal, setVideoModal] = useState(null);
   const [topResult, setTopResult] = useState(null);
   const [activeTab, setActiveTab] = useState("all");
   const [topArtistDetail, setTopArtistDetail] = useState(null);
@@ -202,7 +227,7 @@ export function SearchPage() {
       if (q.trim()) doSearch(q);
       else {
         setResults([]); setHasSearched(false); setSearching(false);
-        setArtistHit(null); setArtistHits([]); setAlbumHits([]); setTopResult(null);
+        setArtistHit(null); setArtistHits([]); setAlbumHits([]); setVideoHits([]); setPlaylistHits([]); setTopResult(null);
       }
     };
     window.addEventListener("popstate", onPop);
@@ -232,7 +257,11 @@ export function SearchPage() {
       extraAlbums
     );
     setAlbumHits(mergedAlbums);
-    const hasAny = (res && res.length > 0) || mergedAlbums.length > 0 || !!(matchedQuickArtist || topArtistCandidate) || (Array.isArray(res?.artists) && res.artists.length > 0);
+    const vids = (Array.isArray(res?.videos) ? res.videos : []).map(normalizeVideo).filter(Boolean);
+    const pls = (Array.isArray(res?.playlists) ? res.playlists : []).map(normalizePlaylist).filter(Boolean);
+    setVideoHits(vids);
+    setPlaylistHits(pls);
+    const hasAny = (res && res.length > 0) || mergedAlbums.length > 0 || vids.length > 0 || pls.length > 0 || !!(matchedQuickArtist || topArtistCandidate) || (Array.isArray(res?.artists) && res.artists.length > 0);
     setNoResults(!hasAny);
     if (res && res[0] && res[0].videoId) {
       saveRecentSearchThumb(trimmed, res[0]);
@@ -244,7 +273,7 @@ export function SearchPage() {
     const trimmed = q.trim();
     if (!trimmed) {
       setResults([]); setHasSearched(false); setSearching(false);
-      setArtistHit(null); setArtistHits([]); setAlbumHits([]); setTopResult(null); setNextCursor(null);
+      setArtistHit(null); setArtistHits([]); setAlbumHits([]); setVideoHits([]); setPlaylistHits([]); setTopResult(null); setNextCursor(null);
       return;
     }
     const seq = ++requestSeqRef.current;
@@ -260,7 +289,7 @@ export function SearchPage() {
     setResults([]);
     setArtistHit(null);
     setArtistHits([]);
-    setAlbumHits([]);
+    setAlbumHits([]); setVideoHits([]); setPlaylistHits([]);
     setTopResult(null);
     setNextCursor(null);
     setSearching(true);
@@ -319,7 +348,7 @@ export function SearchPage() {
       debouncedPrefetch.cancel?.();
       stopLive();
       setSuggestions([]); setResults([]); setHasSearched(false); setSearching(false);
-      setNextCursor(null); setArtistHit(null); setArtistHits([]); setAlbumHits([]); setTopResult(null);
+      setNextCursor(null); setArtistHit(null); setArtistHits([]); setAlbumHits([]); setVideoHits([]); setPlaylistHits([]); setTopResult(null);
       setLiveData(EMPTY_LIVE);
       return;
     }
@@ -615,6 +644,8 @@ export function SearchPage() {
     return cols;
   }, [sortedList]);
 
+  const visibleVideos = useMemo(() => (settings.explicitContent === false ? videoHits.filter((v) => !v.explicit) : videoHits), [videoHits, settings.explicitContent]);
+
   return (
     <div className="aivy-view-enter">
       <div className="aivy-search-head-v2 sp-search-head">
@@ -808,7 +839,7 @@ export function SearchPage() {
             <AppleSection title={tt("Album", "Albums")} onMore={() => setActiveTab("albums")}>
               <HoverRail className="sa-albums-rail">
                 {visibleAlbums.slice(0, 12).map((alb) => (
-                  <CardAlbum key={alb.id || alb.title} album={alb} />
+                  <AppleCard key={alb.id || alb.title} kind="album" item={alb} />
                 ))}
               </HoverRail>
             </AppleSection>
@@ -822,6 +853,22 @@ export function SearchPage() {
                     {col.map((tr) => <SongCell key={tr.id} track={tr} />)}
                   </div>
                 ))}
+              </HoverRail>
+            </AppleSection>
+          )}
+
+          {playlistHits.length > 0 && (
+            <AppleSection title={tt("Playlist", "Playlists")}>
+              <HoverRail className="sa-albums-rail">
+                {playlistHits.slice(0, 12).map((pl) => <AppleCard key={pl.id} kind="playlist" item={pl} />)}
+              </HoverRail>
+            </AppleSection>
+          )}
+
+          {visibleVideos.length > 0 && (
+            <AppleSection title={tt("Video Musik", "Music Videos")}>
+              <HoverRail className="sa-videos-rail">
+                {visibleVideos.slice(0, 12).map((v) => <VideoCard key={v.id} video={v} onOpen={setVideoModal} />)}
               </HoverRail>
             </AppleSection>
           )}
@@ -844,9 +891,9 @@ export function SearchPage() {
       {hasSearched && !searching && activeTab === "albums" && (
         visibleAlbums.length > 0 ? (
           <section className="aivy-section" style={{ marginTop: 0 }}>
-            <div className="aivy-grid">
+            <div className="sa-grid">
               {visibleAlbums.map((alb) => (
-                <CardAlbum key={alb.id || alb.title} album={alb} />
+                <AppleCard key={alb.id || alb.title} kind="album" item={alb} />
               ))}
             </div>
           </section>
@@ -877,6 +924,8 @@ export function SearchPage() {
       {hasSearched && !searching && noResults && sortedList.length === 0 && visibleAlbums.length === 0 && allArtists.length === 0 && (
         <div className="aivy-empty"><Search size={34} color="var(--ink-faint)" /><div className="title">{t("noResults")}</div><div className="sub">{t("noResultsSub")}</div></div>
       )}
+
+      {videoModal && <AppleVideoPlayer video={videoModal} onClose={() => setVideoModal(null)} />}
 
       {listening && (
         <div className="aivy-voice-overlay">

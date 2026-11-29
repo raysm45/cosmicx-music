@@ -72,6 +72,7 @@ export const Api = {
     mapped.artists = extras?.artists || [];
     mapped.albums = extras?.albums || [];
     mapped.videos = extras?.videos || [];
+    mapped.playlists = extras?.playlists || [];
     mapped.top = extras?.top || null;
     return mapped;
   },
