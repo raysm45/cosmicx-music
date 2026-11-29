@@ -137,9 +137,10 @@ body.aivy-artist-immersive .aivy-shell:not(.is-mobile){ --shell-divider: color-m
   border-color: var(--glass-edge);
 }
 
-@media (prefers-reduced-transparency: reduce){
-  :root, :root[data-cover-dyn]{ --glass-fill: var(--bg-elev); --glass-fill-2: var(--bg-elev-2); --glass-edge: var(--line); --glass-hi: transparent; }
-}
+/* CATATAN: override @media (prefers-reduced-transparency: reduce) dihapus.
+   Di Windows, media query ini aktif saat "Transparency effects" OFF — akibatnya
+   semua kaca (menu, popover, modal, mini-player, tabbar) jadi solid dan blur hilang.
+   Sekarang glass selalu jalan, tidak bergantung setelan OS. */
 :root[data-contrast="high"]{ --glass-edge: var(--ink-faint); --glass-hi: transparent; }
 
 @media (max-width: 860px){

@@ -147,13 +147,10 @@ body.aivy-artist-immersive .aivy-rightpanel :is(.aivy-nowplaying-about.is-glass,
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-/* Pengguna yang mematikan transparansi di OS: gradien tetap, hanya dibuat hampir solid tanpa blur. */
-@media (prefers-reduced-transparency: reduce){
-  .aivy-shell:not(.is-mobile){ --sg-a-top: 96%; --sg-a-bot: 98%; }
-  .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side, .aivy-rightpanel){
-    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  }
-}
+/* CATATAN: blok @media (prefers-reduced-transparency: reduce) di sini dihapus.
+   Blok lama menaikkan fill ke 96%/98% dan mematikan backdrop-filter, jadi kaca
+   hilang total. Di Windows, media query ini aktif saat "Transparency effects" OFF,
+   sehingga efek glass mati di mesin itu. Blur sekarang selalu jalan. */
 
 /* Daftar lagu: permukaan baris mengikuti palet halaman. */
 body.aivy-artist-immersive .aivy-am-body.is-tracklist{
