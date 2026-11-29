@@ -1,0 +1,125 @@
+/* Hasil pencarian ala Apple Music: bersih, datar, banyak ruang kosong. */
+
+/* ---------- Tab filter: pil datar tanpa border & tanpa badge angka ---------- */
+.aivy-search-tabs{ gap: 4px; padding: 0 0 6px; margin-bottom: 0; }
+.aivy-search-tab{
+  height: 32px; padding: 0 14px; border: none; background: transparent;
+  color: var(--ink-dim); font-size: 13.5px; font-weight: 600;
+}
+.aivy-search-tab svg, .aivy-search-tab .cnt{ display: none; }
+.aivy-search-tab:hover{ background: var(--bg-elev-2); color: var(--ink); border-color: transparent; }
+.aivy-search-tab.active{ background: var(--bg-elev-3); color: var(--ink); }
+
+/* ---------- Section ---------- */
+.sa-section{ margin: 26px 0 0; min-width: 0; }
+.sa-section:first-of-type{ margin-top: 10px; }
+.sa-title{
+  display: inline-flex; align-items: center; gap: 2px; margin: 0 0 14px; padding: 0;
+  background: none; border: none; color: var(--ink);
+  font-family: var(--font-body); font-size: 20px; font-weight: 700; letter-spacing: -.01em;
+}
+.sa-title svg{ color: var(--ink-faint); margin-top: 2px; transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.sa-title.is-link{ cursor: pointer; }
+.sa-title.is-link:hover svg{ color: var(--ink); transform: translateX(2px); }
+
+/* ---------- Top Results ---------- */
+.sa-top-grid{
+  display: grid; gap: 14px 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sa-top-card{
+  display: flex; align-items: center; gap: 16px; min-width: 0;
+  padding: 12px; border-radius: 10px; cursor: pointer;
+  background: var(--bg-elev-2); border: 1px solid var(--line);
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.sa-top-card:hover{ background: var(--bg-elev-3); border-color: var(--ink-faint); }
+.sa-top-card.is-current .sa-top-title{ color: var(--accent-strong); }
+.sa-top-art{
+  position: relative; flex-shrink: 0; width: 88px; height: 88px;
+  border-radius: 8px; overflow: hidden; background: var(--bg-elev-3);
+}
+.sa-top-art.is-round{ border-radius: 50%; }
+.sa-top-art :is(img, svg){ width: 100%; height: 100%; object-fit: cover; }
+.sa-top-art.is-round :is(img, svg){ border-radius: 50% !important; }
+.sa-top-play{
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.45); color: #fff; opacity: 0; transition: opacity var(--dur-fast) var(--ease);
+}
+.sa-top-card:hover .sa-top-play, .sa-top-card.is-current .sa-top-play{ opacity: 1; }
+.sa-top-meta{ min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sa-top-title{
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  font-size: 15px; font-weight: 600; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sa-top-sub{ font-size: 13px; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 1100px){ .sa-top-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px){
+  .sa-top-grid{ grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .sa-top-card{ padding: 6px 4px; gap: 14px; background: transparent; border-color: transparent; border-radius: 8px; }
+  .sa-top-card:hover{ background: var(--bg-elev-2); border-color: transparent; }
+  .sa-top-art{ width: 56px; height: 56px; border-radius: 6px; }
+  .sa-top-art.is-round{ border-radius: 50%; }
+  .sa-title{ font-size: 19px; }
+}
+
+/* ---------- Artists ---------- */
+.sa-artist{
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: 140px; cursor: pointer; text-align: center;
+}
+.sa-artist-art{
+  width: 140px; height: 140px; border-radius: 50%; overflow: hidden;
+  background: var(--bg-elev-3); transition: transform var(--dur-fast) var(--ease);
+}
+.sa-artist:hover .sa-artist-art{ transform: scale(1.03); }
+.sa-artist-art :is(img, svg){ width: 100%; height: 100%; object-fit: cover; border-radius: 50% !important; }
+.sa-artist-name{
+  max-width: 100%; font-size: 13px; font-weight: 600; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sa-artists-rail .aivy-hoverrail-track{ gap: 20px; }
+@media (max-width: 640px){
+  .sa-artist{ width: 112px; }
+  .sa-artist-art{ width: 112px; height: 112px; }
+}
+
+/* ---------- Albums (pakai CardAlbum bawaan, cuma dirapikan) ---------- */
+.sa-albums-rail .aivy-hoverrail-track{ gap: 18px; }
+.sa-albums-rail .aivy-card{ width: 196px; }
+@media (max-width: 640px){ .sa-albums-rail .aivy-card{ width: 150px; } }
+
+/* ---------- Songs: kolom berisi 3 baris, digeser ke samping ---------- */
+.sa-songs-rail .aivy-hoverrail-track{ gap: 28px; }
+.sa-song-col{ width: min(400px, 82vw); display: flex; flex-direction: column; }
+.sa-song{
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+  padding: 7px 4px; border-bottom: 1px solid var(--line); border-radius: 0;
+}
+.sa-song-col .sa-song:last-child{ border-bottom-color: transparent; }
+.sa-song:hover{ background: var(--bg-elev-2); border-radius: 8px; border-bottom-color: transparent; }
+.sa-song-thumb{
+  position: relative; flex-shrink: 0; width: 44px; height: 44px; padding: 0;
+  border: none; background: var(--bg-elev-3); border-radius: 6px; overflow: hidden; cursor: pointer;
+}
+.sa-song-thumb :is(img, svg){ width: 100%; height: 100%; object-fit: cover; }
+.sa-song-hover{
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.5); color: #fff; opacity: 0; transition: opacity var(--dur-fast) var(--ease);
+}
+.sa-song:hover .sa-song-hover, .sa-song.is-current .sa-song-hover{ opacity: 1; }
+.sa-song-meta{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+.sa-song-title{ display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; font-weight: 500; color: var(--ink); }
+.sa-song-title .txt{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sa-song.is-current .sa-song-title .txt{ color: var(--accent-strong); font-weight: 600; }
+.sa-song-artist{ font-size: 13px; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sa-song-more{
+  flex-shrink: 0; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  border: none; background: transparent; border-radius: 50%; color: var(--ink-dim); cursor: pointer;
+  opacity: 0; transition: opacity var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.sa-song:hover .sa-song-more, .sa-song-more:focus-visible{ opacity: 1; }
+.sa-song-more:hover{ background: var(--bg-elev-3); color: var(--ink); }
+@media (hover: none){ .sa-song-more{ opacity: 1; } }

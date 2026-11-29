@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { Search, X, Clock, TrendingUp, ArrowLeft, ArrowUpLeft, Mic, Music2, Smile, Globe, ChevronLeft, ChevronRight, Play, Check, UserPlus, Disc, Mic2 } from "lucide-react";
+import { Search, X, Clock, TrendingUp, ArrowLeft, ArrowUpLeft, Mic, Music2, Smile, Globe, ChevronLeft, ChevronRight, Disc, Mic2 } from "lucide-react";
 import { Api } from "../lib/api.js";
 import { useUI, usePlayer } from "../context.jsx";
 import { useRouter } from "../router.jsx";
 import { TrackRow, HoverRail, SkeletonList, CardAlbum, CardArtist, filterExplicit } from "../components.jsx";
 import { SmartCover } from "../lib/brand.jsx";
+import { AppleSection, TopResultCard, ArtistCircle, SongCell } from "./SearchApple.jsx";
 import { loadArtistProfile, peekArtistProfile } from "../lib/artistProfile.js";
 import { useAnimatedList } from "../lib/useAnimatedList.js";
 import {
@@ -13,17 +14,6 @@ import {
 } from "../lib/utils.js";
 
 const GENRE_SHORTCUTS = ["Pop", "Hip-Hop", "R&B", "Indie", "Rock", "Electronic", "Jazz", "Dangdut", "K-Pop", "Reggae", "Klasik", "Akustik"];
-
-function appleWide(url, w = 1080) {
-  if (!url || typeof url !== "string") return url;
-  const h = w;
-  if (/\{w\}x\{h\}/.test(url)) {
-    return url.replace(/\{w\}x\{h\}(?:\{c\})?\.\{f\}/, `${w}x${h}sr.webp`).replace(/\{w\}x\{h\}/, `${w}x${h}`);
-  }
-  const m = url.match(/^(https?:\/\/[^?#]*mzstatic\.com\/image\/thumb\/.+\/)\d+x\d+[a-z]*\.(?:jpg|jpeg|png|webp)((?:[?#].*)?)$/i);
-  if (!m) return url;
-  return `${m[1]}${w}x${h}sr.webp${m[2] || ""}`;
-}
 
 function formatListenersCount(n, en = false) {
   const num = Number(n);
@@ -88,7 +78,7 @@ const VOICE_BARS = 23;
 export function SearchPage() {
   const { authUser, settings, t } = useUI();
   const { navigate, back } = useRouter();
-  const { playRadio, playList, followedArtistIds, toggleFollowArtist } = usePlayer();
+  const { playRadio } = usePlayer();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
@@ -107,7 +97,6 @@ export function SearchPage() {
   const [topResult, setTopResult] = useState(null);
   const [activeTab, setActiveTab] = useState("all");
   const [topArtistDetail, setTopArtistDetail] = useState(null);
-  const [topArtistHero, setTopArtistHero] = useState(null);
   const [artistProfiles, setArtistProfiles] = useState({});
   const [genresOpen, setGenresOpen] = useState(false);
   const [listening, setListening] = useState(false);
@@ -501,12 +490,10 @@ export function SearchPage() {
   useEffect(() => {
     if (!topArtist) {
       setTopArtistDetail(null);
-      setTopArtistHero(null);
       return undefined;
     }
     let cancelled = false;
     setTopArtistDetail(null);
-    setTopArtistHero(null);
     const idOrName = topArtist.id || topArtist.name;
     Api.artist(idOrName)
       .then((detail) => {
@@ -517,13 +504,6 @@ export function SearchPage() {
         }
       })
       .catch(() => {});
-    if (topArtist.name) {
-      Api.appleMusicHero(topArtist.name)
-        .then((hero) => {
-          if (!cancelled && hero) setTopArtistHero(hero);
-        })
-        .catch(() => {});
-    }
     return () => { cancelled = true; };
   }, [topArtist?.id, topArtist?.name, searchedQuery]);
 
@@ -598,131 +578,42 @@ export function SearchPage() {
     return albumHits;
   }, [albumHits, settings.explicitContent]);
 
-  const heroArtist = useMemo(() => {
-    if (!topArtist) return null;
-    const d = topArtistDetail;
-    const avatar = d?.avatar || d?.image || topArtist.image || topArtistHero?.static || null;
-    const artworkBanner = appleWide(
-      topArtistHero?.editorialStatic || d?.banner || topArtist.banner || topArtistHero?.static || avatar,
-      1080
-    );
-    const audience = d?.audience || topArtist.audience || (d?.listeners ? formatListenersCount(d.listeners, en) : null);
-    const bio = d?.bio
-      ? String(d.bio).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim()
-      : null;
-    const tags = Array.isArray(d?.tags) ? d.tags.filter(Boolean).slice(0, 4) : [];
-    const topTracks = filterExplicit(Array.isArray(d?.topTracks) ? d.topTracks : [], settings);
-    return {
-      ...topArtist,
-      id: d?.id || topArtist.id || topArtist.name,
-      name: d?.name || topArtist.name,
-      image: avatar,
-      banner: artworkBanner,
-      audience,
-      bio,
-      tags,
-      topTracks,
+  // Top Results ala Apple Music: campuran lagu, album, dan artis (maks. 6), hasil paling relevan di depan.
+  const topResults = useMemo(() => {
+    const out = [];
+    const seen = new Set();
+    const push = (type, data) => {
+      if (!data) return;
+      const key = `${type}:${String(data.id || data.videoId || data.name || data.title).toLowerCase()}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ type, data });
     };
-  }, [topArtist, topArtistDetail, topArtistHero, en, settings]);
-
-  const handlePlayArtist = (e, artistObj) => {
-    e?.stopPropagation();
-    const tracks = artistObj?.topTracks?.length
-      ? artistObj.topTracks
-      : sortedList.filter((tr) => isRelevantArtistMatch(tr.artist?.name || "", artistObj?.name || ""));
-    if (tracks.length) {
-      playList(tracks, 0);
-    } else if (sortedList.length) {
-      playList(sortedList, 0);
+    const top = topResult;
+    if (top?.kind === "artist") push("artist", topArtist);
+    else if (top?.kind === "album") push("album", visibleAlbums.find((a) => String(a.id) === String(top.id)) || top);
+    else if (top) push("song", sortedList.find((tr) => (top.videoId && tr.videoId === top.videoId) || (top.id && tr.id === top.id)));
+    const queues = [
+      ["song", sortedList.slice(0, 4)],
+      ["album", visibleAlbums.slice(0, 3)],
+      ["artist", allArtists.slice(0, 2)],
+    ];
+    for (let i = 0; i < 4 && out.length < 6; i++) {
+      for (const [type, q] of queues) {
+        if (q[i]) push(type, q[i]);
+        if (out.length >= 6) break;
+      }
     }
-  };
+    return out.slice(0, 6);
+  }, [topResult, topArtist, sortedList, visibleAlbums, allArtists]);
 
-  const renderArtistHeroCard = () => {
-    if (!heroArtist) return null;
-    const isFollowing = !!heroArtist.id && followedArtistIds.has(String(heroArtist.id));
-    return (
-      <section className="aivy-section" style={{ marginTop: 0 }}>
-        <div className="aivy-section-head">
-          <h2 className="aivy-section-title">{tt("Profil & Artwork Artis", "Artist Profile & Artwork")}</h2>
-        </div>
-        <div
-          className="aivy-search-artist-hero"
-          onClick={() => openArtist(heroArtist)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => { if (e.key === "Enter") openArtist(heroArtist); }}
-        >
-          {heroArtist.banner && (
-            <div
-              className="aivy-search-artist-hero-bg"
-              style={{ backgroundImage: `url(${JSON.stringify(heroArtist.banner)})` }}
-            />
-          )}
-          <div className="aivy-search-artist-hero-scrim" />
-          <div className="aivy-search-artist-hero-body">
-            <div className="aivy-search-artist-hero-avatar">
-              <SmartCover
-                src={heroArtist.image}
-                seed={"artist" + (heroArtist.id || heroArtist.name)}
-                size={220}
-                radius={999}
-                style={{ width: "100%", height: "100%", borderRadius: "50%" }}
-              />
-            </div>
-            <div className="aivy-search-artist-hero-info">
-              <div className="aivy-search-artist-hero-kicker">
-                <Mic2 size={12} />
-                <span>{t("artistLabel")}</span>
-              </div>
-              <div className="aivy-search-artist-hero-name">{heroArtist.name}</div>
-              {heroArtist.audience && (
-                <div className="aivy-search-artist-hero-audience">{heroArtist.audience}</div>
-              )}
-              {heroArtist.tags?.length > 0 && (
-                <div className="aivy-search-artist-hero-tags">
-                  {heroArtist.tags.map((tag) => (
-                    <span key={tag} className="aivy-search-artist-tag">{tag}</span>
-                  ))}
-                </div>
-              )}
-              {heroArtist.bio && (
-                <p className="aivy-search-artist-hero-bio">{heroArtist.bio}</p>
-              )}
-              <div className="aivy-search-artist-hero-actions" onClick={(e) => e.stopPropagation()}>
-                <button
-                  type="button"
-                  className="aivy-search-artist-btn primary"
-                  onClick={(e) => handlePlayArtist(e, heroArtist)}
-                >
-                  <Play size={15} fill="currentColor" />
-                  <span>{t("play")}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`aivy-search-artist-btn ${isFollowing ? "active" : ""}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleFollowArtist({ id: heroArtist.id, name: heroArtist.name, image: heroArtist.image });
-                  }}
-                >
-                  {isFollowing ? <Check size={15} /> : <UserPlus size={15} />}
-                  <span>{isFollowing ? t("following") : t("follow")}</span>
-                </button>
-                <button
-                  type="button"
-                  className="aivy-search-artist-btn ghost"
-                  onClick={(e) => { e.stopPropagation(); openArtist(heroArtist); }}
-                >
-                  <span>{t("openArtistProfile")}</span>
-                  <ChevronRight size={15} />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  };
+  // Songs: kolom isi 3 lagu, geser ke samping (maks. 12 lagu di tab Semua).
+  const songCols = useMemo(() => {
+    const first = sortedList.slice(0, 12);
+    const cols = [];
+    for (let i = 0; i < first.length; i += 3) cols.push(first.slice(i, i + 3));
+    return cols;
+  }, [sortedList]);
 
   return (
     <div className="aivy-view-enter">
@@ -895,76 +786,44 @@ export function SearchPage() {
 
       {hasSearched && !searching && activeTab === "all" && (
         <>
-          {renderArtistHeroCard()}
+          {topResults.length > 0 && (
+            <AppleSection title={tt("Hasil Teratas", "Top Results")}>
+              <div className="sa-top-grid">
+                {topResults.map((it) => (
+                  <TopResultCard key={`${it.type}-${it.data.id || it.data.videoId || it.data.name || it.data.title}`} item={it} />
+                ))}
+              </div>
+            </AppleSection>
+          )}
+
+          {allArtists.length > 0 && (
+            <AppleSection title={tt("Artis", "Artists")} onMore={() => setActiveTab("artists")}>
+              <HoverRail className="sa-artists-rail">
+                {allArtists.slice(0, 16).map((a) => <ArtistCircle key={a.id || a.name} artist={a} />)}
+              </HoverRail>
+            </AppleSection>
+          )}
 
           {visibleAlbums.length > 0 && (
-            <section className="aivy-section">
-              <div className="aivy-section-head">
-                <h2 className="aivy-section-title">{tt("Album", "Albums")}</h2>
-                {visibleAlbums.length > 4 && (
-                  <button type="button" className="aivy-lib-section-link" onClick={() => setActiveTab("albums")}>
-                    {tt("Lihat semua", "See all")}
-                  </button>
-                )}
-              </div>
-              <HoverRail>
+            <AppleSection title={tt("Album", "Albums")} onMore={() => setActiveTab("albums")}>
+              <HoverRail className="sa-albums-rail">
                 {visibleAlbums.slice(0, 12).map((alb) => (
                   <CardAlbum key={alb.id || alb.title} album={alb} />
                 ))}
               </HoverRail>
-            </section>
+            </AppleSection>
           )}
 
-          {otherArtists.length > 0 && (
-            <section className="aivy-section">
-              <div className="aivy-section-head">
-                <h2 className="aivy-section-title">{t("similarArtists")}</h2>
-                {allArtists.length > 3 && (
-                  <button type="button" className="aivy-lib-section-link" onClick={() => setActiveTab("artists")}>
-                    {tt("Lihat semua", "See all")}
-                  </button>
-                )}
-              </div>
-              <HoverRail>
-                {otherArtists.map((a) => (
-                  <div
-                    key={a.id || a.name}
-                    className="aivy-artist-hit"
-                    onClick={() => openArtist(a)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => { if (e.key === "Enter") openArtist(a); }}
-                  >
-                    <span className="art">
-                      <SmartCover src={a.image} seed={"artist" + (a.id || a.name)} size={116} radius={999} style={{ width: "100%", height: "100%" }} />
-                    </span>
-                    <span style={{ minWidth: 0 }}>
-                      <span className="n" style={{ display: "block" }}>{a.name}</span>
-                      <span className="r" style={{ display: "block" }}>{a.audience || t("artistLabel")}</span>
-                    </span>
+          {songCols.length > 0 && (
+            <AppleSection title={tt("Lagu", "Songs")} onMore={() => setActiveTab("songs")}>
+              <HoverRail className="sa-songs-rail">
+                {songCols.map((col, ci) => (
+                  <div key={ci} className="sa-song-col">
+                    {col.map((tr) => <SongCell key={tr.id} track={tr} />)}
                   </div>
                 ))}
               </HoverRail>
-            </section>
-          )}
-
-          {sortedList.length > 0 && (
-            <section className="aivy-section">
-              <div className="aivy-section-head">
-                <h2 className="aivy-section-title">{tt("Lagu", "Songs")}</h2>
-                {sortedList.length > 6 && (
-                  <button type="button" className="aivy-lib-section-link" onClick={() => setActiveTab("songs")}>
-                    {tt("Lihat semua", "See all")}
-                  </button>
-                )}
-              </div>
-              <div>
-                {sortedList.map((tr, i) => (
-                  <TrackRow key={`${tr.id}-${i}`} track={tr} index={i} list={sortedList} queueMode="radio" source={{ type: "search" }} />
-                ))}
-                {nextCursor && <div ref={sentinelRef} style={{ height: 1 }} />}
-              </div>
-            </section>
+            </AppleSection>
           )}
         </>
       )}
@@ -999,7 +858,6 @@ export function SearchPage() {
       {hasSearched && !searching && activeTab === "artists" && (
         allArtists.length > 0 ? (
           <>
-            {renderArtistHeroCard()}
             <section className="aivy-section">
               <div className="aivy-section-head">
                 <h2 className="aivy-section-title">{tt("Semua Artis", "All Artists")}</h2>
