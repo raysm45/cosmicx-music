@@ -6,6 +6,8 @@ import { useUI, usePlayer } from "../context.jsx";
 import { useRouter } from "../router.jsx";
 import { SmartCover } from "../lib/brand.jsx";
 import { useTrackMenuItems } from "../components.jsx";
+import { loadArtistProfile } from "../lib/artistProfile.js";
+import { isRelevantArtistMatch } from "../lib/utils.js";
 
 function artistLine(track) {
   const list = track.artists?.length ? track.artists : (track.artist ? [track.artist] : []);
@@ -413,49 +415,49 @@ export function AppleVideoPlayer({ video, onClose }) {
 
 // Kategori browse. Warna diambil dari tile Apple Music; q = kata kunci yang dicari (default: label).
 export const BROWSE_CATEGORIES = [
-  { label: "Holiday", color: "#b7263c", q: "holiday songs" },
-  { label: "Hits", color: "#e5b500" },
-  { label: "Pop", color: "#f75c89" },
-  { label: "Hip-Hop", color: "#628df1" },
-  { label: "Country", color: "#de8418" },
-  { label: "Dance", color: "#00b96d" },
-  { label: "Rock", color: "#eb5d3b" },
-  { label: "R&B", color: "#9374de" },
-  { label: "New Releases", labelId: "Rilis Baru", color: "#ff0140", q: "new releases", qId: "rilis baru" },
-  { label: "Dangdut", color: "#c9711a" },
-  { label: "Latin", color: "#f03982" },
-  { label: "Urbano Latino", color: "#ee3783" },
-  { label: "Pop Latino", color: "#f55987" },
-  { label: "K-Pop", color: "#f75c89" },
-  { label: "Classic Rock", color: "#ee5f3d" },
-  { label: "Hard Rock", color: "#ee5f3d" },
-  { label: "Punk", color: "#ed512b" },
-  { label: "Metal", color: "#f0444a" },
-  { label: "Oldies", color: "#e7a201" },
-  { label: "Americana", color: "#de8418" },
-  { label: "M\u00fasica Mexicana", color: "#ce8700" },
-  { label: "Charts", labelId: "Tangga Lagu", color: "#828117", q: "top charts", qId: "tangga lagu" },
-  { label: "Alternative", color: "#c7bc01" },
-  { label: "Acoustic", labelId: "Akustik", color: "#b2bf00", q: "acoustic", qId: "akustik" },
-  { label: "Afrobeats", color: "#8fbd00" },
-  { label: "Reggae", color: "#68b712" },
-  { label: "Worldwide", color: "#009736", q: "world music" },
-  { label: "Kids", color: "#21b747", q: "kids songs" },
-  { label: "Family", color: "#22b948", q: "family songs" },
-  { label: "Electronic", color: "#01be78" },
-  { label: "DJ Mixes", color: "#01be78", q: "dj mix" },
-  { label: "Indie", color: "#01ba99" },
-  { label: "Christian", color: "#01adb1" },
-  { label: "Gospel", color: "#01adb1" },
-  { label: "Jazz", color: "#00a9cd" },
-  { label: "Blues", color: "#2099db" },
-  { label: "Music Videos", labelId: "Video Musik", color: "#4c59e6", q: "music video", qId: "video musik" },
-  { label: "Soul/Funk", color: "#8280ee", q: "soul funk" },
-  { label: "Classical", labelId: "Klasik", color: "#b663d8", q: "classical", qId: "klasik" },
-  { label: "Film, TV & Stage", color: "#ac74eb", q: "film soundtrack" },
-  { label: "Anime", color: "#ac74eb" },
-  { label: "Alpha Women", color: "#9932d0", q: "women in music" },
-  { label: "Essentials", color: "#a33f95" },
+  { label: "Holiday", artist: "Mariah Carey", color: "#b7263c", q: "holiday songs" },
+  { label: "Hits", artist: "Post Malone", color: "#e5b500" },
+  { label: "Pop", artist: "Sabrina Carpenter", color: "#f75c89" },
+  { label: "Hip-Hop", artist: "Kendrick Lamar", color: "#628df1" },
+  { label: "Country", artist: "Morgan Wallen", color: "#de8418" },
+  { label: "Dance", artist: "Dua Lipa", color: "#00b96d" },
+  { label: "Rock", artist: "Foo Fighters", color: "#eb5d3b" },
+  { label: "R&B", artist: "SZA", color: "#9374de" },
+  { label: "New Releases", artist: "Taylor Swift", labelId: "Rilis Baru", color: "#ff0140", q: "new releases", qId: "rilis baru" },
+  { label: "Dangdut", artist: "Denny Caknan", color: "#c9711a" },
+  { label: "Latin", artist: "Bad Bunny", color: "#f03982" },
+  { label: "Urbano Latino", artist: "Feid", color: "#ee3783" },
+  { label: "Pop Latino", artist: "Shakira", color: "#f55987" },
+  { label: "K-Pop", artist: "BLACKPINK", color: "#f75c89" },
+  { label: "Classic Rock", artist: "Led Zeppelin", color: "#ee5f3d" },
+  { label: "Hard Rock", artist: "AC/DC", color: "#ee5f3d" },
+  { label: "Punk", artist: "Green Day", color: "#ed512b" },
+  { label: "Metal", artist: "Metallica", color: "#f0444a" },
+  { label: "Oldies", artist: "Elvis Presley", color: "#e7a201" },
+  { label: "Americana", artist: "Zach Bryan", color: "#de8418" },
+  { label: "M\u00fasica Mexicana", artist: "Peso Pluma", color: "#ce8700" },
+  { label: "Charts", artist: "The Weeknd", labelId: "Tangga Lagu", color: "#828117", q: "top charts", qId: "tangga lagu" },
+  { label: "Alternative", artist: "Radiohead", color: "#c7bc01" },
+  { label: "Acoustic", artist: "Ed Sheeran", labelId: "Akustik", color: "#b2bf00", q: "acoustic", qId: "akustik" },
+  { label: "Afrobeats", artist: "Burna Boy", color: "#8fbd00" },
+  { label: "Reggae", artist: "Bob Marley", color: "#68b712" },
+  { label: "Worldwide", artist: "Angelique Kidjo", color: "#009736", q: "world music" },
+  { label: "Kids", artist: "Cocomelon", color: "#21b747", q: "kids songs" },
+  { label: "Family", artist: "Raffi", color: "#22b948", q: "family songs" },
+  { label: "Electronic", artist: "Daft Punk", color: "#01be78" },
+  { label: "DJ Mixes", artist: "Calvin Harris", color: "#01be78", q: "dj mix" },
+  { label: "Indie", artist: "Phoebe Bridgers", color: "#01ba99" },
+  { label: "Christian", artist: "Hillsong Worship", color: "#01adb1" },
+  { label: "Gospel", artist: "Kirk Franklin", color: "#01adb1" },
+  { label: "Jazz", artist: "Miles Davis", color: "#00a9cd" },
+  { label: "Blues", artist: "B.B. King", color: "#2099db" },
+  { label: "Music Videos", artist: "Michael Jackson", labelId: "Video Musik", color: "#4c59e6", q: "music video", qId: "video musik" },
+  { label: "Soul/Funk", artist: "James Brown", color: "#8280ee", q: "soul funk" },
+  { label: "Classical", artist: "Ludwig van Beethoven", labelId: "Klasik", color: "#b663d8", q: "classical", qId: "klasik" },
+  { label: "Film, TV & Stage", artist: "Hans Zimmer", color: "#ac74eb", q: "film soundtrack" },
+  { label: "Anime", artist: "LiSA", color: "#ac74eb" },
+  { label: "Alpha Women", artist: "Beyonc\u00e9", color: "#9932d0", q: "women in music" },
+  { label: "Essentials", artist: "Queen", color: "#a33f95" },
 ];
 
 // Satu kartu "Recently Searched": thumbnail kecil, judul, dan baris kecil di bawahnya.
@@ -475,12 +477,92 @@ export function RecentCard({ item, onOpen }) {
   );
 }
 
-// Tile kategori berwarna (16:9) dengan nama di kiri bawah.
+// ---- Foto tile kategori: diambil dari data artis app sendiri, dimuat malas, di-cache di localStorage ----
+const CAT_IMG_KEY = "sa-cat-img-v1";
+let catStore = null;
+function readCatStore() {
+  if (catStore) return catStore;
+  try { catStore = JSON.parse(localStorage.getItem(CAT_IMG_KEY) || "{}") || {}; } catch { catStore = {}; }
+  return catStore;
+}
+function writeCatStore() { try { localStorage.setItem(CAT_IMG_KEY, JSON.stringify(catStore)); } catch { /* penuh / diblokir */ } }
+
+const catQueue = [];
+const catWaiting = new Map();
+let catActive = 0;
+function pumpCat() {
+  while (catActive < 4 && catQueue.length) {
+    const job = catQueue.shift();
+    catActive++;
+    job().finally(() => { catActive--; pumpCat(); });
+  }
+}
+function fetchCategoryImage(name) {
+  const store = readCatStore();
+  if (store[name]) return Promise.resolve(store[name]);
+  if (catWaiting.has(name)) return catWaiting.get(name);
+  const p = new Promise((resolve) => {
+    catQueue.push(async () => {
+      let url = null;
+      try {
+        const prof = await loadArtistProfile({ name });
+        url = prof?.image || prof?.avatar || null;
+      } catch { /* lanjut ke fallback */ }
+      if (!url) {
+        try {
+          const a = await Api.artistQuick(name);
+          if (a && isRelevantArtistMatch(a.name, name)) url = a.image || a.avatar || null;
+        } catch { /* tanpa gambar */ }
+      }
+      if (url) { catStore[name] = url; writeCatStore(); }
+      catWaiting.delete(name);
+      resolve(url);
+    });
+    pumpCat();
+  });
+  catWaiting.set(name, p);
+  return p;
+}
+
+function useCategoryImage(name) {
+  const ref = useRef(null);
+  const [url, setUrl] = useState(() => (name ? readCatStore()[name] || null : null));
+  useEffect(() => {
+    if (url || !name) return undefined;
+    const el = ref.current;
+    if (!el) return undefined;
+    let cancelled = false;
+    const load = () => fetchCategoryImage(name).then((u) => { if (!cancelled && u) setUrl(u); });
+    if (typeof IntersectionObserver === "undefined") { load(); return () => { cancelled = true; }; }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); load(); }
+    }, { rootMargin: "300px" });
+    io.observe(el);
+    return () => { cancelled = true; io.disconnect(); };
+  }, [name, url]);
+  const drop = () => { if (name && catStore) { delete catStore[name]; writeCatStore(); } setUrl(null); };
+  return { ref, url, drop };
+}
+
+// Tile kategori berwarna (16:9) dengan foto duotone di kanan dan nama di kiri bawah.
 export function CategoryTile({ cat, onOpen, en }) {
   const label = en ? cat.label : (cat.labelId || cat.label);
   const q = (en ? cat.q : (cat.qId || cat.q)) || label;
+  const { ref, url, drop } = useCategoryImage(cat.artist);
   return (
-    <button type="button" className="sa-cat" style={{ "--cat": cat.color }} onClick={() => onOpen(q)}>
+    <button ref={ref} type="button" className={`sa-cat${url ? " has-img" : ""}`} style={{ "--cat": cat.color }} onClick={() => onOpen(q)}>
+      {url && (
+        <img
+          className="sa-cat-img"
+          src={url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onLoad={(e) => e.currentTarget.classList.add("is-in")}
+          onError={drop}
+        />
+      )}
       <span className="sa-cat-label">{label}</span>
     </button>
   );
