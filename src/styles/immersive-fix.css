@@ -46,8 +46,9 @@
       color-mix(in srgb, var(--am-bg) 78%, transparent) 82%,
       var(--am-bg) 100%);
 }
-/* Blur bertingkat di tepi bawah saja, jangan menutupi seluruh gambar. */
-.aivy-am-page.is-cover-page .aivy-am-media-blur{ opacity: .85; }
+/* 4 layer backdrop-filter selebar layar sangat berat saat scroll, dan nyaris tak
+   terlihat karena tepi bawah sudah memudar ke warna halaman lewat scrim. */
+.aivy-am-page.is-cover-page .aivy-am-media-blur{ display: none; }
 
 /* Tombol back/forward di atas gambar: konsisten di playlist maupun album. */
 body.aivy-artist-immersive .aivy-topbar .aivy-navbtn{
@@ -70,18 +71,124 @@ body.aivy-artist-immersive .aivy-am-page{
   background: var(--artist-bg, var(--bg));
 }
 
-/* Sidebar & panel kanan: kaca yang diwarnai palet halaman, sama di seluruh tinggi
-   (atas dan bawah), jadi tidak ada lagi pita warna yang terputus. */
-body.aivy-artist-immersive .aivy-sidebar,
-body.aivy-artist-immersive .aivy-rightpanel,
-body.aivy-artist-immersive .aivy-rightpanel-rail{
-  background: color-mix(in srgb, var(--artist-bg, var(--bg)) 46%, transparent);
-  -webkit-backdrop-filter: blur(28px) saturate(1.25);
-  backdrop-filter: blur(28px) saturate(1.25);
+/* ---------- 3. Glass ala Apple (sidebar kiri & panel kanan) ----------
+   Resep "liquid glass": blur kuat + saturasi tinggi supaya warna cover tembus,
+   kilau (specular) di tepi atas/kiri, ring gradien tipis di pinggir, glow lembut
+   di dalam, dan bayangan jatuh. Dipakai sama persis di kiri dan kanan.        */
+
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile){
+  --lg-blur: 38px;
+  --lg-sat: 1.7;
+  --lg-radius: 20px;
+  --lg-tint: color-mix(in srgb, var(--artist-bg, #120d1c) 34%, transparent);
+  --lg-sheen:
+    radial-gradient(130% 70% at 0% 0%, rgba(255,255,255,.20) 0%, rgba(255,255,255,0) 58%),
+    linear-gradient(150deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.045) 42%, rgba(255,255,255,.03) 64%, rgba(255,255,255,.09) 100%);
+  --lg-shadow:
+    inset 0 1px 0 rgba(255,255,255,.40),
+    inset 0 -1px 0 rgba(255,255,255,.07),
+    inset 1px 0 0 rgba(255,255,255,.14),
+    inset 0 0 26px rgba(255,255,255,.05),
+    0 14px 40px -10px rgba(0,0,0,.45),
+    0 2px 6px rgba(0,0,0,.18);
 }
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-sidebar.sp-side{ background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.sp-side .sp-panel, .aivy-rightpanel){
+  position: relative;
+  background: var(--lg-sheen), var(--lg-tint);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.06);
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.06);
+  border: 0;
+  border-radius: var(--lg-radius);
+  box-shadow: var(--lg-shadow);
+  /* teks di atas kaca selalu terang, apa pun tema aplikasinya */
+  --ink: #f5f3fa; --ink-dim: rgba(245,243,250,.74); --ink-faint: rgba(245,243,250,.52);
+  --bg: var(--artist-bg, #120d1c);
+  color: var(--ink);
+}
+/* Ring tipis bergradien di pinggir kaca (terang di kiri-atas & kanan-bawah). */
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.sp-side .sp-panel, .aivy-rightpanel)::after{
+  content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  border-radius: inherit; padding: 1px;
+  background: linear-gradient(145deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.08) 30%, rgba(255,255,255,.03) 62%, rgba(255,255,255,.34) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* Sidebar kiri: kolomnya sendiri transparan, yang kaca adalah dua panelnya (melayang). */
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-sidebar.sp-side{
+  background: transparent; border: 0; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* Panel kanan: jadi slab kaca melayang dengan jarak yang sama seperti panel kiri. */
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-rightpanel{
+  margin: 8px 8px 8px 0;
+}
+/* Kartu di dalam panel kanan: kaca bening saja, blur-nya sudah dari slab induk
+   (backdrop-filter bersarang justru membuat kaca jadi rata). */
+body.aivy-artist-immersive .aivy-rightpanel :is(.aivy-nowplaying-about.is-glass, .aivy-credits-card.is-glass, .aivy-credits-card, .aivy-panel-card){
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.13);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* Pengguna yang mematikan transparansi di OS: pakai permukaan solid. */
+@media (prefers-reduced-transparency: reduce){
+  body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.sp-side .sp-panel, .aivy-rightpanel){
+    background: color-mix(in srgb, var(--artist-bg, #120d1c) 92%, #fff);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}
 
 /* Daftar lagu: permukaan baris mengikuti palet halaman. */
 body.aivy-artist-immersive .aivy-am-body.is-tracklist{
   background: var(--artist-bg, var(--bg));
+}
+
+/* ---------- 4. Scroll halus tanpa delay ----------
+   Dulu gambar hero digeser lewat JavaScript tiap frame (--am-shift) dan diblur lewat
+   filter yang berubah-ubah. Scroll asli berjalan di compositor, jadi gambar selalu
+   terlambat satu langkah dari konten. Sekarang gerakannya memakai CSS scroll-driven
+   animation, yang ikut jalan di compositor, jadi sinkron dengan scroll.
+   Browser tanpa dukungan tetap memakai jalur JS lama (tanpa blur).            */
+@supports (animation-timeline: scroll()){
+  #aivy-content-scroll:not(.is-mobile){ scroll-timeline: --am-scroll block; }
+
+  @keyframes am-parallax{
+    from{ transform: translate3d(0, 0, 0); }
+    to{ transform: translate3d(0, calc(var(--am-hero-h) * -1), 0); }
+  }
+  @keyframes am-zoom{ from{ transform: scale(1.02); } to{ transform: scale(1.08); } }
+  @keyframes am-dim{ from{ opacity: 0; } to{ opacity: .6; } }
+
+  .aivy-shell:not(.is-mobile) .aivy-am-media.is-cover{
+    animation: am-parallax linear both;
+    animation-timeline: --am-scroll;
+    animation-range: 0px var(--am-hero-h);
+  }
+  .aivy-shell:not(.is-mobile) .aivy-am-media.is-cover .aivy-animated-cover{
+    transform-origin: center 30%;
+    will-change: transform;
+    animation: am-zoom linear both;
+    animation-timeline: --am-scroll;
+    animation-range: 0px var(--am-hero-h);
+  }
+  /* gelapkan pelan-pelan saat discroll (pengganti blur, jauh lebih murah) */
+  .aivy-shell:not(.is-mobile) .aivy-am-media.is-cover::after{
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: var(--am-bg); opacity: 0;
+    animation: am-dim linear both;
+    animation-timeline: --am-scroll;
+    animation-range: 0px var(--am-hero-h);
+  }
+}
+/* Gambar di dalam wrapper: tanpa filter blur / scale berubah-ubah (itu yang berat). */
+.aivy-am-media.is-cover :is(video, img, canvas, svg){
+  filter: none; transform: none; will-change: auto;
+}
+/* Reduced motion: geser hero tetap ikut scroll (itu bukan efek), tapi zoom & redup dimatikan. */
+@media (prefers-reduced-motion: reduce){
+  .aivy-shell .aivy-am-media.is-cover .aivy-animated-cover,
+  .aivy-shell .aivy-am-media.is-cover::after{ animation: none; }
 }
