@@ -140,13 +140,24 @@ body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side
 
 /* Kartu di dalam panel kanan (immersive): kaca bening saja, blur-nya sudah dari kolom induk
    (backdrop-filter bersarang justru membuat kaca jadi rata). */
-body.aivy-artist-immersive .aivy-rightpanel :is(.aivy-nowplaying-about.is-glass, .aivy-credits-card.is-glass, .aivy-credits-card, .aivy-panel-card){
+:root body.aivy-artist-immersive .aivy-rightpanel :is(.aivy-nowplaying-about, .aivy-credits-card.is-glass, .aivy-credits-card, .aivy-panel-card){
   /* Resep glass B: fill 0% (transparan penuh), hanya rim yang tersisa. */
   background: rgba(255,255,255,0);
   border: 1px solid rgba(255,255,255,.13);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
+
+/* "About the Artist" (album/playlist/artist): jangan pakai lapisan warna.
+   Buang bayangan blur gambar artis (glassbg) + tint gelap di body, jadi kartunya
+   kaca transparan seperti kartu Description. Blur tetap dari panel kanan induk. */
+body.aivy-artist-immersive .aivy-rightpanel .aivy-nowplaying-about .aivy-nowplaying-about-glassbg{
+  display: none;
+}
+body.aivy-artist-immersive .aivy-rightpanel .aivy-nowplaying-about .aivy-nowplaying-about-body{
+  background: transparent !important;
+}
+
 /* CATATAN: blok @media (prefers-reduced-transparency: reduce) di sini dihapus.
    Blok lama menaikkan fill ke 96%/98% dan mematikan backdrop-filter, jadi kaca
    hilang total. Di Windows, media query ini aktif saat "Transparency effects" OFF,
