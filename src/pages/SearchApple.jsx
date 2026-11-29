@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, Play, Pause, MoreHorizontal, X, RotateCcw, RotateCw, Maximize, Minimize, Volume2, VolumeX } from "lucide-react";
+import { ChevronRight, Search, Play, Pause, MoreHorizontal, X, RotateCcw, RotateCw, Maximize, Minimize, Volume2, VolumeX } from "lucide-react";
 import { Api } from "../lib/api.js";
 import { useUI, usePlayer } from "../context.jsx";
 import { useRouter } from "../router.jsx";
@@ -406,5 +406,82 @@ export function AppleVideoPlayer({ video, onClose }) {
       </div>
     </div>,
     document.body
+  );
+}
+
+// ---------- Halaman awal pencarian (sebelum mengetik) ----------
+
+// Kategori browse. Warna diambil dari tile Apple Music; q = kata kunci yang dicari (default: label).
+export const BROWSE_CATEGORIES = [
+  { label: "Holiday", color: "#b7263c", q: "holiday songs" },
+  { label: "Hits", color: "#e5b500" },
+  { label: "Pop", color: "#f75c89" },
+  { label: "Hip-Hop", color: "#628df1" },
+  { label: "Country", color: "#de8418" },
+  { label: "Dance", color: "#00b96d" },
+  { label: "Rock", color: "#eb5d3b" },
+  { label: "R&B", color: "#9374de" },
+  { label: "New Releases", labelId: "Rilis Baru", color: "#ff0140", q: "new releases", qId: "rilis baru" },
+  { label: "Dangdut", color: "#c9711a" },
+  { label: "Latin", color: "#f03982" },
+  { label: "Urbano Latino", color: "#ee3783" },
+  { label: "Pop Latino", color: "#f55987" },
+  { label: "K-Pop", color: "#f75c89" },
+  { label: "Classic Rock", color: "#ee5f3d" },
+  { label: "Hard Rock", color: "#ee5f3d" },
+  { label: "Punk", color: "#ed512b" },
+  { label: "Metal", color: "#f0444a" },
+  { label: "Oldies", color: "#e7a201" },
+  { label: "Americana", color: "#de8418" },
+  { label: "M\u00fasica Mexicana", color: "#ce8700" },
+  { label: "Charts", labelId: "Tangga Lagu", color: "#828117", q: "top charts", qId: "tangga lagu" },
+  { label: "Alternative", color: "#c7bc01" },
+  { label: "Acoustic", labelId: "Akustik", color: "#b2bf00", q: "acoustic", qId: "akustik" },
+  { label: "Afrobeats", color: "#8fbd00" },
+  { label: "Reggae", color: "#68b712" },
+  { label: "Worldwide", color: "#009736", q: "world music" },
+  { label: "Kids", color: "#21b747", q: "kids songs" },
+  { label: "Family", color: "#22b948", q: "family songs" },
+  { label: "Electronic", color: "#01be78" },
+  { label: "DJ Mixes", color: "#01be78", q: "dj mix" },
+  { label: "Indie", color: "#01ba99" },
+  { label: "Christian", color: "#01adb1" },
+  { label: "Gospel", color: "#01adb1" },
+  { label: "Jazz", color: "#00a9cd" },
+  { label: "Blues", color: "#2099db" },
+  { label: "Music Videos", labelId: "Video Musik", color: "#4c59e6", q: "music video", qId: "video musik" },
+  { label: "Soul/Funk", color: "#8280ee", q: "soul funk" },
+  { label: "Classical", labelId: "Klasik", color: "#b663d8", q: "classical", qId: "klasik" },
+  { label: "Film, TV & Stage", color: "#ac74eb", q: "film soundtrack" },
+  { label: "Anime", color: "#ac74eb" },
+  { label: "Alpha Women", color: "#9932d0", q: "women in music" },
+  { label: "Essentials", color: "#a33f95" },
+];
+
+// Satu kartu "Recently Searched": thumbnail kecil, judul, dan baris kecil di bawahnya.
+export function RecentCard({ item, onOpen }) {
+  return (
+    <button type="button" className="sa-recent-card" onClick={() => onOpen(item.query)}>
+      <span className="sa-recent-thumb">
+        {item.thumb
+          ? <SmartCover src={item.thumb} seed={item.query + item.title} size={80} radius={4} style={{ width: "100%", height: "100%" }} />
+          : <Search size={16} />}
+      </span>
+      <span className="sa-recent-meta">
+        <span className="sa-recent-title">{item.title}</span>
+        <span className="sa-recent-sub">{item.sub}</span>
+      </span>
+    </button>
+  );
+}
+
+// Tile kategori berwarna (16:9) dengan nama di kiri bawah.
+export function CategoryTile({ cat, onOpen, en }) {
+  const label = en ? cat.label : (cat.labelId || cat.label);
+  const q = (en ? cat.q : (cat.qId || cat.q)) || label;
+  return (
+    <button type="button" className="sa-cat" style={{ "--cat": cat.color }} onClick={() => onOpen(q)}>
+      <span className="sa-cat-label">{label}</span>
+    </button>
   );
 }

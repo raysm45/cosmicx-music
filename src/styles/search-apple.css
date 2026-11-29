@@ -16,7 +16,7 @@
 .sa-title{
   display: inline-flex; align-items: center; gap: 2px; margin: 0 0 14px; padding: 0;
   background: none; border: none; color: var(--ink);
-  font-family: var(--font-body); font-size: 20px; font-weight: 700; letter-spacing: -.01em;
+  font-family: var(--font-body); font-size: 18px; font-weight: 700; letter-spacing: -.01em;
 }
 .sa-title svg{ color: var(--ink-faint); margin-top: 2px; transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
 .sa-title.is-link{ cursor: pointer; }
@@ -243,4 +243,76 @@
   .sa-vp-title{ font-size: 18px; }
   .sa-vp-left{ display: none; }
   .sa-vp-center{ gap: 20px; }
+}
+
+/* ---------- Kotak pencarian ala Apple Music: pil tipis di tengah ---------- */
+@media (min-width: 861px){
+  .sp-search-head{ justify-content: center; }
+  .sp-search-nav{ position: absolute; left: 28px; top: 50%; transform: translateY(-50%); }
+  .sp-search-head .aivy-search-box-wrap-v2{ flex: 0 1 600px; max-width: 600px; margin: 0 auto; }
+}
+.aivy-search-box-v2.sp-searchbox{
+  height: 38px; padding: 0 8px 0 12px; gap: 8px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, var(--bg));
+}
+.aivy-search-box-v2.sp-searchbox:hover{ background: color-mix(in srgb, var(--ink) 9%, var(--bg)); }
+.aivy-search-box-v2.sp-searchbox:focus-within{ box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 55%, var(--bg)); }
+.aivy-search-box-v2.sp-searchbox input{ font-size: 14px; }
+.aivy-search-box-v2.sp-searchbox .sp-search-ico{ width: 15px; height: 15px; }
+@media (max-width: 860px){ .aivy-search-box-v2.sp-searchbox{ height: 44px; } }
+
+/* ---------- Halaman awal: Recently Searched + Browse Categories ---------- */
+.sa-head-row{ display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sa-head-row .sa-title{ margin-bottom: 14px; }
+.sa-clear{
+  background: none; border: none; padding: 0; cursor: pointer;
+  font-size: 13.5px; font-weight: 500; color: #fa243c;
+}
+.sa-clear:hover{ opacity: .8; }
+
+.sa-recent-grid{ display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.sa-recent-card{
+  display: flex; align-items: center; gap: 12px; min-width: 0; height: 58px; padding: 10px 12px;
+  text-align: left; cursor: pointer; color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 14%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, var(--bg)); border-radius: 8px;
+  transition: background var(--dur-fast) var(--ease);
+}
+.sa-recent-card:hover{ background: color-mix(in srgb, var(--ink) 19%, var(--bg)); }
+.sa-recent-thumb{
+  flex-shrink: 0; width: 37px; height: 37px; border-radius: 4px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--ink) 14%, var(--bg)); color: var(--ink-dim);
+}
+.sa-recent-thumb :is(img, svg){ width: 100%; height: 100%; object-fit: cover; }
+.sa-recent-thumb > svg:only-child{ width: 16px; height: 16px; }
+.sa-recent-meta{ min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sa-recent-title{ font-size: 14px; font-weight: 500; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sa-recent-sub{ font-size: 11.5px; color: var(--ink-dim); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sa-cat-grid{ display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.sa-cat{
+  position: relative; display: block; width: 100%; aspect-ratio: 245 / 138; padding: 0; overflow: hidden;
+  border: none; border-radius: 8px; cursor: pointer; text-align: left; color: #fff;
+  background: var(--cat);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+  transition: filter var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.sa-cat::before{
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 85% 0%, rgba(255,255,255,.12), transparent 60%),
+    linear-gradient(to top, rgba(0,0,0,.16), transparent 50%);
+}
+.sa-cat:hover{ filter: brightness(1.08); }
+.sa-cat:active{ transform: scale(.985); }
+.sa-cat-label{
+  position: absolute; left: 10px; bottom: 9px; right: 10px;
+  font-size: 14px; font-weight: 700; line-height: 1.2; text-shadow: 0 1px 4px rgba(0,0,0,.35);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+@media (max-width: 640px){
+  .sa-recent-grid{ grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sa-cat-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 }

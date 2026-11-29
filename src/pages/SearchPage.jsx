@@ -1,19 +1,16 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { Search, X, Clock, TrendingUp, ArrowLeft, ArrowUpLeft, Mic, Music2, Smile, Globe, ChevronLeft, ChevronRight, Disc, Mic2 } from "lucide-react";
+import { Search, X, Clock, ArrowLeft, Mic, Music2, Globe, ChevronLeft, ChevronRight, Disc, Mic2 } from "lucide-react";
 import { Api } from "../lib/api.js";
-import { useUI, usePlayer } from "../context.jsx";
+import { useUI } from "../context.jsx";
 import { useRouter } from "../router.jsx";
 import { TrackRow, HoverRail, SkeletonList, CardArtist, filterExplicit } from "../components.jsx";
-import { SmartCover } from "../lib/brand.jsx";
-import { AppleSection, TopResultCard, ArtistCircle, SongCell, AppleCard, VideoCard, AppleVideoPlayer } from "./SearchApple.jsx";
+import { AppleSection, TopResultCard, ArtistCircle, SongCell, AppleCard, VideoCard, AppleVideoPlayer, RecentCard, CategoryTile, BROWSE_CATEGORIES } from "./SearchApple.jsx";
 import { loadArtistProfile, peekArtistProfile } from "../lib/artistProfile.js";
 import { useAnimatedList } from "../lib/useAnimatedList.js";
 import {
   debounce, isRelevantArtistMatch, cleanTrackTitleForLyrics,
-  getRecentSearchThumbs, saveRecentSearchThumb, removeRecentSearchThumb, clearRecentSearchThumbs,
+  getRecentSearchThumbs, saveRecentSearchThumb, clearRecentSearchThumbs,
 } from "../lib/utils.js";
-
-const GENRE_SHORTCUTS = ["Pop", "Hip-Hop", "R&B", "Indie", "Rock", "Electronic", "Jazz", "Dangdut", "K-Pop", "Reggae", "Klasik", "Akustik"];
 
 function formatListenersCount(n, en = false) {
   const num = Number(n);
@@ -100,7 +97,6 @@ const VOICE_BARS = 23;
 export function SearchPage() {
   const { authUser, settings, t } = useUI();
   const { navigate, back } = useRouter();
-  const { playRadio } = usePlayer();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
@@ -123,7 +119,6 @@ export function SearchPage() {
   const [activeTab, setActiveTab] = useState("all");
   const [topArtistDetail, setTopArtistDetail] = useState(null);
   const [artistProfiles, setArtistProfiles] = useState({});
-  const [genresOpen, setGenresOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const [heardText, setHeardText] = useState("");
   const [nextCursor, setNextCursor] = useState(null);
@@ -378,32 +373,6 @@ export function SearchPage() {
     doSearch(q);
   };
 
-  const removeRecent = (q, e) => {
-    e.stopPropagation();
-    setRecent((r) => r.filter((x) => x.query !== q));
-    Api.deleteSearch(q).catch(() => {});
-  };
-
-  const removeRecentThumb = (q, e) => {
-    e.stopPropagation();
-    removeRecentSearchThumb(q);
-    setRecentThumbs(getRecentSearchThumbs());
-  };
-
-  const playRecentThumb = (thumb) => {
-    playRadio(
-      { id: thumb.videoId, videoId: thumb.videoId, title: thumb.title, cover: thumb.thumbnail, artist: thumb.artist ? { name: thumb.artist } : null },
-      { type: "search" }
-    );
-  };
-
-  const fillQuery = (q, e) => {
-    e?.stopPropagation();
-    setQuery(q);
-    onChangeQuery(q);
-    inputRef.current?.focus();
-  };
-
   const handleVoiceSearch = () => {
     if (listening) { stopVoiceSearch(); return; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -644,6 +613,32 @@ export function SearchPage() {
     return cols;
   }, [sortedList]);
 
+  // Kartu "Terakhir Dicari": riwayat server (kalau login) digabung dengan thumbnail lokal, maks. 10.
+  const recentItems = useMemo(() => {
+    const thumbByQuery = new Map(recentThumbs.map((th) => [th.query.toLowerCase(), th]));
+    const out = [];
+    const seen = new Set();
+    const add = (query) => {
+      const key = String(query || "").trim().toLowerCase();
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      const th = thumbByQuery.get(key);
+      out.push(th
+        ? { query: th.query, title: th.title || th.query, sub: `${tt("Lagu", "Song")}${th.artist ? ` \u00b7 ${th.artist}` : ""}`, thumb: th.thumbnail }
+        : { query: String(query).trim(), title: String(query).trim(), sub: tt("Pencarian", "Search"), thumb: null });
+    };
+    recent.forEach((r) => add(r.query));
+    recentThumbs.forEach((th) => add(th.query));
+    return out.slice(0, 10);
+  }, [recent, recentThumbs, tt]);
+
+  const clearAllRecent = () => {
+    Api.clearSearchHistory().catch(() => {});
+    setRecent([]);
+    clearRecentSearchThumbs();
+    setRecentThumbs([]);
+  };
+
   const visibleVideos = useMemo(() => (settings.explicitContent === false ? videoHits.filter((v) => !v.explicit) : videoHits), [videoHits, settings.explicitContent]);
 
   return (
@@ -659,7 +654,7 @@ export function SearchPage() {
             <button type="button" className="sp-search-back" onClick={() => back()} aria-label={t("previous")}><ArrowLeft size={20} /></button>
             <Search size={18} className="sp-search-ico" />
             <input
-              ref={inputRef} className="aivy-input" placeholder={t("searchPlaceholder")}
+              ref={inputRef} className="aivy-input" placeholder={tt("Cari", "Search")}
               value={query} onChange={(e) => onChangeQuery(e.target.value)}
               onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 150)}
               onKeyDown={(e) => { if (e.key === "Enter" && query.trim()) runSearch(query.trim()); }}
@@ -753,49 +748,24 @@ export function SearchPage() {
 
       {showBrowse && (
         <>
-          {(recent.length > 0 || recentThumbs.length > 0) && (
-            <section className="aivy-search-recent-v2">
-              <h2 className="aivy-search-subtitle">{t("recentSearches")}</h2>
-
-              {recentThumbs.length > 0 && (
-                <div className="aivy-recent-thumbs aivy-scroll">
-                  {recentThumbs.map((th) => (
-                    <button key={th.query} className="aivy-recent-thumb-card" onClick={() => playRecentThumb(th)} title={th.title}>
-                      <span className="rm" onClick={(e) => removeRecentThumb(th.query, e)} aria-label={t("clear")}><X size={12} /></span>
-                      <SmartCover src={th.thumbnail} seed={th.videoId + th.title} size={140} radius={10} style={{ width: "100%", aspectRatio: "1 / 1" }} />
-                      <span className="cap">{th.title}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div>
-                {recent.map((r) => (
-                  <div key={r.query} className="aivy-recent-row-v2" onClick={() => runSearch(r.query)}>
-                    <span className="ic"><Clock size={17} /></span>
-                    <span className="txt">{r.query}</span>
-                    <button className="fill" onClick={(e) => fillQuery(r.query, e)} aria-label={t("fillSearchBox")}><ArrowUpLeft size={16} /></button>
-                  </div>
-                ))}
+          {recentItems.length > 0 && (
+            <section className="sa-section">
+              <div className="sa-head-row">
+                <h2 className="sa-title"><span>{tt("Terakhir Dicari", "Recently Searched")}</span></h2>
+                <button type="button" className="sa-clear" onClick={clearAllRecent}>{tt("Hapus", "Clear")}</button>
               </div>
-              <button className="aivy-search-clearall" onClick={() => { Api.clearSearchHistory().catch(() => {}); setRecent([]); clearRecentSearchThumbs(); setRecentThumbs([]); }}>{t("clearAll")}</button>
+              <div className="sa-recent-grid">
+                {recentItems.map((it) => <RecentCard key={it.query} item={it} onOpen={runSearch} />)}
+              </div>
             </section>
           )}
 
-          <section className="aivy-search-shortcuts">
-            <button className="aivy-shortcut-card" onClick={() => runSearch(tt("rilis baru", "new releases"))}><span className="ic"><Music2 size={18} /></span><span className="lbl">Rilis baru</span></button>
-            <button className="aivy-shortcut-card" onClick={() => runSearch(tt("tangga lagu", "top charts"))}><span className="ic"><TrendingUp size={18} /></span><span className="lbl">Tangga lagu</span></button>
-            <button className="aivy-shortcut-card" onClick={() => setGenresOpen((v) => !v)}><span className="ic"><Smile size={18} /></span><span className="lbl">Jenis musik &amp; suasana</span></button>
+          <section className="sa-section">
+            <h2 className="sa-title"><span>{tt("Jelajahi Kategori", "Browse Categories")}</span></h2>
+            <div className="sa-cat-grid">
+              {BROWSE_CATEGORIES.map((c) => <CategoryTile key={c.label} cat={c} onOpen={runSearch} en={en} />)}
+            </div>
           </section>
-
-          {genresOpen && (
-            <section className="aivy-section" style={{ marginTop: 4 }}>
-              <div className="aivy-section-head"><h2 className="aivy-section-title">{t("exploreGenre")}</h2></div>
-              <div className="aivy-genre-chips">
-                {GENRE_SHORTCUTS.map((g) => <button key={g} className="aivy-chip" onClick={() => runSearch(g)}>{g}</button>)}
-              </div>
-            </section>
-          )}
         </>
       )}
 
