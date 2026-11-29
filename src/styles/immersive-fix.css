@@ -77,37 +77,58 @@ body.aivy-artist-immersive .aivy-am-page{
    lewat blur kuat + saturasi tinggi. Pemisah ke konten cuma garis tipis di tepi dalam. */
 
 body.aivy-artist-immersive .aivy-shell:not(.is-mobile){
-  --lg-blur: 44px;
-  --lg-sat: 1.8;
-  --lg-tint: color-mix(in srgb, var(--artist-bg, #120d1c) 30%, transparent);
-  --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.15) 0%, rgba(255,255,255,.05) 40%, rgba(255,255,255,.02) 100%);
-  --lg-edge: rgba(255,255,255,.16);
-  --lg-divider: rgba(255,255,255,.10);
+  --lg-blur: 40px;
+  --lg-sat: 1.9;
+  --lg-accent: var(--artist-accent, #c9a8ff);
+  /* tint tipis: biar yang di belakang kaca (hero) masih tembus */
+  --lg-tint: color-mix(in srgb, var(--artist-bg, #120d1c) 18%, transparent);
+  /* cahaya berwarna dari cover: terang di sudut dekat hero, meredup ke bawah */
+  --lg-glow-l:
+    radial-gradient(130% 60% at 0% 0%, color-mix(in srgb, var(--lg-accent) 36%, transparent) 0%, transparent 72%),
+    radial-gradient(110% 50% at 100% 100%, color-mix(in srgb, var(--lg-accent) 26%, transparent) 0%, transparent 70%);
+  --lg-glow-r:
+    radial-gradient(130% 60% at 100% 0%, color-mix(in srgb, var(--lg-accent) 36%, transparent) 0%, transparent 72%),
+    radial-gradient(110% 50% at 0% 100%, color-mix(in srgb, var(--lg-accent) 26%, transparent) 0%, transparent 70%);
+  /* permukaan kaca: terang di atas, makin bening ke bawah */
+  --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.07) 34%, rgba(255,255,255,.03) 70%, rgba(255,255,255,.08) 100%);
+  --lg-edge: rgba(255,255,255,.22);
+  --lg-divider: rgba(255,255,255,.12);
+  --lg-shadow-in: inset 0 1px 0 rgba(255,255,255,.34), inset 0 0 44px rgba(255,255,255,.06);
 }
 
 body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side, .aivy-rightpanel){
   position: relative;
   z-index: 3; /* hero (fixed, z-index 0) tidak boleh menimpa kaca */
-  background: var(--lg-sheen), var(--lg-tint);
-  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.06);
-  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.06);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.08);
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.08);
   border: 0;
   border-radius: 0;
   margin: 0;
   /* teks di atas kaca selalu terang, apa pun tema aplikasinya */
-  --ink: #f5f3fa; --ink-dim: rgba(245,243,250,.74); --ink-faint: rgba(245,243,250,.52);
+  --ink: #f5f3fa; --ink-dim: rgba(245,243,250,.76); --ink-faint: rgba(245,243,250,.54);
   --bg: var(--artist-bg, #120d1c);
   color: var(--ink);
+}
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-sidebar.sp-side{
+  background: var(--lg-sheen), var(--lg-glow-l), var(--lg-tint);
+}
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-rightpanel{
+  background: var(--lg-sheen), var(--lg-glow-r), var(--lg-tint);
 }
 
 /* Kolom kiri: nempel ke tepi kiri, panel-panel di dalamnya rata (tanpa kartu melayang). */
 body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-sidebar.sp-side{
   padding: 0; gap: 0; overflow: visible;
-  box-shadow: inset -1px 0 0 var(--lg-edge), 6px 0 28px -12px rgba(0,0,0,.35);
+  box-shadow: var(--lg-shadow-in), inset -1px 0 0 var(--lg-edge), 10px 0 36px -14px rgba(0,0,0,.45);
 }
 /* Kolom kanan: nempel ke tepi kanan. */
 body.aivy-artist-immersive .aivy-shell:not(.is-mobile) .aivy-rightpanel{
-  box-shadow: inset 1px 0 0 var(--lg-edge), -6px 0 28px -12px rgba(0,0,0,.35);
+  box-shadow: var(--lg-shadow-in), inset 1px 0 0 var(--lg-edge), -10px 0 36px -14px rgba(0,0,0,.45);
+}
+/* Kilau diagonal tipis (specular) di bagian atas kaca. */
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side, .aivy-rightpanel)::before{
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 42%; z-index: 0; pointer-events: none;
+  background: linear-gradient(160deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.05) 38%, transparent 60%);
 }
 
 /* Panel di dalam sidebar: transparan, dipisah garis tipis saja. */
