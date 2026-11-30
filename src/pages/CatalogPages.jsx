@@ -4,7 +4,7 @@ import { Api } from "../lib/api.js";
 import { usePlayer, useUI } from "../context.jsx";
 import { useRouter } from "../router.jsx";
 import { TrackRow, ViewNotFound, SkeletonHeroPage, filterExplicit, FlipList, shuffleArray, useTrackMenuItems, HoverRail, MusicVideoView, MarqueeText } from "../components.jsx";
-import { SmartCover, AnimatedCover } from "../lib/brand.jsx";
+import { SmartCover, AnimatedCover, useHlsSource, preloadHls } from "../lib/brand.jsx";
 import { setSeo, SITE_URL } from "../lib/seo.js";
 import { useArtworkTint, tintFromHex, useImmersiveHero, ImmersiveHero } from "../lib/immersive.jsx";
 
@@ -23,23 +23,17 @@ function appleWide(url, w = 1080) {
 
 function pickHeroRenditions(hero) {
   if (!hero) return [];
-  let nativeHls = false;
-  try { nativeHls = document.createElement("video").canPlayType("application/vnd.apple.mpegurl") !== ""; } catch {}
-  const playable = (r) => r && r.url && (nativeHls || !/\.m3u8(\?|$)/i.test(r.url));
-  const bw = (r) => r.bandwidth || 0;
-  const rank = (r) => {
+  // Cadangan progresif saja (jalur utama sekarang HLS). Diurutkan dari yang
+  // paling kecil supaya kalau HLS gagal, frame pertama tetap cepat — bukan
+  // menunggu mp4 768/~6 MB seperti sebelumnya.
+  const all = [...(hero.renditions || []), hero.fastVideo, hero.video].filter((r) => r && r.url);
+  const sideOf = (r) => {
     const [pw, ph] = String(r.resolution || "").split("x").map(Number);
-    const w = r.width || pw || 0;
-    const h = r.height || ph || 0;
-    if (!w || !h) return 1e9;
-    const m = Math.max(w, h);
-    return (Math.abs(w - h) > 8 ? 100000 : 0) + Math.abs(m - 1080) + (m > 1080 ? 500 : 0);
+    return Math.max(r.width || pw || 0, r.height || ph || 0) || Number.MAX_SAFE_INTEGER;
   };
-  const isPick = (r) => (/_gr280_/.test(r.url || "") && rank(r) === 0 ? 1 : 0);
-  const ranked = [...(hero.renditions || [])].filter(playable).sort((a, b) => isPick(b) - isPick(a) || rank(a) - rank(b) || bw(a) - bw(b));
-  const list = [...ranked, hero.video, hero.fastVideo].filter(playable);
+  const ordered = all.sort((a, b) => sideOf(a) - sideOf(b) || (a.bandwidth || 0) - (b.bandwidth || 0));
   const seen = new Set();
-  return list.filter((r) => (seen.has(r.url) ? false : (seen.add(r.url), true)));
+  return ordered.filter((r) => (seen.has(r.url) ? false : (seen.add(r.url), true)));
 }
 
 function releaseYear(value) {
@@ -149,12 +143,14 @@ export function ArtistPage() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [videoModal, setVideoModal] = useState(null);
   const [heroVideoUrl, setHeroVideoUrl] = useState(null);
+  const [heroManifest, setHeroManifest] = useState(null);
   const [heroArtwork, setHeroArtwork] = useState(null);
   const [heroBgColor, setHeroBgColor] = useState(null);
   const [heroInfo, setHeroInfo] = useState(null);
   const [logoBroken, setLogoBroken] = useState(false);
   const [videoBroken, setVideoBroken] = useState(false);
   const heroVideoRef = useRef(null);
+  const [heroVideoEl, setHeroVideoEl] = useState(null);
   const heroQueueRef = useRef([]);
   const heroTriedRef = useRef([]);
   const heroSettledRef = useRef(false);
@@ -170,8 +166,17 @@ export function ArtistPage() {
       setVideoBroken(true);
     }
   }, []);
+  // HLS gagal (manifest kedaluwarsa / CORS berubah / jaringan) -> jatuh ke
+  // tangga progresif, mulai dari resolusi terkecil supaya tetap cepat.
+  const handleHeroHlsError = useCallback(() => {
+    setHeroManifest(null);
+    const q = heroQueueRef.current;
+    if (q[0]) setHeroVideoUrl(Api.appleMusicVideoUrl(q[0]));
+    else setVideoBroken(true);
+  }, []);
+  useHlsSource(heroVideoEl, heroManifest, true, handleHeroHlsError);
   useEffect(() => {
-    const el = heroVideoRef.current;
+    const el = heroVideoEl;
     if (!el) return undefined;
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -182,19 +187,21 @@ export function ArtistPage() {
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [heroVideoUrl]);
+  }, [heroVideoEl]);
   const { playList, playSingle } = usePlayer();
   const { t, settings } = useUI();
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
+    preloadHls(); // paralel: modul HLS + preconnect, sementara data artis diambil
     setAboutOpen(false);
     setVideoBroken(false);
     heroQueueRef.current = [];
     heroTriedRef.current = [];
     heroSettledRef.current = false;
     setHeroVideoUrl(null);
+    setHeroManifest(null);
     setHeroArtwork(null);
     setHeroInfo(null);
     setLogoBroken(false);
@@ -209,7 +216,13 @@ export function ArtistPage() {
             if (!alive) return;
             setHeroInfo(h);
             heroQueueRef.current = pickHeroRenditions(h).map((r) => r.url);
-            if (heroQueueRef.current[0]) setHeroVideoUrl(Api.appleMusicVideoUrl(heroQueueRef.current[0]));
+            // Jalur utama: putar master HLS Apple langsung di browser. HLS
+            // memilih segmen 360 (~110 KB) lebih dulu, jadi frame pertama
+            // muncul ~1 dtk, lalu ABR naik ke 1080/2160 — sama seperti pemutar
+            // Apple sendiri. mp4 progresif 768 (~6 MB) dulu baru mulai setelah
+            // ~1 MB terunduh. Tangga progresif tetap disiapkan sebagai cadangan.
+            if (h?.manifest) setHeroManifest(h.manifest);
+            else if (heroQueueRef.current[0]) setHeroVideoUrl(Api.appleMusicVideoUrl(heroQueueRef.current[0]));
             const poster = h?.previewFrame?.url || h?.artwork?.url;
             if (poster) setHeroArtwork(appleWide(poster));
             if (h?.artwork?.bgColor) setHeroBgColor(h.artwork.bgColor);
@@ -292,7 +305,7 @@ export function ArtistPage() {
   if (!artist) return <div className="aivy-am-fallback"><ViewNotFound label={t("artistLabel")} /></div>;
 
   const songs = topTracks.slice(0, TOP_SONGS_LIMIT);
-  const showHeroVideo = heroVideoUrl && !videoBroken;
+  const showHeroVideo = (heroManifest || heroVideoUrl) && !videoBroken;
   const heroLogoUrl = heroInfo?.customName?.url ? Api.appleMusicVideoUrl(heroInfo.customName.url) : null;
   const showLogo = heroLogoUrl && !logoBroken;
   const hasAbout = !!(artist.bio || artist.tags?.length || artist.listeners || artist.audience);
@@ -302,9 +315,9 @@ export function ArtistPage() {
       <div ref={mediaRef} className="aivy-am-media" aria-hidden="true">
         {showHeroVideo ? (
           <video
-            ref={heroVideoRef}
-            key={heroVideoUrl}
-            src={heroVideoUrl}
+            ref={(el) => { heroVideoRef.current = el; if (el !== heroVideoEl) setHeroVideoEl(el); }}
+            key={heroManifest || heroVideoUrl}
+            src={heroManifest ? undefined : heroVideoUrl}
             poster={posterImg || undefined}
             autoPlay muted loop playsInline
             preload="auto"
@@ -590,8 +603,11 @@ export function AlbumPage() {
         coverStyle
         media={(
           <>
+            <div className="aivy-am-cover-bg" aria-hidden="true">
+              <SmartCover src={albumCover} seed={"album-bg" + album.id + album.title} size={800} radius={0} style={{ width: "100%", height: "100%" }} />
+            </div>
             <AnimatedCover
-              src={albumCover} seed={"album-bg" + album.id + album.title} size={1400} radius={0}
+              src={albumCover} seed={"album-bg" + album.id + album.title} size={800} radius={0}
               song={album.title} artist={album.artist?.name}
               animated={!!settings.animatedArtwork} reduceMotion={reduceMotion}
               onColor={setArtColor}

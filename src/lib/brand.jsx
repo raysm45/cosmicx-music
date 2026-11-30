@@ -1,6 +1,5 @@
-import { useState, useEffect, useLayoutEffect, useRef, useId, useSyncExternalStore } from "react";
+import { useState, useEffect, useRef, useId, useSyncExternalStore } from "react";
 import { hashStr } from "./utils.js";
-import { isThumbLoaded, markThumbLoaded } from "./imagePreload.js";
 import { Api } from "./api.js";
 import CosmicLoader from "./CosmicLoader.jsx";
 
@@ -172,43 +171,12 @@ export function sizedThumb(src, px = 256) {
 
 export function SmartCover({ src, seed, size = 160, radius = 14, style = {}, alt = "", priority = false }) {
   const [failed, setFailed] = useState(false);
-  const ref = useRef(null);
-  const url = src && typeof src === "string" ? sizedThumb(src, size) : null;
-  // Sudah dipreload / pernah dimuat → langsung tampil, tanpa lazy-load dan tanpa fade.
-  const warm = isThumbLoaded(url);
-  const [ready, setReady] = useState(warm);
-
   useEffect(() => { setFailed(false); }, [src]);
-
-  // Gambar yang sudah ada di cache browser sering sudah `complete` sebelum onLoad terpasang.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!url) return;
-    if (isThumbLoaded(url) || (el && el.complete && el.naturalWidth > 0)) {
-      markThumbLoaded(url);
-      setReady(true);
-    } else {
-      setReady(false);
-    }
-  }, [url]);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (el && priority) el.setAttribute("fetchpriority", "high");
-  }, [priority, url]);
-
-  if (!url || failed) return <CoverArt seed={seed} size={size} radius={radius} style={style} />;
+  if (!src || failed) return <CoverArt seed={seed} size={size} radius={radius} style={style} />;
   return (
     <img
-      ref={ref}
-      src={url} alt={alt} width={size} height={size}
-      loading={priority || warm ? "eager" : "lazy"} decoding="async"
-      style={{
-        borderRadius: radius, objectFit: "cover", display: "block", background: "var(--bg-elev-2)",
-        opacity: ready ? 1 : 0, transition: "opacity .28s ease",
-        ...style,
-      }}
-      onLoad={() => { markThumbLoaded(url); setReady(true); }}
+      src={sizedThumb(src, size)} alt={alt} width={size} height={size} loading={priority ? "eager" : "lazy"} decoding="async"
+      style={{ borderRadius: radius, objectFit: "cover", display: "block", background: "var(--bg-elev-2)", ...style }}
       onError={() => setFailed(true)}
     />
   );
@@ -319,7 +287,26 @@ function loadHlsJs() {
   return hlsModulePromise;
 }
 
-function useHlsSource(videoEl, src, isM3u8, onError) {
+// Dipanggil saat halaman artis dibuka, paralel dengan fetch data artis. Tanpa
+// ini modul hls.js (~186 KB gzip) baru diunduh setelah manifest tiba, jadi
+// waktu itu ditambahkan ke waktu frame pertama. Preconnect ke host video juga
+// memangkas DNS+TLS sebelum segmen pertama diminta.
+export function preloadHls() {
+  if (typeof document === "undefined") return;
+  try {
+    if (!document.getElementById("aivy-hls-preconnect")) {
+      const l = document.createElement("link");
+      l.id = "aivy-hls-preconnect";
+      l.rel = "preconnect";
+      l.href = "https://mvod.itunes.apple.com";
+      l.crossOrigin = "";
+      document.head.appendChild(l);
+    }
+  } catch { /* preconnect opsional */ }
+  loadHlsJs().catch(() => {});
+}
+
+export function useHlsSource(videoEl, src, isM3u8, onError) {
   // onError dibuat ulang tiap render; lewat ref supaya efek ini TIDAK jalan ulang (yang me-reset video / membuat ulang Hls).
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
@@ -339,13 +326,16 @@ function useHlsSource(videoEl, src, isM3u8, onError) {
         videoEl.src = src; videoEl.load(); return;
       }
       hls = new Hls({
-        maxBufferLength: 30,
-        maxMaxBufferLength: 60,
-        backBufferLength: 30,
+        maxBufferLength: 18,
+        maxMaxBufferLength: 36,
+        backBufferLength: 24,
         lowLatencyMode: false,
         startFragPrefetch: true,
-        capLevelToPlayerSize: false,
-        abrEwmaDefaultEstimate: 100000000,
+        // Thumbnail animasi cukup ~486 px. Dulu ABR diberi estimasi 100 Mbps
+        // dan capLevelToPlayerSize=false sehingga langsung mengambil 1080 —
+        // tersendat di jaringan lemah. Mulai kecil, biarkan ABR naik.
+        capLevelToPlayerSize: true,
+        abrEwmaDefaultEstimate: 1200000,
       });
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         const levels = hls.levels || [];
@@ -355,22 +345,15 @@ function useHlsSource(videoEl, src, isM3u8, onError) {
           if (!c) return true;
           return c.includes("avc1") && !c.includes("dvh1") && !c.includes("hvc1") && !c.includes("hev1");
         };
-        const rank = (l) => {
-          const w = l.width || 0;
-          const h = l.height || 0;
-          const codecPenalty = isAvc(l) ? 0 : 1000000;
-          if (!w || !h) return codecPenalty + 500000;
-          const m = Math.max(w, h);
-          return codecPenalty + (Math.abs(w - h) > 8 ? 100000 : 0) + Math.abs(m - 1080) + (m > 1080 ? 500 : 0);
-        };
-        let top = 0;
+        // Mulai dari level AVC paling kecil; currentLevel tetap -1 supaya ABR
+        // boleh menaikkan kualitas kalau buffer & bandwidth memungkinkan.
+        let start = 0;
+        let bestScore = Infinity;
         levels.forEach((l, i) => {
-          const a = rank(l);
-          const b = rank(levels[top]);
-          if (a < b || (a === b && (l.bitrate || 0) > (levels[top].bitrate || 0))) top = i;
+          const score = (isAvc(l) ? 0 : 1000000) + (l.bitrate || 0);
+          if (score < bestScore) { bestScore = score; start = i; }
         });
-        hls.startLevel = top;
-        hls.currentLevel = top;
+        hls.startLevel = start;
       });
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (data?.fatal) onErrorRef.current?.(data);
@@ -571,7 +554,7 @@ export function AnimatedCover({
           style={{
             position: "absolute", inset: 0, width: "100%", height: "100%",
             objectFit: "cover", opacity: videoReady ? 1 : 0,
-            transition: "opacity 460ms ease",
+            transition: "opacity 180ms ease-out",
           }}
         />
       )}
