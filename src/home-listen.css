@@ -1,0 +1,121 @@
+/* Home "Listen Now" — semua di-scope ke .ln-home supaya halaman lain tidak terpengaruh. */
+
+.ln-home .aivy-home-inner{ max-width: 1440px; margin: 0 auto; padding-bottom: 24px; }
+
+/* ---------- sapaan ---------- */
+.ln-head{ display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px 28px; padding: 20px 0 0; }
+.ln-head-text{ min-width: 0; }
+.ln-title{
+  margin: 0; max-width: 20ch; text-wrap: balance;
+  font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(30px, 4.4vw, 48px); line-height: 1.04; letter-spacing: -.028em;
+}
+.ln-sub{ margin: 10px 0 0; max-width: 52ch; font-size: 15px; line-height: 1.5; color: var(--ink-dim); }
+
+/* tab feed jadi kapsul kecil di kanan sapaan */
+.ln-head .aivy-home-tabs{
+  margin: 0; padding: 3px; gap: 2px; border: 0; max-width: 100%;
+  background: var(--bg-elev-2); border-radius: var(--radius-pill);
+  overflow-x: auto; scrollbar-width: none;
+}
+.ln-head .aivy-home-tabs::-webkit-scrollbar{ display: none; }
+.ln-head .aivy-home-tabs button{
+  margin: 0; padding: 7px 15px; border: 0; border-radius: var(--radius-pill);
+  font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--ink-dim);
+}
+.ln-head .aivy-home-tabs button:hover{ color: var(--ink); }
+.ln-head .aivy-home-tabs button.active{ background: var(--ink); color: var(--bg); }
+
+/* ---------- rak ---------- */
+.ln-home .ln-section{ margin: 46px 0 0; min-width: 0; }
+.ln-home .ln-hero-sec{ margin-top: 26px; }
+.ln-h{ margin: 0 0 14px; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
+
+.ln-home .aivy-hoverrail-track{ gap: 18px; scroll-snap-type: x proximity; }
+.ln-home .aivy-hoverrail-track > *{ scroll-snap-align: start; }
+
+/* kartu album / lagu / artist: tanpa kotak, sampul yang bicara */
+.ln-home .aivy-card,
+.ln-home .aivy-card.is-compact{ padding: 0; background: transparent; border: 0; border-radius: 0; }
+.ln-home .aivy-card:hover{ background: transparent; border-color: transparent; }
+.ln-home .aivy-card.has-blur{ overflow: visible; }
+.ln-home .aivy-card.has-blur::before,
+.ln-home .aivy-card.has-blur::after{ display: none; }
+.ln-home .aivy-card .art-wrap{ margin-bottom: 10px; border-radius: 12px; }
+.ln-home .aivy-card .art-wrap.round{ border-radius: 50%; }
+.ln-home .aivy-card .title{ font-size: 13.5px; }
+.ln-home .aivy-hoverrail-track > .aivy-card{ width: 172px; }
+.ln-home .ln-rail-artists .aivy-hoverrail-track > .aivy-card{ width: 150px; }
+
+/* ---------- kartu besar ---------- */
+.ln-hero{
+  position: relative; flex: 0 0 auto; isolation: isolate; overflow: hidden; cursor: pointer;
+  width: clamp(248px, 25vw, 340px); aspect-ratio: 1; border-radius: 18px;
+  background: var(--bg-elev-2);
+}
+.ln-hero-art{ position: absolute; inset: 0; z-index: -2; }
+.ln-hero-art img, .ln-hero-art svg{ transition: transform .6s var(--ease); }
+.ln-hero:hover .ln-hero-art img, .ln-hero:hover .ln-hero-art svg{ transform: scale(1.04); }
+.ln-hero-scrim{
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,.46) 32%, rgba(0,0,0,0) 62%);
+}
+.ln-hero-text{ position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 3px; padding: 18px 70px 18px 18px; color: #fff; }
+.ln-hero-title{ font-family: var(--font-display); font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ln-hero-sub{ font-size: 13px; color: rgba(255,255,255,.78); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ln-hero-icon{
+  position: absolute; top: 14px; left: 14px; width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.ln-hero-play{
+  position: absolute; right: 14px; bottom: 14px; width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  background: rgba(255,255,255,.22); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.ln-hero-play svg{ fill: currentColor; }
+.ln-hero:hover .ln-hero-play, .ln-hero:focus-within .ln-hero-play, .ln-hero.is-playing .ln-hero-play{ background: #fff; color: #000; }
+.ln-hero-play:hover{ transform: scale(1.06); }
+.ln-hero.aivy-skeleton{ cursor: default; }
+
+/* ---------- lagu: kolom 4 baris yang digeser ke samping ---------- */
+.ln-songcol{ width: min(410px, 84vw); display: flex; flex-direction: column; gap: 2px; }
+.ln-home .ln-songcol .aivy-songlist-row{ margin: 0; padding: 7px 8px; gap: 14px; border-radius: 10px; }
+.ln-home .ln-songcol .aivy-songlist-row .cover{ width: 48px; height: 48px; border-radius: 8px; }
+.ln-home .ln-songcol .aivy-songlist-row .t{ font-size: 14px; }
+.ln-home .ln-songcol .aivy-songlist-row .acts{ opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.ln-home .ln-songcol .aivy-songlist-row:hover .acts,
+.ln-home .ln-songcol .aivy-songlist-row:focus-within .acts{ opacity: 1; }
+@media (hover: none){ .ln-home .ln-songcol .aivy-songlist-row .acts{ opacity: 1; } }
+
+/* ---------- listening parties & donasi ---------- */
+.ln-party{ display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px 32px; padding-top: 30px; border-top: 1px solid var(--line); }
+.ln-party-text{ min-width: 0; max-width: 560px; }
+.ln-party-text .ln-h{ margin-bottom: 6px; }
+.ln-party-text p{ margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-dim); }
+.ln-party-acts{ display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- penutup: tanda bahwa halaman sudah habis ---------- */
+.ln-end{ display: flex; flex-direction: column; align-items: center; text-align: center; padding: 64px 0 36px; }
+.ln-end-rule{ width: 36px; height: 3px; border-radius: 3px; background: var(--line); margin-bottom: 22px; }
+.ln-end-title{ margin: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; }
+.ln-end-sub{ margin: 8px 0 0; max-width: 44ch; font-size: 14px; line-height: 1.5; color: var(--ink-dim); }
+.ln-end-acts{ display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+
+/* ---------- layar kecil ---------- */
+@media (max-width: 860px){
+  .ln-head{ padding-top: 8px; }
+  .ln-home .ln-section{ margin-top: 36px; }
+  .ln-home .ln-hero-sec{ margin-top: 20px; }
+  .ln-hero{ width: min(76vw, 300px); }
+  .ln-home .aivy-hoverrail-track > .aivy-card{ width: 142px; }
+  .ln-home .ln-rail-artists .aivy-hoverrail-track > .aivy-card{ width: 124px; }
+  .ln-party-acts{ width: 100%; }
+  .ln-end{ padding-top: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .ln-hero-art img, .ln-hero-art svg{ transition: none; }
+  .ln-hero:hover .ln-hero-art img, .ln-hero:hover .ln-hero-art svg{ transform: none; }
+}
