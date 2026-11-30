@@ -55,7 +55,7 @@ export function tintFromHsl(h, satPct) {
   const hue = Math.round(h);
   const s = Math.round(Math.min(52, Math.max(22, satPct)));
   return {
-    bg: `hsl(${hue} ${Math.round(Math.min(24, Math.max(8, s * 0.5)))}% 14%)`,
+    bg: `hsl(${hue} ${Math.round(Math.min(40, Math.max(14, s * 0.85)))}% 12%)`,
     accent: `hsl(${hue} ${Math.min(72, s + 24)}% 78%)`,
     accentInk: `hsl(${hue} ${Math.min(60, s + 10)}% 12%)`,
   };
@@ -105,8 +105,13 @@ export function useImmersiveHero({ ready, tint }) {
     let lastProgStep = -1;
     const BLUR_STEPS = 14;
     const isNative = () => scroller.classList.contains("is-mobile");
+    // Browser yang mendukung CSS scroll-driven animation menggeser hero lewat CSS di compositor
+    // (lihat immersive-fix.css), jadi tidak ada delay. JS hanya jadi fallback.
+    const cssDriven = typeof CSS !== "undefined" && !!CSS.supports && CSS.supports("animation-timeline: scroll()");
     const apply = () => {
       raf = 0;
+      const isCover = !!mediaRef.current?.classList.contains("is-cover");
+      if (cssDriven && isCover && !isNative()) return;
       const heroH = heroRef.current?.offsetHeight || Math.round((window.innerHeight || 800) * 0.78);
       const top = scroller.scrollTop;
       const shift = Math.min(top, heroH);
@@ -116,11 +121,11 @@ export function useImmersiveHero({ ready, tint }) {
         if (!isNative()) mediaRef.current.style.setProperty("--am-shift", `${-shift}px`);
         else mediaRef.current.style.removeProperty("--am-shift");
         const blurStep = Math.round(progress * BLUR_STEPS);
-        if (blurStep !== lastBlurStep) {
+        if (!isCover && blurStep !== lastBlurStep) {
           lastBlurStep = blurStep;
           mediaRef.current.style.setProperty("--am-blur", `${(step * 26).toFixed(1)}px`);
         }
-        mediaRef.current.style.setProperty("--am-zoom", (1 + progress * 0.06).toFixed(4));
+        if (!isCover) mediaRef.current.style.setProperty("--am-zoom", (1 + progress * 0.06).toFixed(4));
       }
       if (pageRef.current) {
         const progStep = Math.round(progress * BLUR_STEPS);

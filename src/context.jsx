@@ -1162,14 +1162,9 @@ export function PlayerProvider({ children }) {
           title: track.title || "",
           artist: artistName,
         });
-        // JANGAN menunggu warm sebelum men-set audio.src. Dulu rantainya seri:
-        // ticket -> warmStream (server resolve Deezer) -> set src -> request
-        // media, jadi first-play menunggu satu RTT ekstra. Sekarang src dipasang
-        // segera; warm tetap ditembak tapi tidak ditunggu — server memakai
-        // getOrSet dengan dedupe in-flight, jadi request media yang sudah jalan
-        // bergabung ke resolve yang sama. formatPromise hanya untuk badge format.
-        const formatPromise = Api.warmStream(src).catch(() => null);
-        return { src, preview: false, videoId, format: null, formatPromise };
+        let format = null;
+        try { format = (await Api.warmStream(src))?.format || null; } catch { }
+        return { src, preview: false, videoId, format };
       } catch { return null; }
     };
 
@@ -1431,27 +1426,16 @@ export function PlayerProvider({ children }) {
           }
         };
         const fromServed = audioFormatFromServed(resolved.format);
-        const detectAndApply = () => detectAudioFormat(resolved.src)
-          .then((det) => {
-            if (cancelled) return;
-            if (!det || !det.codec || det.codec === "unknown") { setAudioFormat("unavailable"); return; }
-            applyServed({ label: det.label, mimeType: det.mimeType, codec: det.codec, container: det.container });
-          })
-          .catch(() => { if (!cancelled) setAudioFormat("unavailable"); });
         if (fromServed) {
           applyServed(fromServed);
-        } else if (resolved.formatPromise) {
-          // Format menyusul dari warm yang tidak ditunggu. Kalau ternyata kosong,
-          // baru intip header stream (satu request tambahan, tidak memblokir play).
-          resolved.formatPromise
-            .then((r) => {
-              if (cancelled) return;
-              const f = audioFormatFromServed(r?.format);
-              if (f) applyServed(f); else detectAndApply();
-            })
-            .catch(() => { if (!cancelled) detectAndApply(); });
         } else {
-          detectAndApply();
+          detectAudioFormat(resolved.src)
+            .then((det) => {
+              if (cancelled) return;
+              if (!det || !det.codec || det.codec === "unknown") { setAudioFormat("unavailable"); return; }
+              applyServed({ label: det.label, mimeType: det.mimeType, codec: det.codec, container: det.container });
+            })
+            .catch(() => { if (!cancelled) setAudioFormat("unavailable"); });
         }
       } else {
         setAudioFormat("unavailable");

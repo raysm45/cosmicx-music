@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef, useId, useSyncExternalStore } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useId, useSyncExternalStore } from "react";
 import { hashStr } from "./utils.js";
+import { isThumbLoaded, markThumbLoaded } from "./imagePreload.js";
 import { Api } from "./api.js";
 import CosmicLoader from "./CosmicLoader.jsx";
 
@@ -171,12 +172,43 @@ export function sizedThumb(src, px = 256) {
 
 export function SmartCover({ src, seed, size = 160, radius = 14, style = {}, alt = "", priority = false }) {
   const [failed, setFailed] = useState(false);
+  const ref = useRef(null);
+  const url = src && typeof src === "string" ? sizedThumb(src, size) : null;
+  // Sudah dipreload / pernah dimuat → langsung tampil, tanpa lazy-load dan tanpa fade.
+  const warm = isThumbLoaded(url);
+  const [ready, setReady] = useState(warm);
+
   useEffect(() => { setFailed(false); }, [src]);
-  if (!src || failed) return <CoverArt seed={seed} size={size} radius={radius} style={style} />;
+
+  // Gambar yang sudah ada di cache browser sering sudah `complete` sebelum onLoad terpasang.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!url) return;
+    if (isThumbLoaded(url) || (el && el.complete && el.naturalWidth > 0)) {
+      markThumbLoaded(url);
+      setReady(true);
+    } else {
+      setReady(false);
+    }
+  }, [url]);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && priority) el.setAttribute("fetchpriority", "high");
+  }, [priority, url]);
+
+  if (!url || failed) return <CoverArt seed={seed} size={size} radius={radius} style={style} />;
   return (
     <img
-      src={sizedThumb(src, size)} alt={alt} width={size} height={size} loading={priority ? "eager" : "lazy"} decoding="async"
-      style={{ borderRadius: radius, objectFit: "cover", display: "block", background: "var(--bg-elev-2)", ...style }}
+      ref={ref}
+      src={url} alt={alt} width={size} height={size}
+      loading={priority || warm ? "eager" : "lazy"} decoding="async"
+      style={{
+        borderRadius: radius, objectFit: "cover", display: "block", background: "var(--bg-elev-2)",
+        opacity: ready ? 1 : 0, transition: "opacity .28s ease",
+        ...style,
+      }}
+      onLoad={() => { markThumbLoaded(url); setReady(true); }}
       onError={() => setFailed(true)}
     />
   );
@@ -307,16 +339,13 @@ function useHlsSource(videoEl, src, isM3u8, onError) {
         videoEl.src = src; videoEl.load(); return;
       }
       hls = new Hls({
-        maxBufferLength: 18,
-        maxMaxBufferLength: 36,
-        backBufferLength: 24,
+        maxBufferLength: 30,
+        maxMaxBufferLength: 60,
+        backBufferLength: 30,
         lowLatencyMode: false,
         startFragPrefetch: true,
-        // Thumbnail animasi cukup ~486 px. Dulu ABR diberi estimasi 100 Mbps
-        // dan capLevelToPlayerSize=false sehingga langsung mengambil 1080 —
-        // tersendat di jaringan lemah. Mulai kecil, biarkan ABR naik.
-        capLevelToPlayerSize: true,
-        abrEwmaDefaultEstimate: 1200000,
+        capLevelToPlayerSize: false,
+        abrEwmaDefaultEstimate: 100000000,
       });
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         const levels = hls.levels || [];
@@ -326,15 +355,22 @@ function useHlsSource(videoEl, src, isM3u8, onError) {
           if (!c) return true;
           return c.includes("avc1") && !c.includes("dvh1") && !c.includes("hvc1") && !c.includes("hev1");
         };
-        // Mulai dari level AVC paling kecil; currentLevel tetap -1 supaya ABR
-        // boleh menaikkan kualitas kalau buffer & bandwidth memungkinkan.
-        let start = 0;
-        let bestScore = Infinity;
+        const rank = (l) => {
+          const w = l.width || 0;
+          const h = l.height || 0;
+          const codecPenalty = isAvc(l) ? 0 : 1000000;
+          if (!w || !h) return codecPenalty + 500000;
+          const m = Math.max(w, h);
+          return codecPenalty + (Math.abs(w - h) > 8 ? 100000 : 0) + Math.abs(m - 1080) + (m > 1080 ? 500 : 0);
+        };
+        let top = 0;
         levels.forEach((l, i) => {
-          const score = (isAvc(l) ? 0 : 1000000) + (l.bitrate || 0);
-          if (score < bestScore) { bestScore = score; start = i; }
+          const a = rank(l);
+          const b = rank(levels[top]);
+          if (a < b || (a === b && (l.bitrate || 0) > (levels[top].bitrate || 0))) top = i;
         });
-        hls.startLevel = start;
+        hls.startLevel = top;
+        hls.currentLevel = top;
       });
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (data?.fatal) onErrorRef.current?.(data);
@@ -535,7 +571,7 @@ export function AnimatedCover({
           style={{
             position: "absolute", inset: 0, width: "100%", height: "100%",
             objectFit: "cover", opacity: videoReady ? 1 : 0,
-            transition: "opacity 180ms ease-out",
+            transition: "opacity 460ms ease",
           }}
         />
       )}
