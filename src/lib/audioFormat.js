@@ -193,6 +193,22 @@ const CODEC_NAMES = {
   alac: "ALAC", pcm: "WAV", wav: "WAV", mp4a: "AAC",
 };
 
+/**
+ * Ambang tier Hi-Res Lossless — satu sumber kebenaran untuk semua badge/pill.
+ *
+ * Master di atas kualitas CD (16-bit / 44.1 kHz) termasuk Hi-Res, jadi:
+ *   - sample rate di atas 48 kHz (88.2, 96, 192 ...), ATAU
+ *   - bit depth 24-bit ke atas (24/44.1 dan 24/48 juga hi-res).
+ * Sebelumnya hanya sample rate yang diperiksa, sehingga FLAC 24-bit/44.1 kHz
+ * tampil "Lossless" padahal detailnya menulis "24-bit". Ambang CD asli
+ * (16-bit / 44.1-48 kHz) tetap "Lossless".
+ */
+export function isHiRes(sampleRateHz, bitsPerSample) {
+  const sr = Number(sampleRateHz) || 0;
+  const bits = Number(bitsPerSample) || 0;
+  return sr > 48000 || bits >= 24;
+}
+
 export function describeQuality(format, fallbackLabel) {
   const raw = String((format && format.codec) || fallbackLabel || "").trim();
   if (!raw && !(format && format.lossless)) return null;
@@ -220,7 +236,7 @@ export function describeQuality(format, fallbackLabel) {
   const trusted = GUARANTEED_LOSSLESS && (key === "flac" || key === "alac");
   const isLossless = trusted || (format ? !!format.lossless : (key === "flac" || key === "alac"));
   if (isLossless) {
-    const hires = ((format && format.sampleRateHz) || 0) > 48000;
+    const hires = isHiRes(format && format.sampleRateHz, format && format.bitsPerSample);
     return {
       main: hires ? "Hi-Res Lossless" : "Lossless",
       detail: [name, khz, bits].filter(Boolean).join(" \u00b7 "),
@@ -261,7 +277,7 @@ export function qualityDialogInfo(format, fallbackLabel, lang = "id") {
     if (format && format.bitsPerSample) parts.push(`${format.bitsPerSample} bit`);
     if (format && format.sampleRateHz) parts.push(`${decimal(format.sampleRateHz / 1000)} kHz`);
     const head = parts.join("/");
-    const hires = ((format && format.sampleRateHz) || 0) > 48000;
+    const hires = isHiRes(format && format.sampleRateHz, format && format.bitsPerSample);
     return { title: hires ? "Hi-Res Lossless" : "Lossless", line: [head, codec].filter(Boolean).join(" "), lossless: true, hires };
   }
   const kbps = resolveBitrateKbps(format);

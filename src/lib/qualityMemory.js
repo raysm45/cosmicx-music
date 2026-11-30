@@ -3,7 +3,7 @@
 // Kalau suatu saat lagu itu diputar lagi dan ternyata fallback, catatannya dihapus.
 import { useEffect, useState } from "react";
 import { Api } from "./api.js";
-import { unifyAudioInfoFields, isAudioInfoSettled, getPreferredAudioFormat } from "./audioFormat.js";
+import { unifyAudioInfoFields, isAudioInfoSettled, isHiRes } from "./audioFormat.js";
 
 const STORE_KEY = "aivy.quality.v1";
 const MAX_ENTRIES = 1500;
@@ -80,99 +80,9 @@ export function getRememberedQuality(track) {
   const m = load();
   for (const k of qualityKeys(track)) {
     const v = m.get(k);
-    if (v) return { tier: v[0] > 48000 ? "hires" : "lossless", sampleRateHz: v[0], bitsPerSample: v[1] };
+    if (v) return { tier: isHiRes(v[0], v[1]) ? "hires" : "lossless", sampleRateHz: v[0], bitsPerSample: v[1] };
   }
   return null;
-}
-
-// ───────────────────────── Dolby Atmos ─────────────────────────
-// Atmos disimpan TERPISAH dari ingatan lossless: ada-tidaknya master Atmos tidak ada hubungannya dengan
-// apakah stream FLAC-nya jatuh ke fallback. Hanya fakta positif yang disimpan (key -> timestamp).
-const ATMOS_KEY = "aivy.atmos.v1";
-const ATMOS_MAX = 3000;
-let atmosMem = null; // Map<key, ts>
-let atmosTimer = null;
-
-function loadAtmos() {
-  if (atmosMem) return atmosMem;
-  atmosMem = new Map();
-  try {
-    const obj = JSON.parse(window.localStorage.getItem(ATMOS_KEY) || "{}");
-    for (const [k, v] of Object.entries(obj)) atmosMem.set(k, Number(v) || 0);
-  } catch {}
-  return atmosMem;
-}
-
-function saveAtmos() {
-  clearTimeout(atmosTimer);
-  atmosTimer = setTimeout(() => {
-    try {
-      const m = loadAtmos();
-      if (m.size > ATMOS_MAX) {
-        const sorted = [...m.entries()].sort((a, b) => a[1] - b[1]);
-        for (let i = 0; i < m.size - ATMOS_MAX; i++) m.delete(sorted[i][0]);
-      }
-      window.localStorage.setItem(ATMOS_KEY, JSON.stringify(Object.fromEntries(m)));
-    } catch {}
-  }, 400);
-}
-
-export function setAtmos(keys, on) {
-  const m = loadAtmos();
-  let changed = false;
-  for (const k of keys) {
-    if (on) { if (!m.has(k)) changed = true; m.set(k, Date.now()); }
-    else if (m.delete(k)) changed = true;
-  }
-  if (changed) { saveAtmos(); emit(); }
-}
-
-export function hasAtmos(track) {
-  const m = loadAtmos();
-  return qualityKeys(track).some((k) => m.has(k));
-}
-
-export function useAtmos(track) {
-  const idKey = track ? `${track.videoId || ""}|${track.id || ""}` : "";
-  const [on, setOn] = useState(() => hasAtmos(track));
-  useEffect(() => {
-    const read = () => setOn(hasAtmos(track));
-    read();
-    return subscribeQuality(read);
-  }, [idKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  return on;
-}
-
-// Cek Atmos tanpa harus memutar lagu: satu kali tanya audio-info (tanpa polling), maksimal 2 request
-// bersamaan, dan sekali per lagu per sesi. Hasil positif disimpan permanen; "tidak ada" tidak disimpan.
-const PROBE_CONCURRENCY = 2;
-const probeSeen = new Set();
-const probeQueue = [];
-let probeActive = 0;
-
-function pumpProbe() {
-  while (probeActive < PROBE_CONCURRENCY && probeQueue.length) {
-    const { vid, keys } = probeQueue.shift();
-    probeActive += 1;
-    Api.trackAudioInfo(vid, getPreferredAudioFormat())
-      .then((raw) => {
-        const f = unifyAudioInfoFields(raw && raw !== "unavailable" ? raw : null);
-        if (f && f.atmos) setAtmos(keys, true);
-      })
-      .catch(() => { probeSeen.delete(vid); })
-      .then(() => { probeActive -= 1; pumpProbe(); });
-  }
-}
-
-export function probeAtmos(track) {
-  if (!track || track.source === "local") return;
-  const vid = track.videoId || track.id;
-  if (!vid || hasAtmos(track)) return;
-  const id = String(vid);
-  if (probeSeen.has(id)) return;
-  probeSeen.add(id);
-  probeQueue.push({ vid: id, keys: qualityKeys(track) });
-  pumpProbe();
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -186,7 +96,6 @@ export async function confirmLossless(videoId, keys) {
     try { raw = await Api.trackAudioInfo(videoId, "flac"); } catch { raw = null; }
     const f = unifyAudioInfoFields(raw && raw !== "unavailable" ? raw : null);
     if (!f || !isAudioInfoSettled(raw)) continue;
-    setAtmos(keys, !!f.atmos); // info sudah settled: catat (atau cabut) status Atmos dari sumber yang sama
     if (isPositiveLossless(f)) rememberQuality(keys, f);
     else if (!f.lossless || f.transcoded || f.status === "invalid") forgetQuality(keys);
     return;

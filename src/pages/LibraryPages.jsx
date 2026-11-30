@@ -4,7 +4,7 @@ import { usePlayer, useUI } from "../context.jsx";
 import { useRouter, Link } from "../router.jsx";
 import { TrackRow, ViewNotFound, ViewLoading, ConfirmDialog, CustomSelect, FlipList, CardAlbum, shuffleArray, thumbBlur, shareLink } from "../components.jsx";
 import { SmartCover, StarLoader } from "../lib/brand.jsx";
-import { useImmersiveHero, ImmersiveHero, useArtworkTint } from "../lib/immersive.jsx";
+import { useImmersiveHero, ImmersiveHero } from "../lib/immersive.jsx";
 import { Api } from "../lib/api.js";
 
 function normalizeLikedRows(rows) {
@@ -655,8 +655,7 @@ export function PlaylistPage() {
 
   const isOwner = !!authUser && String(authUser.id) === String(pl?.user_id);
   const cover = pl?.cover_thumbnail ?? pl?.songs?.[0]?.cover ?? null;
-  const tint = useArtworkTint(cover);
-  const { mediaRef, pageRef, heroRef } = useImmersiveHero({ ready: !!pl, tint });
+  const { mediaRef, pageRef, heroRef } = useImmersiveHero({ ready: !!pl, tint: null });
 
   if (!pl) {
     if (remoteLoading) return <div className="aivy-am-fallback"><ViewLoading /></div>;
@@ -673,7 +672,7 @@ export function PlaylistPage() {
         mediaRef={mediaRef}
         heroRef={heroRef}
         coverStyle
-        media={<SmartCover src={cover} seed={"banner-pl" + pl.id} size={1400} radius={0} style={{ width: "100%", height: "100%" }} />}
+        media={<SmartCover src={cover} seed={"banner-pl" + pl.id} size={800} radius={0} style={{ width: "100%", height: "100%" }} />}
       >
         <div className="aivy-am-kicker">
           {t("playlistLabel")}

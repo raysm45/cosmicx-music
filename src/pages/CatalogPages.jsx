@@ -37,7 +37,10 @@ function pickHeroRenditions(hero) {
   };
   const isPick = (r) => (/_gr280_/.test(r.url || "") && rank(r) === 0 ? 1 : 0);
   const ranked = [...(hero.renditions || [])].filter(playable).sort((a, b) => isPick(b) - isPick(a) || rank(a) - rank(b) || bw(a) - bw(b));
-  const list = [...ranked, hero.video, hero.fastVideo].filter(playable);
+  // hero.video = rendition seimbang dari server (768, ~6 MB), bukan 1080
+  // gr290 (~22 MB). Taruh paling depan supaya frame pertama cepat; ranked
+  // dan fastVideo tinggal jadi cadangan kalau rendition utama gagal.
+  const list = [hero.video, ...ranked, hero.fastVideo].filter(playable);
   const seen = new Set();
   return list.filter((r) => (seen.has(r.url) ? false : (seen.add(r.url), true)));
 }
@@ -590,8 +593,11 @@ export function AlbumPage() {
         coverStyle
         media={(
           <>
+            <div className="aivy-am-cover-bg" aria-hidden="true">
+              <SmartCover src={albumCover} seed={"album-bg" + album.id + album.title} size={800} radius={0} style={{ width: "100%", height: "100%" }} />
+            </div>
             <AnimatedCover
-              src={albumCover} seed={"album-bg" + album.id + album.title} size={1400} radius={0}
+              src={albumCover} seed={"album-bg" + album.id + album.title} size={800} radius={0}
               song={album.title} artist={album.artist?.name}
               animated={!!settings.animatedArtwork} reduceMotion={reduceMotion}
               onColor={setArtColor}

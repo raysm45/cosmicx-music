@@ -14,6 +14,36 @@ function withAuth(headers) {
   return { ...(headers || {}), Authorization: `Bearer ${authToken}` };
 }
 
+/**
+ * Dolby Atmos (E-AC-3 di MP4) tidak bisa diputar kalau elemen media-nya tidak
+ * punya dekoder. Selama ini badge Atmos muncul (availability dari backend),
+ * tapi URL streaming tidak pernah meminta Atmos — terukur 0 permintaan
+ * `/audio/atmos` di log produksi 24 jam. Akibatnya yang diputar selalu FLAC.
+ * Deteksi ini sekali per sesi, lalu `?q=atmos` disisipkan ke URL stream supaya
+ * badge dan pemutaran sepakat. Kalau perangkat tidak bisa decode, FLAC tetap
+ * dipakai (bukan Atmos yang jadi senyap).
+ */
+let atmosDecodableCache;
+function atmosDecodable() {
+  if (atmosDecodableCache !== undefined) return atmosDecodableCache;
+  try {
+    const a = document.createElement("audio");
+    atmosDecodableCache =
+      !!a.canPlayType('audio/mp4; codecs="ec-3"') ||
+      !!a.canPlayType('audio/mp4; codecs="ac-3"');
+  } catch {
+    atmosDecodableCache = false;
+  }
+  return atmosDecodableCache;
+}
+
+function withAtmosOptIn(url, format) {
+  if (!url) return url;
+  if (format !== "flac") return url;
+  if (!atmosDecodable()) return url;
+  return url.includes("?") ? `${url}&q=atmos` : `${url}?q=atmos`;
+}
+
 async function throwApiError(res) {
   let message = `${res.status} ${res.statusText}`;
   try {
@@ -72,7 +102,6 @@ export const Api = {
     mapped.artists = extras?.artists || [];
     mapped.albums = extras?.albums || [];
     mapped.videos = extras?.videos || [];
-    mapped.playlists = extras?.playlists || [];
     mapped.top = extras?.top || null;
     return mapped;
   },
@@ -121,7 +150,7 @@ export const Api = {
     void prefetch;
     const cached = !forceFresh && streamTicketCache.get(cacheKey);
     if (cached && cached.expiresAt - TICKET_MARGIN_S > nowS) {
-      return `${API_BASE}/api/s/${encodeURIComponent(cached.sid)}`;
+      return withAtmosOptIn(`${API_BASE}/api/s/${encodeURIComponent(cached.sid)}`, format);
     }
     const body = { videoId, quality, format };
     if (title) body.title = title;
@@ -129,7 +158,7 @@ export const Api = {
     const ticket = await apiSend("/api/stream-ticket", "POST", body);
     if (!ticket?.sid) throw new Error("tiket stream kosong");
     streamTicketCache.set(cacheKey, ticket);
-    return `${API_BASE}/api/s/${encodeURIComponent(ticket.sid)}`;
+    return withAtmosOptIn(`${API_BASE}/api/s/${encodeURIComponent(ticket.sid)}`, format);
   },
 
   async warmStream(url) {
