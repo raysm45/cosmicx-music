@@ -1557,40 +1557,42 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
     <div ref={barRef} className={`aivy-player ${isPlaying ? "is-playing" : ""} ${lg === "ready" ? "lg-ready" : ""}`}>
       {refract && <LiquidGlassDefs ids={LG_PLAYER_IDS} />}
       <GlassLayers />
-      <div className="now">
-        {currentTrack ? (
-          <>
-            <span
-              className={`aivy-player-cover ${settings.cdCoverSpin ? "cd-spin" : ""} ${settings.noRoundCover ? "no-round" : ""}`}
-              onClick={handleCoverClick} role="button" tabIndex={0} style={{ cursor: "pointer" }}
-              onKeyDown={(e) => { if (e.key === "Enter") handleCoverClick(); }}
-            >
-              <SmartCover src={currentTrack.cover} seed={currentTrack.id + currentTrack.title} size={52} radius={settings.noRoundCover ? 0 : 8} />
-            </span>
-            <div className="meta">
-              <MarqueeText
-                as="span" className="t" text={currentTrack.title} always
-                prefix={currentTrack.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
-              />
-              <MarqueeText
-                as="span" className="a" text={currentTrack.artist?.name || ""} always
-                onClick={() => currentTrack.artist?.id && navigate("artist", { params: { id: currentTrack.artist.id } })} style={{ cursor: "pointer" }}
-                suffix={isPreviewClip ? <span className="preview-tag">{` \u00b7 ${t("previewTag")}`}</span> : null}
-              />
-            </div>
-            <button className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`} onClick={() => toggleLike(currentTrack)} aria-label={t("like")}><Heart size={16} fill={isLiked ? "currentColor" : "none"} /></button>
-          </>
-        ) : (
-          <>
-            <div style={{ width: 52, height: 52, borderRadius: 8, background: "var(--bg-elev-2)", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <StarMark size={22} color="var(--ink-faint)" />
-            </div>
-            <span className="placeholder">{t("nothingPlaying")}</span>
-          </>
-        )}
-      </div>
-      <div className="aivy-transport">
+      <div className="aivy-player-transport">
         <TransportButtons />
+      </div>
+      <div className="aivy-player-display">
+        <div className="now">
+          {currentTrack ? (
+            <>
+              <span
+                className={`aivy-player-cover ${settings.cdCoverSpin ? "cd-spin" : ""} ${settings.noRoundCover ? "no-round" : ""}`}
+                onClick={handleCoverClick} role="button" tabIndex={0} style={{ cursor: "pointer" }}
+                onKeyDown={(e) => { if (e.key === "Enter") handleCoverClick(); }}
+              >
+                <SmartCover src={currentTrack.cover} seed={currentTrack.id + currentTrack.title} size={36} radius={settings.noRoundCover ? 0 : 6} />
+              </span>
+              <div className="meta">
+                <MarqueeText
+                  as="span" className="t" text={currentTrack.title} always
+                  prefix={currentTrack.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+                />
+                <MarqueeText
+                  as="span" className="a" text={currentTrack.artist?.name || ""} always
+                  onClick={() => currentTrack.artist?.id && navigate("artist", { params: { id: currentTrack.artist.id } })} style={{ cursor: "pointer" }}
+                  suffix={isPreviewClip ? <span className="preview-tag">{` \u00b7 ${t("previewTag")}`}</span> : null}
+                />
+              </div>
+              <button className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`} onClick={() => toggleLike(currentTrack)} aria-label={t("like")}><Heart size={14} fill={isLiked ? "currentColor" : "none"} /></button>
+            </>
+          ) : (
+            <>
+              <div className="aivy-player-cover-empty">
+                <StarMark size={18} color="var(--ink-faint)" />
+              </div>
+              <span className="placeholder">{t("nothingPlaying")}</span>
+            </>
+          )}
+        </div>
         <div className="aivy-scrubber-row">
           <span className="aivy-time font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(currentTime)}</span>
           <Scrubber
@@ -1600,7 +1602,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
           <span className="aivy-time right font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(duration)}</span>
         </div>
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, width: "min(22%, 256px)", justifyContent: "flex-end" }}>
+      <div className="aivy-player-right">
         <button className={`aivy-icon-btn sm ${mobileQueueOpen ? "active" : ""}`} onClick={handleQueueClick} aria-label={t("lyricsQueueBtn")} title={t("lyricsQueueBtn")}><ListMusic size={16} /></button>
         <button
           className="aivy-icon-btn sm"

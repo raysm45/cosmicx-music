@@ -29,7 +29,7 @@
   --dur-slow: 360ms;
   --sidebar-w: 236px;
   --rightpanel-w: 0px;
-  --player-h: 108px;
+  --player-h: 92px;
   --player-h-mobile: 62px;
   --tabbar-h: 60px;
   --safe-b: env(safe-area-inset-bottom, 0px);
