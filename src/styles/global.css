@@ -28,7 +28,7 @@
   --dur-base: 210ms;
   --dur-slow: 360ms;
   --sidebar-w: 236px;
-  --rightpanel-w: 300px;
+  --rightpanel-w: 0px;
   --player-h: 108px;
   --player-h-mobile: 62px;
   --tabbar-h: 60px;
@@ -78,9 +78,9 @@ svg{ display: block; }
 
 .aivy-shell{
   height: 100dvh; width: 100%; display: grid;
-  grid-template-columns: var(--sidebar-w) 1fr var(--rightpanel-w);
+  grid-template-columns: var(--sidebar-w) 1fr;
   grid-template-rows: 1fr;
-  grid-template-areas: "side main right";
+  grid-template-areas: "side main";
   transition: grid-template-columns var(--dur-slow) var(--ease);
 }
 .aivy-shell.is-rightpanel-peeking{

@@ -1,119 +1,101 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { Play, RefreshCw, Heart, MoreHorizontal } from "lucide-react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import {
+  Play, Pause, ChevronLeft, ChevronRight, Clock, Sparkles, Wand2, User, TrendingUp,
+  Radio, ListMusic, Disc3, Flame, Heart, Mic,
+} from "lucide-react";
 import { Api } from "../lib/api.js";
 import { usePlayer, useUI } from "../context.jsx";
 import { useRouter } from "../router.jsx";
-import { CardTrack, CardAlbum, CardArtist, filterExplicit, useTrackMenuItems, HoverRail, MarqueeText } from "../components.jsx";
-import { FeedTabs } from "./FeedPages.jsx";
-import { ExploreFeed } from "./ExploreFeed.jsx";
+import { filterExplicit, useTrackMenuItems, HoverRail } from "../components.jsx";
 import { SmartCover, sizedThumb } from "../lib/brand.jsx";
-import { DonationBanner } from "../DonationBanner.jsx";
-import { HomeMobileSections, useIsPhone } from "./HomeMobile.jsx";
-
 import { formatDuration } from "../lib/utils.js";
 
-function greetingSubKey() {
-  const h = new Date().getHours();
-  if (h >= 4 && h < 11) return "greetMorningSub";
-  if (h >= 11 && h < 15) return "greetNoonSub";
-  if (h >= 15 && h < 18) return "greetAfternoonSub";
-  if (h >= 18 && h < 23) return "greetEveningSub";
-  return "greetNightSub";
-}
+/**
+ * Home — satu halaman bergaya "Listen Now" dengan 13 bagian tetap dan ujung yang jelas:
+ * Top Picks · Recently Played · Made For You · More like · Artists you'll love · Trending everywhere
+ * · Stations · Today's Top Hits · Playlists · Trending Artists · Moods & genres · Hot Albums · Top 50.
+ * Tidak ada feed tanpa batas.
+ */
 
-function useDiscoverRow(seed, limit = 12, type = null, enabled = true) {
+/* ============================== data ============================== */
+
+function useDiscoverRow(seed, limit, type) {
   const [items, setItems] = useState(null);
   useEffect(() => {
-    if (!enabled) { setItems(null); return; }
     let alive = true;
     setItems(null);
-    Api.discover(seed, 0, limit, type).then((res) => { if (alive) setItems(res.items || []); }).catch(() => { if (alive) setItems([]); });
+    Api.discover(seed, 0, limit, type)
+      .then((res) => { if (alive) setItems(res.items || []); })
+      .catch(() => { if (alive) setItems([]); });
     return () => { alive = false; };
-  }, [seed, limit, type, enabled]);
+  }, [seed, limit, type]);
   return items;
 }
-const RECO_COUNT = 9;
 
-const RECO_TRACK_COUNT = 12;
-const RECO_TRACK_FETCH = 30;
+function useForYouTyped(type, count) {
+  const { authUser } = useUI();
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    setItems(null);
+    Api.forYou(`home-${type}-0`, 0, count, type)
+      .then((res) => { if (alive) setItems(res.items || []); })
+      .catch(() => { if (alive) setItems([]); });
+    return () => { alive = false; };
+  }, [authUser, type, count]);
+  return items;
+}
+
+const MOODS = [
+  { key: "pop", seed: "mood-pop", label: "hpMoodPop", tint: "#8a8a8a" },
+  { key: "hiphop", seed: "mood-hiphop", label: "hpMoodHipHop", tint: "#2a2a2a" },
+  { key: "chill", seed: "mood-chill", label: "hpMoodChill", tint: "#a9c6d6" },
+  { key: "workout", seed: "mood-workout", label: "hpMoodWorkout", tint: "#d0309a" },
+  { key: "focus", seed: "mood-fokus", label: "hpMoodFocus", tint: "#cfd6c2" },
+  { key: "throwbacks", seed: "mood-throwback", label: "hpMoodThrowbacks", tint: "#0e5476" },
+];
+
+function useMoodCovers() {
+  const [covers, setCovers] = useState({});
+  useEffect(() => {
+    let alive = true;
+    MOODS.forEach((m) => {
+      Api.discover(m.seed, 0, 6, "album")
+        .then((res) => {
+          const cover = (res.items || []).find((a) => a?.cover)?.cover;
+          if (alive && cover) setCovers((p) => ({ ...p, [m.key]: cover }));
+        })
+        .catch(() => {});
+    });
+    return () => { alive = false; };
+  }, []);
+  return covers;
+}
 
 function isCompleteTrack(tr) {
   return !!(tr && tr.id && tr.title && tr.artist?.name && tr.duration > 0);
 }
 
-function fillTo(primary, extra, n = RECO_COUNT) {
+function uniqueBy(list, n) {
   const seen = new Set();
   const out = [];
-  for (const it of [...(primary || []), ...(extra || [])]) {
-    if (!it || seen.has(it.id)) continue;
+  for (const it of list || []) {
+    if (!it || it.id == null || seen.has(it.id)) continue;
     seen.add(it.id);
     out.push(it);
     if (out.length >= n) break;
   }
   return out;
 }
-function useForYouTyped(type, count, nonce) {
-  const { authUser } = useUI();
-  const [items, setItems] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    setItems(null);
-    Api.forYou(`home-${type}-${nonce}`, 0, count, type)
-      .then((res) => { if (alive) setItems(res.items || []); })
-      .catch(() => { if (alive) setItems([]); });
-    return () => { alive = false; };
-  }, [authUser, type, count, nonce]);
-  return items;
-}
 
-function SkeletonCard() {
-  return (
-    <div className="aivy-card" style={{ pointerEvents: "none" }}>
-      <div className="art-wrap"><div className="aivy-skeleton" style={{ width: "100%", height: "100%" }} /></div>
-      <div className="aivy-skeleton" style={{ height: 12, width: "68%", borderRadius: 6 }} />
-      <div className="aivy-skeleton" style={{ height: 10, width: "44%", borderRadius: 6, marginTop: 7 }} />
-    </div>
-  );
-}
-
-function SkeletonCardGrid({ count = 8 }) {
-  return <>{Array.from({ length: count }).map((_, i) => <SkeletonCard key={i} />)}</>;
-}
-
-function SkeletonSongRow() {
-  return (
-    <div className="aivy-songlist-row" style={{ pointerEvents: "none" }}>
-      <span className="cover"><div className="aivy-skeleton" style={{ width: "100%", height: "100%" }} /></span>
-      <span className="meta">
-        <span className="aivy-skeleton" style={{ height: 12, width: "62%", borderRadius: 6 }} />
-        <span className="aivy-skeleton" style={{ height: 10, width: "40%", borderRadius: 6, marginTop: 5 }} />
-      </span>
-    </div>
-  );
-}
-
-function SkeletonSongGrid({ count = 6 }) {
-  return <>{Array.from({ length: count }).map((_, i) => <SkeletonSongRow key={i} />)}</>;
-}
-function RowWrap({ scroll, children }) {
-  return scroll
-    ? <HoverRail>{children}</HoverRail>
-    : <div className="aivy-grid">{children}</div>;
-}
-
-function Row({ title, items, render, scroll = false, action = null, skeleton = 8 }) {
-  if (items === null) return (
-    <section className="aivy-section"><div className="aivy-section-head"><h2 className="aivy-section-title">{title}</h2>{action}</div>
-      <RowWrap scroll={scroll}><SkeletonCardGrid count={scroll ? 6 : skeleton} /></RowWrap>
-    </section>
-  );
-  if (!items.length) return null;
-  return (
-    <section className="aivy-section">
-      <div className="aivy-section-head"><h2 className="aivy-section-title">{title}</h2>{action}</div>
-      <RowWrap scroll={scroll}>{items.map(render)}</RowWrap>
-    </section>
-  );
+function artistLine(list, n = 3) {
+  const names = [];
+  for (const tr of list || []) {
+    const name = tr?.artist?.name;
+    if (name && !names.includes(name)) names.push(name);
+    if (names.length >= n) break;
+  }
+  return names.join(", ");
 }
 
 function mapHistoryRow(row) {
@@ -127,208 +109,655 @@ function mapHistoryRow(row) {
   };
 }
 
-function SongListRow({ track, list, eager = false }) {
-  const { currentTrack, isPlaying, togglePlay, playList, liked, toggleLike } = usePlayer();
-  const { openContextMenu, t } = useUI();
-  const isCurrent = currentTrack && currentTrack.id === track.id;
-  const isLiked = liked.has(String(track.videoId || track.id));
+function greetingKey() {
+  const h = new Date().getHours();
+  if (h >= 4 && h < 11) return "hpGreetMorning";
+  if (h >= 11 && h < 15) return "hpGreetNoon";
+  if (h >= 15 && h < 18) return "hpGreetAfternoon";
+  return "hpGreetEvening";
+}
+
+/* ============================== potongan UI kecil ============================== */
+
+function ExplicitBadge() {
+  return <span className="hp-e" title="Explicit">E</span>;
+}
+
+function SectionHead({ icon: Icon, title, sub, onOpen, seeAllLabel, right = null }) {
+  return (
+    <div className="hp-head">
+      <div className="hp-head-main">
+        <div className="hp-head-row">
+          <h2 className="hp-h">
+            {Icon && <Icon className="hp-h-icon" size={17} strokeWidth={2.2} aria-hidden="true" />}
+            {onOpen ? (
+              <button type="button" className="hp-h-link" onClick={onOpen}>
+                <span>{title}</span><ChevronRight size={16} className="hp-h-chev" aria-hidden="true" />
+              </button>
+            ) : <span>{title}</span>}
+          </h2>
+          {onOpen && seeAllLabel && <button type="button" className="hp-seeall" onClick={onOpen}>{seeAllLabel}</button>}
+          {right}
+        </div>
+        {sub && <p className="hp-sub">{sub}</p>}
+      </div>
+    </div>
+  );
+}
+
+/* 2 baris yang diisi per baris: 1–7 di atas, 8–14 di bawah (bukan zig-zag) */
+function Grid2({ children }) {
+  const items = React.Children.toArray(children);
+  const cols = Math.ceil(items.length / 2);
+  return (
+    <div className="hp-grid2">
+      {items.map((el, k) => (
+        <div key={el.key ?? k} style={{ gridRow: k < cols ? 1 : 2, gridColumn: (k % cols) + 1 }}>{el}</div>
+      ))}
+    </div>
+  );
+}
+
+function Shelf({ children, className = "" }) {
+  return <HoverRail className={`hp-rail ${className}`}>{children}</HoverRail>;
+}
+
+function SkelCard({ round = false, count = 1 }) {
+  return (
+    <>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="hp-card" style={{ pointerEvents: "none" }} aria-hidden="true">
+          <div className={`hp-art${round ? " round" : ""}`}><div className="aivy-skeleton" style={{ width: "100%", height: "100%" }} /></div>
+          <div className="aivy-skeleton" style={{ height: 12, width: "66%", borderRadius: 6, margin: round ? "12px auto 0" : "12px 0 0" }} />
+          <div className="aivy-skeleton" style={{ height: 10, width: "42%", borderRadius: 6, margin: round ? "7px auto 0" : "7px 0 0" }} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+function SkelBig({ count = 3 }) {
+  return <>{Array.from({ length: count }).map((_, i) => <div key={i} className="hp-big aivy-skeleton" aria-hidden="true" />)}</>;
+}
+
+/* ============================== kartu ============================== */
+
+const TrackCard = React.memo(function TrackCard({ track, list, rank }) {
+  const { currentTrack, togglePlay, playList } = usePlayer();
+  const { openContextMenu } = useUI();
   const items = useTrackMenuItems(track);
-  const handlePlay = () => {
+  const isCurrent = !!currentTrack && currentTrack.id === track.id;
+  const play = () => {
     if (isCurrent) { togglePlay(); return; }
     const idx = list.findIndex((x) => x.id === track.id);
     playList(list, idx === -1 ? 0 : idx);
   };
   return (
     <div
-      className={`aivy-songlist-row ${isCurrent ? "current" : ""}`}
-      onClick={handlePlay}
+      className={`hp-card${isCurrent ? " is-current" : ""}`}
+      role="button"
+      tabIndex={0}
+      onClick={play}
+      onKeyDown={(e) => { if (e.key === "Enter") play(); }}
       onContextMenu={(e) => { e.preventDefault(); openContextMenu(e.clientX, e.clientY, items); }}
     >
-      <span className="cover">
-        <SmartCover src={track.cover} seed={track.id + track.title} size={80} radius={6} priority={eager} style={{ width: "100%", height: "100%" }} />
-      </span>
-      <span className="meta">
-        <MarqueeText
-          as="span"
-          className="t"
-          text={track.title}
-          prefix={track.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
-        />
-        <span className="a">{track.artist?.name || "\u2014"}</span>
-      </span>
-      <span className="acts">
-        <button className="aivy-icon-btn sm" onClick={(e) => { e.stopPropagation(); openContextMenu(e.clientX, e.clientY, items); }} aria-label={t("menuMore")}><MoreHorizontal size={16} /></button>
-        <button className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`} onClick={(e) => { e.stopPropagation(); toggleLike(track); }} aria-label={t("like")}><Heart size={16} fill={isLiked ? "currentColor" : "none"} /></button>
-      </span>
-      <span className="dur font-mono">{formatDuration(track.duration)}</span>
+      <div className="hp-art">
+        <SmartCover src={track.cover} seed={track.id + track.title} size={200} radius={0} style={{ width: "100%", height: "100%" }} />
+        {rank != null && <span className="hp-rank">{rank}</span>}
+      </div>
+      <div className="hp-title"><span className="hp-title-t">{track.title}</span>{track.explicit && <ExplicitBadge />}</div>
+      <div className="hp-artist">{track.artist?.name || "\u2014"}</div>
+    </div>
+  );
+});
+
+const AlbumCard = React.memo(function AlbumCard({ album }) {
+  const { navigate } = useRouter();
+  const open = () => navigate("album", { params: { id: album.id } });
+  return (
+    <div className="hp-card" role="link" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }}>
+      <div className="hp-art">
+        <SmartCover src={album.cover} seed={"album" + album.id + album.title} size={200} radius={0} style={{ width: "100%", height: "100%" }} />
+      </div>
+      <div className="hp-title"><span className="hp-title-t">{album.title}</span>{album.explicit && <ExplicitBadge />}</div>
+      <div className="hp-artist">{album.artist?.name || album.artistLine || ""}</div>
+    </div>
+  );
+});
+
+const ArtistCard = React.memo(function ArtistCard({ artist }) {
+  const { navigate } = useRouter();
+  const open = () => navigate("artist", { params: { id: artist.id } });
+  return (
+    <div className="hp-card is-artist" role="link" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }}>
+      <div className="hp-art round">
+        <SmartCover src={artist.image} seed={"artist" + artist.id + artist.name} size={200} radius={999} style={{ width: "100%", height: "100%", borderRadius: "50%" }} />
+      </div>
+      <div className="hp-title center"><span className="hp-title-t">{artist.name}</span></div>
+    </div>
+  );
+});
+
+function PlaylistCard({ playlist }) {
+  const { navigate } = useRouter();
+  const { t } = useUI();
+  const open = () => navigate("playlist", { params: { id: playlist.id } });
+  const cover = playlist.cover_thumbnail ?? playlist.songs?.[0]?.cover ?? null;
+  return (
+    <div className="hp-card" role="link" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }}>
+      <div className="hp-art">
+        <SmartCover src={cover} seed={"pl" + playlist.id} size={200} radius={0} style={{ width: "100%", height: "100%" }} />
+      </div>
+      <div className="hp-title"><span className="hp-title-t">{playlist.name}</span></div>
+      <div className="hp-artist">{t("hpByYou")}</div>
     </div>
   );
 }
 
+const STATION_TINTS = [
+  "linear-gradient(180deg,#3d2f9f 0%,#5a49c9 100%)",
+  "linear-gradient(180deg,#2c7f86 0%,#3fa3a4 100%)",
+  "linear-gradient(180deg,#2a7a66 0%,#3a9a86 100%)",
+  "linear-gradient(180deg,#5a4189 0%,#8a68b6 100%)",
+  "linear-gradient(180deg,#2f8f32 0%,#3fb53f 100%)",
+];
+
+function Circles({ images, seed }) {
+  return (
+    <span className="hp-circles" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={`c c${i + 1}`}>
+          <SmartCover src={images[i]} seed={seed + i} size={160} radius={999} style={{ width: "100%", height: "100%", borderRadius: "50%" }} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function StationCard({ artist, others, index, onPlay }) {
+  const { t } = useUI();
+  const images = [artist.image, others[0]?.image, others[1]?.image];
+  return (
+    <div className="hp-card is-station" role="button" tabIndex={0} onClick={onPlay} onKeyDown={(e) => { if (e.key === "Enter") onPlay(); }}>
+      <div className="hp-art" style={{ background: STATION_TINTS[index % STATION_TINTS.length] }}>
+        <Circles images={images} seed={"st" + artist.id} />
+      </div>
+      <div className="hp-title big"><span className="hp-title-t">{artist.name} {t("hpSimilarSuffix")}</span></div>
+      <div className="hp-artist big">{t("hpRadioStation")}</div>
+    </div>
+  );
+}
+
+/* kartu besar 256×340 */
+function BigCard({ label, title, sub, onClick, cover, art = null, className = "", style }) {
+  return (
+    <div
+      className={`hp-big ${className}`}
+      style={style}
+      role="button"
+      tabIndex={0}
+      onClick={onClick}
+      onKeyDown={(e) => { if (e.key === "Enter") onClick(); }}
+    >
+      {cover !== undefined && (
+        <>
+          <span className="hp-big-bg" style={cover ? { backgroundImage: `url(${JSON.stringify(sizedThumb(cover, 96))})` } : undefined} aria-hidden="true" />
+          <span className="hp-big-art" aria-hidden="true">
+            <SmartCover src={cover} seed={"big" + title} size={340} radius={0} style={{ width: "100%", height: "100%" }} />
+          </span>
+        </>
+      )}
+      {art}
+      <span className="hp-big-text">
+        <span className="hp-big-label">{label}</span>
+        <span className="hp-big-title">{title}</span>
+        {sub && <span className="hp-big-sub">{sub}</span>}
+      </span>
+    </div>
+  );
+}
+
+function RepeatArt() {
+  return (
+    <svg className="hp-mix-svg" viewBox="0 0 256 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <polygon points="-10,30 190,170 -10,310" fill="#ff6fa3" opacity=".55" />
+      <polygon points="30,60 230,170 30,280" fill="#ff3a74" opacity=".9" />
+      <polygon points="70,100 262,170 70,240" fill="#e4144f" />
+    </svg>
+  );
+}
+
+/* ============================== halaman ============================== */
+
+function useRailArrows() {
+  const ref = useRef(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setEdge({ start: el.scrollLeft <= 2, end: max <= 2 || el.scrollLeft >= max - 2 });
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    measure();
+    el.addEventListener("scroll", measure, { passive: true });
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => { el.removeEventListener("scroll", measure); ro.disconnect(); };
+  }, [measure]);
+  const by = (dir) => { const el = ref.current; if (el) el.scrollBy({ left: dir * el.clientWidth * 0.86, behavior: "smooth" }); };
+  return { ref, edge, by, measure };
+}
+
 export function HomePage() {
   const { t, settings, authUser, pushToast } = useUI();
-  const subKey = useMemo(greetingSubKey, []);
-  const { liked, history: sessionHistory, playRadio, currentTrack } = usePlayer();
+  const { history: sessionHistory, playRadio, playList, playlists } = usePlayer();
   const { navigate } = useRouter();
+  const [region, setRegion] = useState("global");
+
+  /* ----- riwayat ----- */
   const [savedHistory, setSavedHistory] = useState(null);
   useEffect(() => {
     let alive = true;
-    if (!authUser) { setSavedHistory([]); return; }
-    Api.history(12)
+    if (!authUser) { setSavedHistory([]); return undefined; }
+    Api.history(14)
       .then((rows) => { if (alive) setSavedHistory((rows || []).map(mapHistoryRow)); })
       .catch(() => { if (alive) setSavedHistory([]); });
     return () => { alive = false; };
   }, [authUser]);
-  const playedHistory = authUser ? savedHistory : sessionHistory;
-  const nothingPlayed = !playedHistory || playedHistory.length === 0;
+  const history = authUser ? savedHistory : sessionHistory;
 
-  const [trendingSeed, setTrendingSeed] = useState("trending-" + new Date().toDateString());
-  const [albumSeed, setAlbumSeed] = useState("fresh-" + Math.floor(Date.now() / 3600000));
-  const [recoNonce, setRecoNonce] = useState(0);
-  const [albumNonce, setAlbumNonce] = useState(0);
-  const trending = useDiscoverRow(trendingSeed, RECO_TRACK_FETCH, "track");
-  const fresh = useDiscoverRow(albumSeed, 12, "album");
-  const moodCalm = useDiscoverRow("mood-santai", 12, "artist");
-  const forYouAlbumsRaw = useForYouTyped("album", RECO_COUNT, `${recoNonce}-${albumNonce}`);
-  const forYouArtistsRaw = useForYouTyped("artist", RECO_COUNT, recoNonce);
-  const forYouTracksRaw = useForYouTyped("track", RECO_TRACK_FETCH, recoNonce);
+  /* ----- sumber data ----- */
+  const dayKey = useMemo(() => new Date().toDateString(), []);
+  const hourKey = useMemo(() => Math.floor(Date.now() / 3600000), []);
+  const trendingRaw = useDiscoverRow(`trending-${region}-${dayKey}`, 40, "track");
+  const buzzRaw = useDiscoverRow(`buzz-${region}-${dayKey}`, 20, "track");
+  const newMusicRaw = useDiscoverRow(`new-music-${hourKey}`, 14, "track");
+  const hotAlbums = useDiscoverRow(`hot-albums-${region}-${dayKey}`, 16, "album");
+  const trendingArtists = useDiscoverRow(`trending-artists-${region}-${dayKey}`, 12, "artist");
+  const forYouTracksRaw = useForYouTyped("track", 30);
+  const forYouArtistsRaw = useForYouTyped("artist", 9);
+  const calmArtists = useDiscoverRow("mood-santai", 12, "artist");
+  const moodCovers = useMoodCovers();
 
-  const recoTracks = useMemo(() => {
-    if (forYouTracksRaw === null) return null;
-    const mine = filterExplicit(forYouTracksRaw, settings);
-    const mineOk = mine.filter(isCompleteTrack);
-    if (mineOk.length >= RECO_TRACK_COUNT) return fillTo(mineOk, null, RECO_TRACK_COUNT);
+  const clean = useCallback((list) => (list === null ? null : filterExplicit(list, settings).filter(isCompleteTrack)), [settings]);
+  const trending = useMemo(() => clean(trendingRaw), [clean, trendingRaw]);
+  const buzz = useMemo(() => clean(buzzRaw), [clean, buzzRaw]);
+  const newMusic = useMemo(() => clean(newMusicRaw), [clean, newMusicRaw]);
+
+  const pool = useMemo(() => {
+    const mine = clean(forYouTracksRaw);
+    if (mine === null) return null;
+    if (mine.length >= 24) return uniqueBy(mine, 30);
     if (trending === null) return null;
-    const pop = filterExplicit(trending, settings);
-    const strict = fillTo(mineOk, pop.filter(isCompleteTrack), RECO_TRACK_COUNT);
-    if (strict.length >= RECO_TRACK_COUNT) return strict;
-    return fillTo(strict, [...mine, ...pop], RECO_TRACK_COUNT);
-  }, [forYouTracksRaw, trending, settings]);
-  const recoAlbums = useMemo(() => {
-    if (forYouAlbumsRaw === null) return null;
-    const own = fillTo(forYouAlbumsRaw, null);
-    if (own.length >= RECO_COUNT) return own;
-    if (fresh === null) return null;
-    return fillTo(own, fresh);
-  }, [forYouAlbumsRaw, fresh]);
-  const recoArtists = useMemo(() => {
+    return uniqueBy([...mine, ...trending], 30);
+  }, [clean, forYouTracksRaw, trending]);
+
+  const artists = useMemo(() => {
     if (forYouArtistsRaw === null) return null;
-    const own = fillTo(forYouArtistsRaw, null);
-    if (own.length >= RECO_COUNT) return own;
-    if (moodCalm === null) return null;
-    return fillTo(own, moodCalm);
-  }, [forYouArtistsRaw, moodCalm]);
+    if (forYouArtistsRaw.length >= 6) return uniqueBy(forYouArtistsRaw, 9);
+    if (calmArtists === null) return null;
+    return uniqueBy([...forYouArtistsRaw, ...calmArtists], 9);
+  }, [forYouArtistsRaw, calmArtists]);
 
-  const isPhone = useIsPhone(860);
-  const chart = useMemo(() => {
-    if (trending === null) return null;
-    return filterExplicit(trending, settings).filter(isCompleteTrack).slice(0, 5);
-  }, [trending, settings]);
+  const mix = useMemo(() => (pool ? pool.slice(0, 15) : null), [pool]);
+  const moreLike = useMemo(() => {
+    if (pool === null) return null;
+    const rest = pool.slice(15, 29);
+    if (rest.length >= 8) return rest;
+    return uniqueBy([...rest, ...(buzz || [])], 14);
+  }, [pool, buzz]);
+  const onRepeat = useMemo(() => {
+    if (history && history.length >= 4) return history;
+    return mix ? mix.slice().reverse() : null;
+  }, [history, mix]);
+  const heavy = useMemo(() => {
+    if (!trending) return null;
+    const rest = trending.slice(14, 29);
+    return rest.length >= 6 ? rest : trending.slice(0, 15);
+  }, [trending]);
 
-  const bgCover = currentTrack?.cover || (!nothingPlayed && playedHistory[0]?.cover) || null;
+  const topHits = useMemo(() => (trending ? trending.slice(0, 14) : null), [trending]);
+  const top50 = useMemo(() => (trending ? trending.slice(0, 12) : null), [trending]);
 
-  const recoLoading = recoTracks === null;
+  const favArtistName = history?.[0]?.artist?.name || artists?.[0]?.name || mix?.[0]?.artist?.name || "";
+  const listenArtistName = history?.[0]?.artist?.name || mix?.[0]?.artist?.name || artists?.[0]?.name || "";
 
-  const startRadio = () => {
-    if (!recoTracks?.length) return;
-    playRadio(recoTracks[0]);
-    pushToast(t("toastPlayingFullSong"));
-  };
+  /* ----- aksi ----- */
+  const playTracks = useCallback((list, idx = 0) => {
+    if (!list?.length) return;
+    playList(list, idx);
+  }, [playList]);
+
+  const playMood = useCallback(async (mood) => {
+    try {
+      const res = await Api.discover(mood.seed, 0, 30, "track");
+      const list = uniqueBy(filterExplicit(res.items || [], settings).filter(isCompleteTrack), 30);
+      if (!list.length) return;
+      pushToast(`${t("hpMoodPlaying")} ${t(mood.label)}`);
+      playList(list, 0);
+    } catch { /* diam */ }
+  }, [settings, pushToast, playList, t]);
+
+  const playStation = useCallback((artist) => {
+    const hit = (pool || []).find((tr) => tr.artist?.name === artist.name);
+    if (hit) { playRadio(hit); pushToast(t("toastPlayingFullSong")); return; }
+    navigate("artist", { params: { id: artist.id } });
+  }, [pool, playRadio, pushToast, t, navigate]);
+
+  /* ----- rail Top Picks ----- */
+  const picks = useRailArrows();
+  const picksReady = trending !== null && mix !== null && artists !== null;
+  useEffect(() => { picks.measure(); }, [picksReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const showSongs = settings.showRecommendedSongs !== false;
+  const showAlbums = settings.showRecommendedAlbums !== false;
+  const showArtists = settings.showRecommendedArtists !== false;
+  const showRecent = settings.showJumpBackIn !== false && (history === null || history.length > 0);
+
+  const recent = history === null ? null : history.slice(0, 10);
+  const stations = artists ? artists.slice(0, 5) : null;
+  const userPlaylists = (playlists || []).slice(0, 12);
+
+  const empty = (list) => Array.isArray(list) && list.length === 0;
 
   return (
-    <div className="aivy-view-enter aivy-home">
-      {bgCover && <div className="aivy-home-bg" style={{ backgroundImage: `url(${sizedThumb(bgCover, 160)})` }} aria-hidden="true" />}
-      <div className="aivy-home-inner">
-        <FeedTabs active="home" />
-
-        {nothingPlayed && (
-          <div className="aivy-home-welcome">
-            <h1 className="font-display">{t("homeWelcome")}</h1>
-            <p>{t("homeWelcomeEmpty")}</p>
+    <div className="aivy-view-enter hp">
+      <div className="hp-inner">
+        {/* ---------- sapaan ---------- */}
+        <div className="hp-top">
+          <h1 className="hp-greet">{t(greetingKey())}</h1>
+          <div className="hp-seg" role="tablist" aria-label="Region">
+            <button type="button" role="tab" aria-selected={region === "global"} className={region === "global" ? "on" : ""} onClick={() => setRegion("global")}>{t("hpGlobal")}</button>
+            <button type="button" role="tab" aria-selected={region === "local"} className={region === "local" ? "on" : ""} onClick={() => setRegion("local")}>{t("hpLocal")}</button>
           </div>
-        )}
+        </div>
 
-        {isPhone ? (
-          <HomeMobileSections
-            history={playedHistory}
-            recoTracks={recoTracks}
-            recoAlbums={recoAlbums}
-            recoArtists={recoArtists}
-            chart={chart}
-            startRadio={startRadio}
-            onRefreshSongs={() => { setRecoNonce((n) => n + 1); setTrendingSeed("trending-" + Date.now()); }}
-            onRefreshAlbums={() => { setAlbumSeed("fresh-" + Date.now()); setAlbumNonce((n) => n + 1); }}
+        {/* ---------- 1. Top Picks for You ---------- */}
+        <section className="hp-section">
+          <SectionHead
+            title={t("hpTopPicks")}
+            right={(
+              <span className="hp-arrows">
+                <button type="button" className="hp-arrow" onClick={() => picks.by(-1)} disabled={picks.edge.start} aria-label={t("hpPrev")}><ChevronLeft size={16} /></button>
+                <button type="button" className="hp-arrow" onClick={() => picks.by(1)} disabled={picks.edge.end} aria-label={t("hpNext")}><ChevronRight size={16} /></button>
+              </span>
+            )}
           />
-        ) : (<>
-        {settings.showRecommendedSongs !== false && (
-          <section className="aivy-section" style={{ marginTop: 0 }}>
-            <div className="aivy-section-head">
-              <div className="aivy-home-head-left">
-                <h2 className="aivy-section-title">{t("recoSongs")}</h2>
-                {recoTracks?.length > 0 && (
-                  <button className="aivy-chip" onClick={startRadio}>
-                    <Play size={11} /> {t("startInfiniteRadio")}
-                  </button>
-                )}
-              </div>
-              <button
-                className="aivy-icon-btn bare"
-                onClick={() => { setRecoNonce((n) => n + 1); setTrendingSeed("trending-" + Date.now()); }}
-                aria-label="Refresh"
-                title="Refresh"
-              >
-                <RefreshCw size={15} />
-              </button>
-            </div>
-            <div className="aivy-songlist-grid">
-              {recoLoading
-                ? <SkeletonSongGrid count={RECO_TRACK_COUNT} />
-                : recoTracks.map((tr, i) => <SongListRow key={tr.id} track={tr} list={recoTracks} eager={i < 6} />)}
-            </div>
+          <div className="hp-scroll" ref={picks.ref}>
+            {trending === null ? <SkelBig count={1} /> : trending[0] && (
+              <BigCard
+                label={t("hpNumberOne")}
+                title={trending[0].title}
+                sub={trending[0].artist?.name}
+                cover={trending[0].cover}
+                onClick={() => playTracks(trending, 0)}
+              />
+            )}
+            {mix === null ? <SkelBig count={1} /> : mix.length > 0 && (
+              <BigCard
+                label={t("hpMadeForYouLabel")}
+                title={t("hpYourMix")}
+                sub={artistLine(mix)}
+                cover={mix[0].cover}
+                onClick={() => playTracks(mix, 0)}
+              />
+            )}
+            {artists === null ? <SkelBig count={1} /> : artists.length > 0 && (
+              <BigCard
+                className="is-station"
+                style={{ background: STATION_TINTS[0] }}
+                label={`${t("hpFeaturing")} ${artists[0].name}`}
+                title={`${artists[0].name} ${t("hpSimilarSuffix")}`}
+                onClick={() => playStation(artists[0])}
+                art={<Circles images={[artists[0].image, artists[1]?.image, artists[2]?.image]} seed={"pick" + artists[0].id} />}
+              />
+            )}
+            <BigCard
+              className="is-liked"
+              label={t("hpYourLibrary")}
+              title={t("hpLikedSongs")}
+              sub={t("hpPlaylistWord")}
+              onClick={() => navigate("liked")}
+              art={<Heart className="hp-liked-heart" size={112} fill="currentColor" strokeWidth={0} aria-hidden="true" />}
+            />
+            <BigCard
+              className="is-party"
+              label={t("hpListen")}
+              title={t("listeningParties")}
+              sub={t("hpPartiesSub")}
+              onClick={() => navigate("roomLobby")}
+              art={<Mic className="hp-party-mic" size={150} strokeWidth={1.6} aria-hidden="true" />}
+            />
+          </div>
+        </section>
+
+        {/* ---------- 2. Recently Played ---------- */}
+        {showRecent && !empty(recent) && (
+          <section className="hp-section">
+            <SectionHead icon={Clock} title={t("hpRecent")} seeAllLabel={t("hpSeeAll")} onOpen={() => navigate("library")} />
+            <Shelf>
+              {recent === null ? <SkelCard count={7} /> : recent.map((tr) => <TrackCard key={tr.id} track={tr} list={history} />)}
+            </Shelf>
           </section>
         )}
 
-        {settings.showRecommendedAlbums !== false && (
-          <Row
-            scroll
-            title={t("recoAlbums")}
-            items={recoAlbums}
-            action={
-              <button className="aivy-icon-btn bare" onClick={() => { setAlbumSeed("fresh-" + Date.now()); setAlbumNonce((n) => n + 1); }} aria-label="Refresh" title="Refresh">
-                <RefreshCw size={15} />
+        {/* ---------- 3. Made For You ---------- */}
+        {showSongs && !empty(mix) && (
+          <section className="hp-section">
+            <SectionHead icon={Sparkles} title={t("hpMadeForYou")} sub={t("hpMixesSub")} />
+            <Shelf className="is-big">
+              {mix === null ? <SkelBig count={4} /> : (
+                <>
+                  <BigCard label={t("hpMadeForYouLabel")} title={t("hpYourMix")} sub={artistLine(mix)} cover={mix[0].cover} onClick={() => playTracks(mix, 0)} />
+                  {!empty(newMusic) && newMusic && (
+                    <BigCard
+                      className="is-new"
+                      label={t("hpMadeForYouLabel")}
+                      title={t("hpNewMusicMix")}
+                      sub={artistLine(newMusic)}
+                      onClick={() => playTracks(newMusic, 0)}
+                      art={<span className="hp-mix-word">{t("hpNewMusic").replace(" ", "\n")}</span>}
+                    />
+                  )}
+                  {onRepeat && onRepeat.length > 0 && (
+                    <BigCard
+                      className="is-repeat"
+                      label={t("hpMadeForYouLabel")}
+                      title={t("hpOnRepeat")}
+                      sub={artistLine(onRepeat)}
+                      onClick={() => playTracks(onRepeat, 0)}
+                      art={<RepeatArt />}
+                    />
+                  )}
+                  {heavy && heavy.length > 0 && (
+                    <BigCard
+                      className="is-heavy"
+                      label={t("hpMadeForYouLabel")}
+                      title={t("hpHeavy")}
+                      sub={artistLine(heavy)}
+                      onClick={() => playTracks(heavy, 0)}
+                      art={<span className="hp-mix-word">{t("hpHeavy").replace(" ", "\n")}</span>}
+                    />
+                  )}
+                </>
+              )}
+            </Shelf>
+          </section>
+        )}
+
+        {/* ---------- 4. More like ---------- */}
+        {showSongs && !empty(moreLike) && (
+          <section className="hp-section">
+            <SectionHead
+              icon={Wand2}
+              title={`${t("hpMoreLike")} ${favArtistName}`.trim()}
+              sub={t("hpMoreLikeSub")}
+              seeAllLabel={t("hpSeeAll")}
+              onOpen={() => navigate("newTrending")}
+            />
+            <Shelf>
+              {moreLike === null ? <SkelCard count={7} /> : (
+                <Grid2>
+                  {moreLike.map((tr) => <TrackCard key={tr.id} track={tr} list={moreLike} />)}
+                </Grid2>
+              )}
+            </Shelf>
+          </section>
+        )}
+
+        {/* ---------- 5. Artists you'll love ---------- */}
+        {showArtists && !empty(artists) && (
+          <section className="hp-section">
+            <SectionHead icon={User} title={t("hpArtistsLove")} sub={listenArtistName ? `${t("hpBecauseListen")} ${listenArtistName}` : undefined} />
+            <Shelf>
+              {artists === null ? <SkelCard count={7} round /> : artists.map((a) => <ArtistCard key={a.id} artist={a} />)}
+            </Shelf>
+          </section>
+        )}
+
+        {/* ---------- 6. Trending everywhere ---------- */}
+        {!empty(buzz) && (
+          <section className="hp-section">
+            <SectionHead
+              icon={TrendingUp}
+              title={t("hpTrendingEverywhere")}
+              sub={t("hpTrendingEverywhereSub")}
+              seeAllLabel={t("hpSeeAll")}
+              onOpen={() => navigate("newTrending")}
+            />
+            <Shelf>
+              {buzz === null ? <SkelCard count={7} /> : buzz.slice(0, 14).map((tr) => <TrackCard key={tr.id} track={tr} list={buzz} />)}
+            </Shelf>
+          </section>
+        )}
+
+        {/* ---------- 7. Stations for You ---------- */}
+        {showArtists && !empty(stations) && (
+          <section className="hp-section">
+            <SectionHead icon={Radio} title={t("hpStations")} sub={t("hpStationsSub")} />
+            <Shelf>
+              {stations === null ? <SkelCard count={5} /> : stations.map((a, i) => {
+                const others = artists.filter((x) => x.id !== a.id);
+                return <StationCard key={a.id} artist={a} others={others.slice(i % 3, (i % 3) + 2).concat(others)} index={i} onPlay={() => playStation(a)} />;
+              })}
+            </Shelf>
+          </section>
+        )}
+
+        {/* ---------- 8. Today's Top Hits ---------- */}
+        {!empty(topHits) && (
+          <section className="hp-section">
+            <SectionHead icon={TrendingUp} title={t("hpTopHits")} sub={t("hpTopHitsSub")} />
+            <Shelf>
+              {topHits === null ? <SkelCard count={7} /> : (
+                <Grid2>
+                  {topHits.map((tr, i) => <TrackCard key={tr.id} track={tr} list={topHits} rank={i + 1} />)}
+                </Grid2>
+              )}
+            </Shelf>
+          </section>
+        )}
+
+        {/* ---------- 9. Playlists ---------- */}
+        {userPlaylists.length > 0 && (
+          <section className="hp-section">
+            <SectionHead icon={ListMusic} title={t("hpPlaylists")} sub={t("hpPlaylistsSub")} seeAllLabel={t("hpSeeAll")} onOpen={() => navigate("library")} />
+            <Shelf>
+              {userPlaylists.map((p) => <PlaylistCard key={p.id} playlist={p} />)}
+            </Shelf>
+          </section>
+        )}
+
+        {/* ---------- 10. Trending Artists ---------- */}
+        {showArtists && !empty(trendingArtists) && (
+          <section className="hp-section">
+            <SectionHead icon={Radio} title={t("hpTrendingArtists")} seeAllLabel={t("hpSeeAll")} onOpen={() => navigate("newTrending")} />
+            <Shelf>
+              {trendingArtists === null ? <SkelCard count={7} round /> : trendingArtists.map((a) => <ArtistCard key={a.id} artist={a} />)}
+            </Shelf>
+          </section>
+        )}
+
+        {/* ---------- 11. Browse moods & genres ---------- */}
+        <section className="hp-section">
+          <SectionHead title={t("hpBrowse")} />
+          <div className="hp-moods">
+            {MOODS.map((m) => (
+              <button key={m.key} type="button" className="hp-mood" style={{ background: m.tint }} onClick={() => playMood(m)}>
+                {moodCovers[m.key] && (
+                  <span className="hp-mood-art" aria-hidden="true">
+                    <SmartCover src={moodCovers[m.key]} seed={"mood" + m.key} size={420} radius={0} style={{ width: "100%", height: "100%" }} />
+                  </span>
+                )}
+                <span className="hp-mood-scrim" aria-hidden="true" />
+                <span className="hp-mood-label">{t(m.label)}</span>
               </button>
-            }
-            render={(a) => <CardAlbum key={a.id} album={a} />}
-          />
-        )}
-
-        {settings.showRecommendedArtists !== false && (
-          <Row scroll title={t("recoArtists")} items={recoArtists} render={(a) => <CardArtist key={a.id} artist={a} />} />
-        )}
-
-        {settings.showJumpBackIn !== false && (playedHistory === null || playedHistory.length > 0) ? (
-          <Row scroll title={t("rowContinueListening")} items={playedHistory === null ? null : playedHistory.slice(0, 12)} render={(tr) => <CardTrack key={tr.id} track={tr} list={playedHistory} />} />
-        ) : null}
-        </>)}
-
-        <section className="aivy-section">
-          <div className="aivy-section-head"><h2 className="aivy-section-title">{t("listeningParties")}</h2></div>
-          <div className={`aivy-parties-cta${isPhone ? " hm-parties" : ""}`}>
-            {isPhone && <span className="hm-party-eq" aria-hidden="true"><i /><i /><i /><i /></span>}
-            <p>{t("partiesSub")}</p>
-            <div className="acts">
-              <button className="aivy-btn-primary" onClick={() => navigate("roomLobby")}>{t("createRoom")}</button>
-              <button className="aivy-btn-ghost" onClick={() => navigate("roomLobby")}>{t("joinRoom")}</button>
-            </div>
+            ))}
           </div>
         </section>
 
-        <section className="aivy-section">
-          <DonationBanner />
-        </section>
+        {/* ---------- 12. Hot Albums ---------- */}
+        {showAlbums && !empty(hotAlbums) && (
+          <section className="hp-section">
+            <SectionHead icon={Disc3} title={t("hpHotAlbums")} seeAllLabel={t("hpSeeAll")} onOpen={() => navigate("bestAlbums")} />
+            <Shelf>
+              {hotAlbums === null ? <SkelCard count={7} /> : (
+                <Grid2>
+                  {hotAlbums.map((a) => <AlbumCard key={a.id} album={a} />)}
+                </Grid2>
+              )}
+            </Shelf>
+          </section>
+        )}
 
-        <ExploreFeed />
+        {/* ---------- 13. Top 50 ---------- */}
+        {!empty(top50) && (
+          <section className="hp-section hp-last">
+            <SectionHead
+              icon={Flame}
+              title={`${t("hpTop50")} ${region === "global" ? t("hpGlobal") : t("hpLocal")}`}
+              right={top50 && top50.length > 0 && (
+                <button type="button" className="hp-playall" onClick={() => playTracks(top50, 0)}>
+                  <Play size={13} fill="currentColor" /> {t("hpPlayAll")}
+                </button>
+              )}
+            />
+            <div className="hp-list">
+              {top50 === null
+                ? Array.from({ length: 6 }).map((_, i) => <div key={i} className="hp-row" style={{ pointerEvents: "none" }}><span className="aivy-skeleton" style={{ height: 14, width: "40%", borderRadius: 6 }} /></div>)
+                : top50.map((tr, i) => <Top50Row key={tr.id} track={tr} index={i} list={top50} />)}
+            </div>
+          </section>
+        )}
       </div>
+    </div>
+  );
+}
+
+function Top50Row({ track, index, list }) {
+  const { currentTrack, togglePlay, playList } = usePlayer();
+  const { openContextMenu } = useUI();
+  const items = useTrackMenuItems(track);
+  const isCurrent = !!currentTrack && currentTrack.id === track.id;
+  const play = () => { if (isCurrent) { togglePlay(); return; } playList(list, index); };
+  return (
+    <div
+      className={`hp-row${isCurrent ? " is-current" : ""}`}
+      role="button"
+      tabIndex={0}
+      onClick={play}
+      onKeyDown={(e) => { if (e.key === "Enter") play(); }}
+      onContextMenu={(e) => { e.preventDefault(); openContextMenu(e.clientX, e.clientY, items); }}
+    >
+      <span className="hp-row-n">{index + 1}</span>
+      <span className="hp-row-meta">
+        <span className="hp-row-t">{track.title}</span>
+        <span className="hp-row-a">{track.explicit && <ExplicitBadge />}{track.artist?.name || "\u2014"}</span>
+      </span>
+      <span className="hp-row-d">{formatDuration(track.duration)}</span>
     </div>
   );
 }

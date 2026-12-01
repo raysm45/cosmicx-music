@@ -1,121 +1,136 @@
-/* Home "Listen Now" — semua di-scope ke .ln-home supaya halaman lain tidak terpengaruh. */
+/* Home — dibuat mengikuti contoh "Listen Now". Semua di-scope ke .hp supaya halaman lain tidak terpengaruh. */
 
-.ln-home .aivy-home-inner{ max-width: 1440px; margin: 0 auto; padding-bottom: 24px; }
+.hp{ --hp-pink: #fb2c5a; --hp-muted: #9b9ba1; --hp-line: #181819; color: #fff; font-family: var(--font-body); }
+.hp-inner{ box-sizing: border-box; max-width: 1272px; margin: 0 auto; padding: 4px var(--page-x) 24px; }
 
-/* ---------- sapaan ---------- */
-.ln-head{ display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px 28px; padding: 20px 0 0; }
-.ln-head-text{ min-width: 0; }
-.ln-title{
-  margin: 0; max-width: 20ch; text-wrap: balance;
-  font-family: var(--font-display); font-weight: 700;
-  font-size: clamp(30px, 4.4vw, 48px); line-height: 1.04; letter-spacing: -.028em;
-}
-.ln-sub{ margin: 10px 0 0; max-width: 52ch; font-size: 15px; line-height: 1.5; color: var(--ink-dim); }
+/* ---------- sapaan + toggle ---------- */
+.hp-top{ display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; }
+.hp-greet{ margin: 0; font-family: var(--font-body); font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -.025em; }
+.hp-seg{ display: flex; padding: 3px; border-radius: 999px; background: #151517; border: 1px solid #2a2a2d; flex: none; }
+.hp-seg button{ padding: 6px 15px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #c7c7cc; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.hp-seg button:hover{ color: #fff; }
+.hp-seg button.on{ background: var(--hp-pink); color: #fff; }
 
-/* tab feed jadi kapsul kecil di kanan sapaan */
-.ln-head .aivy-home-tabs{
-  margin: 0; padding: 3px; gap: 2px; border: 0; max-width: 100%;
-  background: var(--bg-elev-2); border-radius: var(--radius-pill);
-  overflow-x: auto; scrollbar-width: none;
-}
-.ln-head .aivy-home-tabs::-webkit-scrollbar{ display: none; }
-.ln-head .aivy-home-tabs button{
-  margin: 0; padding: 7px 15px; border: 0; border-radius: var(--radius-pill);
-  font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--ink-dim);
-}
-.ln-head .aivy-home-tabs button:hover{ color: var(--ink); }
-.ln-head .aivy-home-tabs button.active{ background: var(--ink); color: var(--bg); }
+/* ---------- bagian + judul ---------- */
+.hp-section{ margin-top: 46px; min-width: 0; }
+.hp-top + .hp-section{ margin-top: 26px; }
+.hp-last{ margin-bottom: 24px; }
+.hp-head{ margin-bottom: 14px; }
+.hp-head-row{ display: flex; align-items: center; gap: 12px; min-height: 32px; }
+.hp-h{ display: flex; align-items: center; gap: 9px; margin: 0; font-family: var(--font-body); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
+.hp-h-icon{ color: var(--hp-pink); flex: none; }
+.hp-h-link{ display: inline-flex; align-items: center; gap: 5px; font: inherit; letter-spacing: inherit; color: inherit; }
+.hp-h-chev{ color: #8e8e93; transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.hp-h-link:hover .hp-h-chev{ color: #fff; transform: translateX(2px); }
+.hp-seeall{ margin-left: auto; margin-right: 84px; font-size: 12.5px; font-weight: 600; color: #e5e5ea; }
+.hp-seeall:hover{ color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.hp-sub{ margin: 3px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--hp-muted); }
+
+.hp-arrows{ margin-left: auto; display: flex; gap: 8px; }
+.hp-arrow{ width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #d1d1d6; background: #1c1c1e; border: 1px solid #2c2c2e; transition: background var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease); }
+.hp-arrow:hover:not(:disabled){ background: #2c2c2e; color: #fff; }
+.hp-arrow:disabled{ opacity: .4; cursor: default; }
+
+.hp-playall{ margin-left: auto; display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 999px; background: var(--hp-pink); color: #fff; font-size: 13px; font-weight: 700; transition: filter var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.hp-playall:hover{ filter: brightness(1.08); transform: translateY(-1px); }
 
 /* ---------- rak ---------- */
-.ln-home .ln-section{ margin: 46px 0 0; min-width: 0; }
-.ln-home .ln-hero-sec{ margin-top: 26px; }
-.ln-h{ margin: 0 0 14px; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
+.hp .hp-rail .aivy-hoverrail-track{ gap: 16px; padding: 2px 0 8px; scroll-snap-type: x proximity; }
+.hp .hp-rail .aivy-hoverrail-track > *{ scroll-snap-align: start; }
+.hp-scroll{ display: flex; gap: 16px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-behavior: smooth; }
+.hp-scroll::-webkit-scrollbar{ display: none; }
+.hp-scroll > *{ scroll-snap-align: start; }
 
-.ln-home .aivy-hoverrail-track{ gap: 18px; scroll-snap-type: x proximity; }
-.ln-home .aivy-hoverrail-track > *{ scroll-snap-align: start; }
+.hp-grid2{ display: grid; grid-auto-flow: column; grid-auto-columns: 176px; grid-template-rows: repeat(2, auto); gap: 26px 16px; }
 
-/* kartu album / lagu / artist: tanpa kotak, sampul yang bicara */
-.ln-home .aivy-card,
-.ln-home .aivy-card.is-compact{ padding: 0; background: transparent; border: 0; border-radius: 0; }
-.ln-home .aivy-card:hover{ background: transparent; border-color: transparent; }
-.ln-home .aivy-card.has-blur{ overflow: visible; }
-.ln-home .aivy-card.has-blur::before,
-.ln-home .aivy-card.has-blur::after{ display: none; }
-.ln-home .aivy-card .art-wrap{ margin-bottom: 10px; border-radius: 12px; }
-.ln-home .aivy-card .art-wrap.round{ border-radius: 50%; }
-.ln-home .aivy-card .title{ font-size: 13.5px; }
-.ln-home .aivy-hoverrail-track > .aivy-card{ width: 172px; }
-.ln-home .ln-rail-artists .aivy-hoverrail-track > .aivy-card{ width: 150px; }
+/* ---------- kartu kotak / bulat ---------- */
+.hp-card{ flex: 0 0 auto; width: 176px; min-width: 0; cursor: pointer; }
+.hp-grid2 .hp-card{ width: 176px; }
+.hp-art{ position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #151515; transition: filter var(--dur-base) var(--ease); }
+.hp-art.round{ border-radius: 50%; }
+.hp-art::after{ content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); pointer-events: none; }
+.hp-card:hover .hp-art{ filter: brightness(1.1); }
+.hp-card:focus-visible, .hp-big:focus-visible, .hp-row:focus-visible{ outline: 2px solid var(--hp-pink); outline-offset: 3px; border-radius: 14px; }
+.hp-title{ display: flex; align-items: center; gap: 6px; margin-top: 12px; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; color: #fff; }
+.hp-title.center{ justify-content: center; text-align: center; }
+.hp-title.big{ font-size: 14px; }
+.hp-title-t{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hp-artist{ margin-top: 3px; font-size: 11.5px; line-height: 1.3; color: var(--hp-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-artist.big{ font-size: 13.5px; }
+.hp-card.is-current .hp-title-t{ color: var(--hp-pink); }
+.hp-card.is-artist .hp-art{ background: #101010; }
+.hp-e{ flex: none; display: inline-grid; place-items: center; width: 13px; height: 13px; border-radius: 3px; background: #3a3a3c; color: #d1d1d6; font-size: 8.5px; font-weight: 700; line-height: 1; }
+.hp-rank{ position: absolute; z-index: 2; top: 8px; left: 8px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: rgba(44,44,46,.86); color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* ---------- kartu besar ---------- */
-.ln-hero{
-  position: relative; flex: 0 0 auto; isolation: isolate; overflow: hidden; cursor: pointer;
-  width: clamp(248px, 25vw, 340px); aspect-ratio: 1; border-radius: 18px;
-  background: var(--bg-elev-2);
-}
-.ln-hero-art{ position: absolute; inset: 0; z-index: -2; }
-.ln-hero-art img, .ln-hero-art svg{ transition: transform .6s var(--ease); }
-.ln-hero:hover .ln-hero-art img, .ln-hero:hover .ln-hero-art svg{ transform: scale(1.04); }
-.ln-hero-scrim{
-  position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,.46) 32%, rgba(0,0,0,0) 62%);
-}
-.ln-hero-text{ position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 3px; padding: 18px 70px 18px 18px; color: #fff; }
-.ln-hero-title{ font-family: var(--font-display); font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.ln-hero-sub{ font-size: 13px; color: rgba(255,255,255,.78); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ln-hero-icon{
-  position: absolute; top: 14px; left: 14px; width: 32px; height: 32px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; color: #fff;
-  background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-}
-.ln-hero-play{
-  position: absolute; right: 14px; bottom: 14px; width: 44px; height: 44px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; color: #fff;
-  background: rgba(255,255,255,.22); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
-}
-.ln-hero-play svg{ fill: currentColor; }
-.ln-hero:hover .ln-hero-play, .ln-hero:focus-within .ln-hero-play, .ln-hero.is-playing .ln-hero-play{ background: #fff; color: #000; }
-.ln-hero-play:hover{ transform: scale(1.06); }
-.ln-hero.aivy-skeleton{ cursor: default; }
+/* ---------- lingkaran artis di kartu stasiun ---------- */
+.hp-circles{ position: absolute; inset: 0; width: 100%; aspect-ratio: 1; z-index: 0; }
+.hp-circles .c{ position: absolute; border-radius: 50%; overflow: hidden; background: #222; box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+.hp-circles .c1{ left: 7.8%; top: 6.6%; width: 58.6%; aspect-ratio: 1; }
+.hp-circles .c2{ left: 59.4%; top: 47.3%; width: 32.8%; aspect-ratio: 1; }
+.hp-circles .c3{ left: 31.3%; top: 66.4%; width: 28.9%; aspect-ratio: 1; }
 
-/* ---------- lagu: kolom 4 baris yang digeser ke samping ---------- */
-.ln-songcol{ width: min(410px, 84vw); display: flex; flex-direction: column; gap: 2px; }
-.ln-home .ln-songcol .aivy-songlist-row{ margin: 0; padding: 7px 8px; gap: 14px; border-radius: 10px; }
-.ln-home .ln-songcol .aivy-songlist-row .cover{ width: 48px; height: 48px; border-radius: 8px; }
-.ln-home .ln-songcol .aivy-songlist-row .t{ font-size: 14px; }
-.ln-home .ln-songcol .aivy-songlist-row .acts{ opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
-.ln-home .ln-songcol .aivy-songlist-row:hover .acts,
-.ln-home .ln-songcol .aivy-songlist-row:focus-within .acts{ opacity: 1; }
-@media (hover: none){ .ln-home .ln-songcol .aivy-songlist-row .acts{ opacity: 1; } }
+/* ---------- kartu besar 256 × 340 ---------- */
+.hp-big{ position: relative; flex: 0 0 auto; width: 256px; height: 340px; border-radius: 12px; overflow: hidden; isolation: isolate; cursor: pointer; background: #0d0d0f; border: 1px solid rgba(255,255,255,.07); transition: filter var(--dur-base) var(--ease); }
+.hp-big:hover{ filter: brightness(1.07); }
+.hp-big::after{ content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(to top, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 46%); }
+.hp-big-bg{ position: absolute; inset: -30px; z-index: -3; background-size: cover; background-position: center; filter: blur(28px) saturate(1.25) brightness(.72); }
+.hp-big-art{ position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 1; z-index: -2; -webkit-mask-image: linear-gradient(#000 70%, transparent 100%); mask-image: linear-gradient(#000 70%, transparent 100%); }
+.hp-big-text{ position: absolute; left: 15px; right: 15px; bottom: 16px; display: flex; flex-direction: column; gap: 2px; color: #fff; min-width: 0; }
+.hp-big-label{ font-size: 11px; font-weight: 600; opacity: .82; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-big-title{ font-size: 14px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-big-sub{ font-size: 11.5px; line-height: 1.3; opacity: .86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- listening parties & donasi ---------- */
-.ln-party{ display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px 32px; padding-top: 30px; border-top: 1px solid var(--line); }
-.ln-party-text{ min-width: 0; max-width: 560px; }
-.ln-party-text .ln-h{ margin-bottom: 6px; }
-.ln-party-text p{ margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-dim); }
-.ln-party-acts{ display: flex; flex-wrap: wrap; gap: 10px; }
+.hp-big.is-station .hp-circles{ z-index: -2; }
+.hp-big.is-liked{ background: linear-gradient(165deg, #b25cff 0%, #ff6f83 24%, #ff9166 33%, #1fd2ee 62%, #2c63ac 100%); }
+.hp-liked-heart{ position: absolute; left: 50%; top: 24%; transform: translateX(-50%); color: rgba(255,255,255,.93); z-index: -2; filter: drop-shadow(0 8px 22px rgba(0,0,0,.18)); }
+.hp-big.is-party{ background: linear-gradient(160deg, #ff2d5a 0%, #ff5b7e 100%); }
+.hp-party-mic{ position: absolute; right: -30px; top: 66px; color: #fff; opacity: .95; z-index: -2; }
+.hp-big.is-new{ background: radial-gradient(120% 70% at 85% 8%, #ff9fb3 0%, transparent 60%), linear-gradient(165deg, #ff2e63 0%, #e0174f 55%, #ff7a95 100%); }
+.hp-big.is-repeat{ background: linear-gradient(160deg, #ff58a0 0%, #f0206a 50%, #c40f48 100%); }
+.hp-big.is-heavy{ background: radial-gradient(90% 65% at 30% 12%, #ffd552 0%, transparent 62%), linear-gradient(165deg, #f2a31a 0%, #e07b12 50%, #9a4f0d 100%); }
+.hp-mix-word{ position: absolute; left: 0; right: 0; top: 33%; z-index: -2; padding: 0 16px; text-align: center; white-space: pre-line; font-size: 46px; font-weight: 500; line-height: 1.06; letter-spacing: -.02em; color: rgba(255,255,255,.88); }
+.hp-mix-svg{ position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.hp-big.aivy-skeleton{ cursor: default; border-color: transparent; }
 
-/* ---------- penutup: tanda bahwa halaman sudah habis ---------- */
-.ln-end{ display: flex; flex-direction: column; align-items: center; text-align: center; padding: 64px 0 36px; }
-.ln-end-rule{ width: 36px; height: 3px; border-radius: 3px; background: var(--line); margin-bottom: 22px; }
-.ln-end-title{ margin: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; }
-.ln-end-sub{ margin: 8px 0 0; max-width: 44ch; font-size: 14px; line-height: 1.5; color: var(--ink-dim); }
-.ln-end-acts{ display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+/* ---------- moods & genres ---------- */
+.hp-moods{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.hp-mood{ position: relative; height: 176px; border-radius: 16px; overflow: hidden; isolation: isolate; text-align: left; cursor: pointer; transition: filter var(--dur-base) var(--ease), transform var(--dur-base) var(--ease); }
+.hp-mood:hover{ filter: brightness(1.08); }
+.hp-mood-art{ position: absolute; inset: 0; z-index: -2; }
+.hp-mood-scrim{ position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(0,0,0,.62) 0%, rgba(0,0,0,0) 56%); }
+.hp-mood-label{ position: absolute; left: 16px; bottom: 14px; font-size: 22px; font-weight: 700; letter-spacing: -.01em; color: #fff; }
+
+/* ---------- Top 50 ---------- */
+.hp-list{ border: 1px solid var(--hp-line); background: #040405; border-radius: 16px; padding: 8px 6px; }
+.hp-row{ display: flex; align-items: center; gap: 14px; height: 51px; padding: 0 18px 0 12px; border-radius: 10px; cursor: pointer; transition: background var(--dur-fast) var(--ease); }
+.hp-row:hover{ background: #0f0f11; }
+.hp-row-n{ flex: none; width: 36px; text-align: center; font-size: 14px; color: #6e6e73; font-variant-numeric: tabular-nums; }
+.hp-row-meta{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hp-row-t{ font-size: 14px; font-weight: 600; line-height: 1.25; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-row-a{ display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.25; color: var(--hp-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-row-d{ flex: none; font-size: 12.5px; color: #7a7a80; font-variant-numeric: tabular-nums; }
+.hp-row.is-current .hp-row-t, .hp-row.is-current .hp-row-n{ color: var(--hp-pink); }
 
 /* ---------- layar kecil ---------- */
 @media (max-width: 860px){
-  .ln-head{ padding-top: 8px; }
-  .ln-home .ln-section{ margin-top: 36px; }
-  .ln-home .ln-hero-sec{ margin-top: 20px; }
-  .ln-hero{ width: min(76vw, 300px); }
-  .ln-home .aivy-hoverrail-track > .aivy-card{ width: 142px; }
-  .ln-home .ln-rail-artists .aivy-hoverrail-track > .aivy-card{ width: 124px; }
-  .ln-party-acts{ width: 100%; }
-  .ln-end{ padding-top: 48px; }
+  .hp-inner{ padding-left: 16px; padding-right: 16px; }
+  .hp-top{ padding-top: 6px; }
+  .hp-greet{ font-size: 28px; }
+  .hp-section{ margin-top: 36px; }
+  .hp-seeall{ margin-right: 0; }
+  .hp-arrows{ display: none; }
+  .hp-card, .hp-grid2 .hp-card{ width: 140px; }
+  .hp-grid2{ grid-auto-columns: 140px; gap: 20px 12px; }
+  .hp .hp-rail .aivy-hoverrail-track, .hp-scroll{ gap: 12px; margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; scroll-padding-left: 16px; }
+  .hp-big{ width: 208px; height: 276px; }
+  .hp-mix-word{ font-size: 38px; }
+  .hp-moods{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .hp-mood{ height: 112px; }
+  .hp-mood-label{ font-size: 18px; left: 12px; bottom: 10px; }
+  .hp-row{ padding-right: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce){
-  .ln-hero-art img, .ln-hero-art svg{ transition: none; }
-  .ln-hero:hover .ln-hero-art img, .ln-hero:hover .ln-hero-art svg{ transform: none; }
+  .hp *{ transition: none !important; }
+  .hp-scroll{ scroll-behavior: auto; }
 }

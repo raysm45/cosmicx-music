@@ -12,14 +12,12 @@ import "./styles/explore-showcase.css";
 import "./styles/audio-fx.css";
 import "./styles/immersive-fix.css";
 import "./styles/search-apple.css";
+import "./styles/home-listen.css";
+import "./styles/shell-clean.css";
 import { applyLiquidGlass, readCachedLiquidGlass } from "./lib/perf.js";
 import { captureImpersonateToken } from "./lib/impersonate.js";
-import { warmExploreFeed } from "./lib/exploreCache.js";
 
 applyLiquidGlass(readCachedLiquidGlass());
-// Mulai mengunduh thumbnail feed Explore dari cache sebelum React selesai boot.
-warmExploreFeed();
-
 captureImpersonateToken();
 
 function start() {

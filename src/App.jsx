@@ -7,11 +7,11 @@ import { useRouteSeo } from "./lib/seo.js";
 import { isLowEndDevice } from "./lib/perf.js";
 import {
   UIProvider, PlayerProvider, useUI, usePlayer,
-  SIDEBAR_COLLAPSED_W, RIGHTPANEL_COLLAPSED_W, RIGHTPANEL_PEEK_W,
+  SIDEBAR_COLLAPSED_W,
 } from "./context.jsx";
 import {
   ErrorBoundary, Sidebar, TopBar, PlayerBar, MobileDock, NowPlayingSheet, QueueSheet,
-  RightPanel, GlobalContextMenu, AddToPlaylistModal, CreditsModal, ToastHost, ViewLoading, LyricsOverlay,
+  GlobalContextMenu, AddToPlaylistModal, CreditsModal, ToastHost, ViewLoading, LyricsOverlay,
   LyricsPrefetch, AiAssistantWidget,
 } from "./components.jsx";
 import { CookieConsent } from "./CookieConsent.jsx";
@@ -102,12 +102,11 @@ function AppInner() {
   useRouteSeo(name, params.id);
   useCoverTheme();
   const {
-    authChecked, authUser, sidebarWidth, sidebarCollapsed, rightPanelWidth, rightPanelCollapsed, rightPanelPeek,
+    authChecked, authUser, sidebarWidth, sidebarCollapsed,
     mobileQueueOpen, openMobileQueue, closeMobileQueue, lyricsOpen, closeLyrics, sidebarQueueOpen, closeSidebarQueue, settings,
   } = useUI();
   const { currentTrack } = usePlayer();
   const isMobile = useIsMobile(860);
-  const isPanelCompact = useIsMobile(1240);
   useEffect(() => {
     if (isLowEndDevice()) return undefined;
     const run = () => ["search", "library", "catalog"].forEach((k) => pageLoaders[k]().catch(() => {}));
@@ -162,14 +161,9 @@ function AppInner() {
   const shellStyle = {
     "--sidebar-w": sidebarCollapsed ? `${SIDEBAR_COLLAPSED_W}px` : `${sidebarWidth}px`,
   };
-  if (!isPanelCompact) {
-    shellStyle["--rightpanel-w"] = rightPanelCollapsed
-      ? `${RIGHTPANEL_COLLAPSED_W + (rightPanelPeek ? RIGHTPANEL_PEEK_W : 0)}px`
-      : `${rightPanelWidth}px`;
-  }
 
   return (
-    <div className={`aivy-shell ${isMobile ? "is-mobile" : ""} ${rightPanelCollapsed && rightPanelPeek ? "is-rightpanel-peeking" : ""} ${showAppFluid ? "has-app-fluid" : ""}`} style={shellStyle}>
+    <div className={`aivy-shell ${isMobile ? "is-mobile" : ""} ${showAppFluid ? "has-app-fluid" : ""}`} style={shellStyle}>
       {showAppFluid && <AppFluidBackdrop track={currentTrack} paused={fullPlayerOpen} />}
       {!isMobile && <Sidebar />}
       <main className="aivy-main">
@@ -182,13 +176,12 @@ function AppInner() {
         </div>
       </main>
       {!isMobile && <PlayerBar onOpenNowPlaying={() => setNowPlayingOpen(true)} onOpenFullscreen={() => setFullPlayerOpen(true)} />}
-      {!isMobile && <RightPanel />}
       <AiAssistantWidget />
 
       {isMobile && <LyricsPrefetch />}
       {isMobile && !isImmersiveShorts && <MobileDock onExpandPlayer={() => setNowPlayingOpen(true)} />}
       <NowPlayingSheet open={nowPlayingOpen} onClose={() => setNowPlayingOpen(false)} onOpenQueue={() => { setNowPlayingOpen(false); openMobileQueue(); }} />
-      {isMobile && <QueueSheet open={mobileQueueOpen} onClose={closeMobileQueue} />}
+      <QueueSheet open={mobileQueueOpen} onClose={closeMobileQueue} />
       {!isMobile && <NowPlayingDesktop open={fullPlayerOpen} onClose={() => setFullPlayerOpen(false)} />}
 
       <AddToPlaylistModal />

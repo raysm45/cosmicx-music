@@ -1,0 +1,18 @@
+/* Sidebar kanan dihapus. Antrean lagu di desktop sekarang muncul sebagai panel melayang di atas player bar. */
+.aivy-shell:not(.is-mobile) .aivy-sheet-backdrop:has(+ .aivy-queue-sheet){ background: transparent; }
+.aivy-shell:not(.is-mobile) .aivy-queue-sheet{
+  left: auto; right: 16px;
+  bottom: calc(var(--player-h) + 12px);
+  width: min(420px, calc(100vw - 32px));
+  height: min(640px, calc(100dvh - var(--player-h) - 48px));
+  border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 18px 60px rgba(0,0,0,.55);
+  transform: translateY(calc(100% + var(--player-h) + 60px)) translateZ(0);
+  visibility: hidden;
+  transition: transform var(--sheet-dur-out, 260ms) var(--sheet-ease, ease), visibility 0s linear var(--sheet-dur-out, 260ms);
+}
+.aivy-shell:not(.is-mobile) .aivy-queue-sheet.open{
+  transform: translateY(0) translateZ(0);
+  visibility: visible;
+  transition: transform var(--sheet-dur, 320ms) var(--sheet-ease, ease), visibility 0s;
+}
