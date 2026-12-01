@@ -55,17 +55,25 @@ const MOODS = [
   { key: "throwbacks", seed: "mood-throwback", label: "hpMoodThrowbacks", tint: "#0e5476" },
 ];
 
+const pickCover = (it) => it?.cover || it?.image || it?.thumbnail || null;
+
+/* Coba album dulu, lalu lagu. Kalau backend tidak punya data untuk seed itu, tile memakai cadangan dari data home. */
 function useMoodCovers() {
   const [covers, setCovers] = useState({});
   useEffect(() => {
     let alive = true;
+    const find = async (seed) => {
+      for (const type of ["album", "track"]) {
+        try {
+          const res = await Api.discover(seed, 0, 8, type);
+          const hit = (res.items || []).map(pickCover).find(Boolean);
+          if (hit) return hit;
+        } catch { /* coba tipe berikutnya */ }
+      }
+      return null;
+    };
     MOODS.forEach((m) => {
-      Api.discover(m.seed, 0, 6, "album")
-        .then((res) => {
-          const cover = (res.items || []).find((a) => a?.cover)?.cover;
-          if (alive && cover) setCovers((p) => ({ ...p, [m.key]: cover }));
-        })
-        .catch(() => {});
+      find(m.seed).then((cover) => { if (alive && cover) setCovers((p) => ({ ...p, [m.key]: cover })); });
     });
     return () => { alive = false; };
   }, []);
@@ -380,7 +388,7 @@ export function HomePage() {
   const forYouTracksRaw = useForYouTyped("track", 30);
   const forYouArtistsRaw = useForYouTyped("artist", 9);
   const calmArtists = useDiscoverRow("mood-santai", 12, "artist");
-  const moodCovers = useMoodCovers();
+  const moodCoversRaw = useMoodCovers();
 
   const clean = useCallback((list) => (list === null ? null : filterExplicit(list, settings).filter(isCompleteTrack)), [settings]);
   const trending = useMemo(() => clean(trendingRaw), [clean, trendingRaw]);
@@ -421,6 +429,22 @@ export function HomePage() {
 
   const topHits = useMemo(() => (trending ? trending.slice(0, 14) : null), [trending]);
   const top50 = useMemo(() => (trending ? trending.slice(0, 12) : null), [trending]);
+
+  const moodCovers = useMemo(() => {
+    const spare = [];
+    const seen = new Set();
+    for (const list of [hotAlbums, trending, pool, buzz, newMusic, trendingArtists, artists]) {
+      for (const it of list || []) {
+        const c = pickCover(it);
+        if (c && !seen.has(c)) { seen.add(c); spare.push(c); }
+      }
+    }
+    const out = {};
+    MOODS.forEach((m, i) => {
+      out[m.key] = moodCoversRaw[m.key] || spare[(i * 3) % Math.max(spare.length, 1)] || null;
+    });
+    return out;
+  }, [moodCoversRaw, hotAlbums, trending, pool, buzz, newMusic, trendingArtists, artists]);
 
   const favArtistName = history?.[0]?.artist?.name || artists?.[0]?.name || mix?.[0]?.artist?.name || "";
   const listenArtistName = history?.[0]?.artist?.name || mix?.[0]?.artist?.name || artists?.[0]?.name || "";
