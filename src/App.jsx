@@ -26,6 +26,7 @@ import { HomePage } from "./pages/HomePage.jsx";
 import { NewTrendingPage, BestAlbumsPage, EditorsPicksPage } from "./pages/FeedPages.jsx";
 const pageLoaders = {
   search: () => import("./pages/SearchPage.jsx"),
+  category: () => import("./pages/CategoryPage.jsx"),
   catalog: () => import("./pages/CatalogPages.jsx"),
   library: () => import("./pages/LibraryPages.jsx"),
   rooms: () => import("./pages/RoomPages.jsx"),
@@ -37,6 +38,7 @@ const lazyPage = (key, exportName) =>
   lazy(() => pageLoaders[key]().then((m) => ({ default: m[exportName] })));
 
 const SearchPage = lazyPage("search", "SearchPage");
+const CategoryPage = lazyPage("category", "CategoryPage");
 const ArtistPage = lazyPage("catalog", "ArtistPage");
 const AlbumPage = lazyPage("catalog", "AlbumPage");
 const LibraryPage = lazyPage("library", "LibraryPage");
@@ -62,7 +64,7 @@ function useIsMobile(breakpoint = 860) {
   return isMobile;
 }
 
-const FULL_BLEED_ROUTES = new Set(["home", "newTrending", "editorsPicks", "bestAlbums"]);
+const FULL_BLEED_ROUTES = new Set(["home", "newTrending", "editorsPicks", "bestAlbums", "category"]);
 
 function AppFluidBackdrop({ track, paused }) {
   const { settings } = useUI();
@@ -84,6 +86,7 @@ const PAGE_BY_ROUTE = {
   editorsPicks: EditorsPicksPage,
   bestAlbums: BestAlbumsPage,
   search: SearchPage,
+  category: CategoryPage,
   library: LibraryPage,
   libraryImport: ImportPage,
   libraryLocal: LibraryLocalPage,

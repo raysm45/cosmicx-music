@@ -547,7 +547,7 @@ function fetchCategoryImage(name) {
   return p;
 }
 
-function useCategoryImage(name) {
+export function useCategoryImage(name) {
   const ref = useRef(null);
   const [url, setUrl] = useState(() => (name ? readCatStore()[name] || null : null));
   useEffect(() => {
@@ -568,6 +568,25 @@ function useCategoryImage(name) {
 }
 
 // Tile kategori berwarna (16:9) dengan foto duotone di kanan dan nama di kiri bawah.
+// Slug URL untuk halaman kategori: "R&B" -> "r-b", "Música Mexicana" -> "musica-mexicana".
+export function categorySlug(label) {
+  return String(label || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/&/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+// Kategori mood yang dipakai di Home (tidak tampil di grid pencarian).
+export const MOOD_CATEGORIES = [
+  { label: "Chill", labelId: "Santai", artist: "Billie Eilish", color: "#5f9bbd", q: "chill songs", qId: "lagu santai" },
+  { label: "Workout", labelId: "Olahraga", artist: "David Guetta", color: "#d0309a", q: "workout songs", qId: "lagu olahraga" },
+  { label: "Focus", labelId: "Fokus", artist: "Ludovico Einaudi", color: "#3f9f87", q: "focus music", qId: "musik fokus" },
+  { label: "Throwbacks", labelId: "Nostalgia", artist: "Backstreet Boys", color: "#0e5476", q: "throwback hits", qId: "lagu nostalgia" },
+];
+
+export function findCategory(slug) {
+  return [...BROWSE_CATEGORIES, ...MOOD_CATEGORIES].find((c) => categorySlug(c.label) === slug) || null;
+}
+
 export function CategoryTile({ cat, onOpen, en }) {
   const label = en ? cat.label : (cat.labelId || cat.label);
   const q = (en ? cat.q : (cat.qId || cat.q)) || label;
@@ -575,7 +594,7 @@ export function CategoryTile({ cat, onOpen, en }) {
   const { ref, url: fetched, drop } = useCategoryImage(cat.img ? null : cat.artist);
   const url = cat.img || fetched;
   return (
-    <button ref={ref} type="button" className={`sa-cat${url ? " has-img" : ""}`} style={{ "--cat": cat.color }} onClick={() => onOpen(q)}>
+    <button ref={ref} type="button" className={`sa-cat${url ? " has-img" : ""}`} style={{ "--cat": cat.color }} onClick={() => onOpen(q, cat)}>
       {url && (
         <img
           className="sa-cat-img"

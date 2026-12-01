@@ -47,15 +47,15 @@ function useForYouTyped(type, count) {
 }
 
 const MOODS = [
-  { key: "pop", seed: "mood-pop", label: "hpMoodPop", tint: "#8a8a8a" },
-  { key: "hiphop", seed: "mood-hiphop", label: "hpMoodHipHop", tint: "#2a2a2a" },
-  { key: "chill", seed: "mood-chill", label: "hpMoodChill", tint: "#a9c6d6" },
-  { key: "workout", seed: "mood-workout", label: "hpMoodWorkout", tint: "#d0309a" },
-  { key: "focus", seed: "mood-fokus", label: "hpMoodFocus", tint: "#cfd6c2" },
-  { key: "throwbacks", seed: "mood-throwback", label: "hpMoodThrowbacks", tint: "#0e5476" },
+  { key: "pop", slug: "pop", seed: "mood-pop", label: "hpMoodPop", tint: "#8a8a8a" },
+  { key: "hiphop", slug: "hip-hop", seed: "mood-hiphop", label: "hpMoodHipHop", tint: "#2a2a2a" },
+  { key: "chill", slug: "chill", seed: "mood-chill", label: "hpMoodChill", tint: "#a9c6d6" },
+  { key: "workout", slug: "workout", seed: "mood-workout", label: "hpMoodWorkout", tint: "#d0309a" },
+  { key: "focus", slug: "focus", seed: "mood-fokus", label: "hpMoodFocus", tint: "#cfd6c2" },
+  { key: "throwbacks", slug: "throwbacks", seed: "mood-throwback", label: "hpMoodThrowbacks", tint: "#0e5476" },
 ];
 
-const pickCover = (it) => it?.cover || it?.image || it?.thumbnail || null;
+export const pickCover = (it) => it?.cover || it?.image || it?.thumbnail || null;
 
 /* Coba album dulu, lalu lagu. Kalau backend tidak punya data untuk seed itu, tile memakai cadangan dari data home. */
 function useMoodCovers() {
@@ -84,7 +84,7 @@ function isCompleteTrack(tr) {
   return !!(tr && tr.id && tr.title && tr.artist?.name && tr.duration > 0);
 }
 
-function uniqueBy(list, n) {
+export function uniqueBy(list, n) {
   const seen = new Set();
   const out = [];
   for (const it of list || []) {
@@ -131,7 +131,7 @@ function ExplicitBadge() {
   return <span className="hp-e" title="Explicit">E</span>;
 }
 
-function SectionHead({ icon: Icon, title, sub, onOpen, seeAllLabel, right = null }) {
+export function SectionHead({ icon: Icon, title, sub, onOpen, seeAllLabel, right = null }) {
   return (
     <div className="hp-head">
       <div className="hp-head-main">
@@ -166,11 +166,11 @@ function Grid2({ children }) {
   );
 }
 
-function Shelf({ children, className = "" }) {
+export function Shelf({ children, className = "" }) {
   return <HoverRail className={`hp-rail ${className}`}>{children}</HoverRail>;
 }
 
-function SkelCard({ round = false, count = 1 }) {
+export function SkelCard({ round = false, count = 1 }) {
   return (
     <>
       {Array.from({ length: count }).map((_, i) => (
@@ -190,7 +190,7 @@ function SkelBig({ count = 3 }) {
 
 /* ============================== kartu ============================== */
 
-const TrackCard = React.memo(function TrackCard({ track, list, rank }) {
+export const TrackCard = React.memo(function TrackCard({ track, list, rank }) {
   const { currentTrack, togglePlay, playList } = usePlayer();
   const { openContextMenu } = useUI();
   const items = useTrackMenuItems(track);
@@ -219,7 +219,7 @@ const TrackCard = React.memo(function TrackCard({ track, list, rank }) {
   );
 });
 
-const AlbumCard = React.memo(function AlbumCard({ album }) {
+export const AlbumCard = React.memo(function AlbumCard({ album }) {
   const { navigate } = useRouter();
   const open = () => navigate("album", { params: { id: album.id } });
   return (
@@ -233,7 +233,7 @@ const AlbumCard = React.memo(function AlbumCard({ album }) {
   );
 });
 
-const ArtistCard = React.memo(function ArtistCard({ artist }) {
+export const ArtistCard = React.memo(function ArtistCard({ artist }) {
   const { navigate } = useRouter();
   const open = () => navigate("artist", { params: { id: artist.id } });
   return (
@@ -454,16 +454,6 @@ export function HomePage() {
     if (!list?.length) return;
     playList(list, idx);
   }, [playList]);
-
-  const playMood = useCallback(async (mood) => {
-    try {
-      const res = await Api.discover(mood.seed, 0, 30, "track");
-      const list = uniqueBy(filterExplicit(res.items || [], settings).filter(isCompleteTrack), 30);
-      if (!list.length) return;
-      pushToast(`${t("hpMoodPlaying")} ${t(mood.label)}`);
-      playList(list, 0);
-    } catch { /* diam */ }
-  }, [settings, pushToast, playList, t]);
 
   const playStation = useCallback((artist) => {
     const hit = (pool || []).find((tr) => tr.artist?.name === artist.name);
@@ -710,7 +700,7 @@ export function HomePage() {
           <SectionHead title={t("hpBrowse")} />
           <div className="hp-moods">
             {MOODS.map((m) => (
-              <button key={m.key} type="button" className="hp-mood" style={{ background: m.tint }} onClick={() => playMood(m)}>
+              <button key={m.key} type="button" className="hp-mood" style={{ background: m.tint }} onClick={() => navigate("category", { params: { slug: m.slug } })}>
                 {moodCovers[m.key] && (
                   <span className="hp-mood-art" aria-hidden="true">
                     <SmartCover src={moodCovers[m.key]} seed={"mood" + m.key} size={420} radius={0} style={{ width: "100%", height: "100%" }} />

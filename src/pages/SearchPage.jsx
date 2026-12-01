@@ -4,7 +4,7 @@ import { Api } from "../lib/api.js";
 import { useUI } from "../context.jsx";
 import { useRouter } from "../router.jsx";
 import { TrackRow, HoverRail, SkeletonList, CardArtist, filterExplicit } from "../components.jsx";
-import { AppleSection, TopResultCard, ArtistCircle, SongCell, AppleCard, VideoCard, AppleVideoPlayer, RecentCard, CategoryTile, BROWSE_CATEGORIES } from "./SearchApple.jsx";
+import { AppleSection, TopResultCard, ArtistCircle, SongCell, AppleCard, VideoCard, AppleVideoPlayer, RecentCard, CategoryTile, BROWSE_CATEGORIES, categorySlug } from "./SearchApple.jsx";
 import { loadArtistProfile, peekArtistProfile } from "../lib/artistProfile.js";
 import { useAnimatedList } from "../lib/useAnimatedList.js";
 import {
@@ -763,7 +763,7 @@ export function SearchPage() {
           <section className="sa-section">
             <h2 className="sa-title"><span>{tt("Jelajahi Kategori", "Browse Categories")}</span></h2>
             <div className="sa-cat-grid">
-              {BROWSE_CATEGORIES.map((c) => <CategoryTile key={c.label} cat={c} onOpen={runSearch} en={en} />)}
+              {BROWSE_CATEGORIES.map((c) => <CategoryTile key={c.label} cat={c} onOpen={(_q, cat) => navigate("category", { params: { slug: categorySlug(cat.label) } })} en={en} />)}
             </div>
           </section>
         </>

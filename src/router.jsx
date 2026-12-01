@@ -9,6 +9,7 @@ const ROUTES = [
   ["editorsPicks", "/beranda/kurasi"],
   ["bestAlbums", "/beranda/album-terbaik"],
   ["search", "/cari"],
+  ["category", "/kategori/:slug"],
   ["library", "/koleksi"],
   ["libraryImport", "/koleksi/import"],
   ["libraryLocal", "/koleksi/lokal"],

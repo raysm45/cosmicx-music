@@ -1,0 +1,239 @@
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { Music2 } from "lucide-react";
+import { Api } from "../lib/api.js";
+import { usePlayer, useUI } from "../context.jsx";
+import { useRouter } from "../router.jsx";
+import { filterExplicit } from "../components.jsx";
+import { SmartCover } from "../lib/brand.jsx";
+import { VideoCard, AppleVideoPlayer, findCategory, useCategoryImage } from "./SearchApple.jsx";
+import { TrackCard, AlbumCard, ArtistCard, SectionHead, Shelf, SkelCard, pickCover, uniqueBy } from "./HomePage.jsx";
+
+/**
+ * Halaman kategori (bukan hasil pencarian): banner besar + deretan rak.
+ * Playlists · Featured Tracks · New Releases · Artists · Essential Albums · Hits by Decade · Music Videos · Chill
+ */
+
+/* ---------- pencarian dengan cache ---------- */
+const searchCache = new Map();
+function runSearch(q) {
+  if (!searchCache.has(q)) {
+    searchCache.set(q, Api.search(q).then((r) => r || null).catch(() => null).then((r) => {
+      if (!r) searchCache.delete(q);
+      return r;
+    }));
+  }
+  return searchCache.get(q);
+}
+
+/* ---------- normalisasi hasil ---------- */
+function normTrack(s) {
+  const id = s?.id || s?.videoId;
+  if (!id) return null;
+  const artist = s.artistObj || (typeof s.artist === "string" ? { name: s.artist } : s.artist) || null;
+  if (!s.title || !artist?.name) return null;
+  return { ...s, id, videoId: s.videoId || id, artist, cover: pickCover(s), explicit: !!s.explicit };
+}
+function normAlbum(a) {
+  const id = a?.id || a?.browseId;
+  if (!id || !a.title) return null;
+  const artist = a.artist && typeof a.artist === "object" ? a.artist : (a.artist ? { name: a.artist } : null);
+  return { ...a, id, cover: pickCover(a), artist };
+}
+function normArtist(a) {
+  const id = a?.id || a?.browseId || a?.name;
+  if (!id || !a.name) return null;
+  return { ...a, id, image: a.image || a.thumbnail || a.cover || null };
+}
+function normPlaylist(p) {
+  const id = p?.id || p?.playlistId || p?.browseId;
+  if (!id) return null;
+  return { ...p, id, title: p.title || p.name || "", cover: pickCover(p) };
+}
+function normVideo(v) {
+  const id = v?.videoId || v?.id;
+  if (!id) return null;
+  const artistName = typeof v.artist === "string" ? v.artist : (v.artist?.name || v.artists?.[0]?.name || v.author?.name || (typeof v.author === "string" ? v.author : "") || "");
+  return {
+    ...v, id, videoId: id, title: v.title || "", cover: v.thumbnail || v.cover || null,
+    artist: typeof v.artist === "string" ? { name: v.artist } : (v.artist || (artistName ? { name: artistName } : null)),
+    artistName, explicit: !!v.explicit,
+  };
+}
+const compact = (list, fn) => (Array.isArray(list) ? list.map(fn).filter(Boolean) : []);
+
+const pickSongs = (res) => compact(Array.from(res || []), normTrack);
+const pickPlaylists = (res) => compact(res?.playlists, normPlaylist);
+const pickAlbums = (res) => compact(res?.albums, normAlbum);
+const pickArtists = (res) => compact(res?.artists, normArtist);
+const pickVideos = (res) => compact(res?.videos, normVideo);
+
+function useBucket(query, pick) {
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    setItems(null);
+    runSearch(query).then((res) => { if (alive) setItems(res ? pick(res) : []); });
+    return () => { alive = false; };
+  }, [query, pick]);
+  return items;
+}
+
+/* ---------- kartu & bagian ---------- */
+function PlaylistCard({ playlist }) {
+  const { navigate } = useRouter();
+  const { t } = useUI();
+  const open = () => navigate("playlist", { params: { id: playlist.id } });
+  const sub = playlist.owner?.name || playlist.owner || playlist.author?.name || playlist.author || playlist.curator || t("hpPlaylistWord");
+  return (
+    <div className="hp-card" role="link" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }}>
+      <div className="hp-art">
+        <SmartCover src={playlist.cover} seed={"pl" + playlist.id + playlist.title} size={200} radius={0} style={{ width: "100%", height: "100%" }} />
+      </div>
+      <div className="hp-title"><span className="hp-title-t">{playlist.title}</span></div>
+      <div className="hp-artist">{typeof sub === "string" ? sub : t("hpPlaylistWord")}</div>
+    </div>
+  );
+}
+
+const DECADES = [
+  { k: "50s", y: "1950s" }, { k: "60s", y: "1960s" }, { k: "70s", y: "1970s" }, { k: "80s", y: "1980s" },
+  { k: "90s", y: "1990s" }, { k: "00s", y: "2000s" }, { k: "10s", y: "2010s" }, { k: "20s", y: "2020s" },
+];
+
+function DecadeCard({ decade, label, q }) {
+  const { playList } = usePlayer();
+  const { pushToast, t } = useUI();
+  const [busy, setBusy] = useState(false);
+  const play = useCallback(async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await runSearch(`${q} ${decade.y} hits`);
+      const list = uniqueBy(pickSongs(res), 30);
+      if (list.length) { pushToast(`${t("hpMoodPlaying")} ${label} ${decade.k}`); playList(list, 0); }
+    } finally { setBusy(false); }
+  }, [busy, q, decade, label, playList, pushToast, t]);
+  return (
+    <div className="hp-card" role="button" tabIndex={0} onClick={play} onKeyDown={(e) => { if (e.key === "Enter") play(); }}>
+      <div className="hp-art cp-decade">
+        <span className="cp-decade-top">{label} {t("cpHits")}</span>
+        <span className="cp-decade-n">{decade.k}</span>
+      </div>
+      <div className="hp-title"><span className="hp-title-t">{`'${decade.k} ${label} ${t("cpHits")}`}</span></div>
+      <div className="hp-artist">{label}</div>
+    </div>
+  );
+}
+
+function Section({ title, items, skeleton = 7, round = false, children }) {
+  if (Array.isArray(items) && items.length === 0) return null;
+  return (
+    <section className="hp-section cp-section">
+      <SectionHead title={title} />
+      <Shelf>{items === null ? <SkelCard count={skeleton} round={round} /> : children}</Shelf>
+    </section>
+  );
+}
+
+function Hero({ cat, label, fallback }) {
+  const { t } = useUI();
+  const { ref, url, drop } = useCategoryImage(cat.img ? null : cat.artist);
+  const img = cat.img || url || fallback || null;
+  return (
+    <div ref={ref} className={`cp-hero${img ? " has-img" : ""}`} style={{ "--cat": cat.color }}>
+      {img && <img className="cp-hero-img" src={img} alt="" referrerPolicy="no-referrer" onError={drop} />}
+      <span className="cp-hero-tint" aria-hidden="true" />
+      <span className="cp-hero-scrim" aria-hidden="true" />
+      <div className="cp-hero-text">
+        <span className="cp-chip"><Music2 size={12} aria-hidden="true" />{t("cpGenre")}</span>
+        <h1 className="cp-hero-title">{label}</h1>
+      </div>
+    </div>
+  );
+}
+
+function titleCase(slug) {
+  return String(slug || "").split("-").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
+export function CategoryPage() {
+  const { params } = useRouter();
+  const { t, settings } = useUI();
+  const en = settings.language === "en";
+  const slug = params.slug || "";
+
+  const cat = useMemo(() => findCategory(slug) || { label: titleCase(slug), artist: titleCase(slug), color: "#6b6b70" }, [slug]);
+  const label = en ? cat.label : (cat.labelId || cat.label);
+  const q = (en ? cat.q : (cat.qId || cat.q)) || label;
+  const isChill = slug === "chill";
+
+  const [video, setVideo] = useState(null);
+
+  const playlists = useBucket(`${q} playlist`, pickPlaylists);
+  const featuredRaw = useBucket(`${q} hits`, pickSongs);
+  const newReleases = useBucket(`${q} new releases`, pickAlbums);
+  const artists = useBucket(`${q} artists`, pickArtists);
+  const essentialRaw = useBucket(`${q} best albums`, pickAlbums);
+  const videosRaw = useBucket(`${q} official music video`, pickVideos);
+  const chillRaw = useBucket(isChill ? `${q} mellow` : `${q} chill`, pickSongs);
+
+  const featured = useMemo(() => (featuredRaw === null ? null : uniqueBy(filterExplicit(featuredRaw, settings), 14)), [featuredRaw, settings]);
+  const chill = useMemo(() => {
+    if (chillRaw === null) return null;
+    const seen = new Set((featured || []).map((x) => x.id));
+    return uniqueBy(filterExplicit(chillRaw, settings).filter((x) => !seen.has(x.id)), 14);
+  }, [chillRaw, featured, settings]);
+  const releases = useMemo(() => (newReleases === null ? null : uniqueBy(newReleases, 14)), [newReleases]);
+  const essentials = useMemo(() => {
+    if (essentialRaw === null) return null;
+    const seen = new Set((releases || []).map((x) => x.id));
+    return uniqueBy(essentialRaw.filter((x) => !seen.has(x.id)), 14);
+  }, [essentialRaw, releases]);
+  const videos = useMemo(() => (videosRaw === null ? null : uniqueBy(videosRaw, 12)), [videosRaw]);
+
+  useEffect(() => { document.getElementById("aivy-content-scroll")?.scrollTo({ top: 0 }); }, [slug]);
+
+  return (
+    <div className="aivy-view-enter hp cp" key={slug} style={{ "--cat": cat.color }}>
+      <div className="hp-inner">
+        <Hero cat={cat} label={label} fallback={artists?.[0]?.image || featured?.[0]?.cover || releases?.[0]?.cover || null} />
+
+        <Section title={t("cpPlaylists")} items={playlists}>
+          {playlists && playlists.slice(0, 14).map((p) => <PlaylistCard key={p.id} playlist={p} />)}
+        </Section>
+
+        <Section title={t("cpFeatured")} items={featured}>
+          {featured && featured.map((tr) => <TrackCard key={tr.id} track={tr} list={featured} />)}
+        </Section>
+
+        <Section title={t("cpNewReleases")} items={releases}>
+          {releases && releases.map((a) => <AlbumCard key={a.id} album={a} />)}
+        </Section>
+
+        <Section title={t("cpArtists")} items={artists} round>
+          {artists && artists.slice(0, 14).map((a) => <ArtistCard key={a.id} artist={a} />)}
+        </Section>
+
+        <Section title={t("cpEssentialAlbums")} items={essentials}>
+          {essentials && essentials.map((a) => <AlbumCard key={a.id} album={a} />)}
+        </Section>
+
+        <section className="hp-section cp-section">
+          <SectionHead title={t("cpDecades")} />
+          <Shelf>{DECADES.map((d) => <DecadeCard key={d.k} decade={d} label={label} q={q} />)}</Shelf>
+        </section>
+
+        <Section title={t("cpVideos")} items={videos} skeleton={4}>
+          {videos && videos.map((v) => <VideoCard key={v.id} video={v} onOpen={setVideo} />)}
+        </Section>
+
+        {!isChill && (
+          <Section title={`${label} ${t("cpChill")}`} items={chill}>
+            {chill && chill.map((tr) => <TrackCard key={tr.id} track={tr} list={chill} />)}
+          </Section>
+        )}
+      </div>
+      {video && <AppleVideoPlayer video={video} onClose={() => setVideo(null)} />}
+    </div>
+  );
+}
