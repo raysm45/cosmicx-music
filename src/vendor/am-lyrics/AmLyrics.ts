@@ -800,6 +800,9 @@ export class AmLyrics extends LitElement {
 
   private hasFetchedSpicyLyrics = false;
 
+  // Providers that were asked for this song and returned nothing.
+  private missingProviders = new Set<string>();
+
   private _updateFooter() {
     // Lit owns the label and icon nodes, including their update markers.
     this.requestUpdate();
@@ -999,6 +1002,7 @@ export class AmLyrics extends LitElement {
     this.selectedSourceKey = null;
     this.hasFetchedAllProviders = false;
     this.hasFetchedSpicyLyrics = false;
+    this.missingProviders.clear();
     this._updateFooter();
     try {
       if (this.ttml) {
@@ -1468,6 +1472,239 @@ export class AmLyrics extends LitElement {
       return;
 
     await this.discoverAlternativeSources();
+  }
+
+  private static readonly PROVIDER_DEFS: Array<{ key: string; label: string }> =
+    [
+      { key: 'lrc.red', label: 'lrc.red' },
+      { key: 'apple', label: 'Apple Music' },
+      { key: 'bini', label: 'BiniLyrics' },
+      { key: 'spicy', label: 'Spicy Lyrics' },
+      { key: 'unison', label: 'Unison' },
+      { key: 'qq', label: 'QQ' },
+      { key: 'musixmatch', label: 'Musixmatch' },
+      { key: 'lrclib', label: 'LRCLIB' },
+      { key: 'genius', label: 'Genius' },
+    ];
+
+  private static providerKeyOf(label: string | null | undefined): string {
+    const lower = (label || '').trim().toLowerCase();
+    if (!lower) return '';
+    if (lower === 'lrc.red') return 'lrc.red';
+    if (lower.startsWith('spicy lyrics')) return 'spicy';
+    if (lower.includes('apple')) return 'apple';
+    if (lower.includes('bini')) return 'bini';
+    if (lower.includes('unison')) return 'unison';
+    if (lower.includes('qq') || lower.includes('lyricsplus')) return 'qq';
+    if (lower.includes('musixmatch')) return 'musixmatch';
+    if (lower.includes('lrclib')) return 'lrclib';
+    if (lower.includes('genius')) return 'genius';
+    return AmLyrics.getSourceKey(label);
+  }
+
+  /**
+   * Providers shown in the "Choose lyrics provider" sheet.
+   * status: current (shown now) | ready (already fetched) |
+   *         missing (asked, nothing found) | unfetched (tap to fetch).
+   */
+  public getProviderList(): Array<{
+    key: string;
+    label: string;
+    status: 'current' | 'ready' | 'missing' | 'unfetched';
+  }> {
+    const sources = this.availableSources || [];
+    if (!sources.length && (this.isLoading || !this.lyrics)) {
+      // Nothing loaded yet: still list providers once there is a song to look up.
+      const canLookUp = Boolean(
+        this.songTitle?.trim() || this.query?.trim() || this.isrc?.trim(),
+      );
+      if (this.isLoading || !canLookUp) return [];
+    }
+
+    const currentSrc = sources[this.findCurrentSourceIndex()];
+    const currentKey = currentSrc
+      ? AmLyrics.providerKeyOf(currentSrc.source)
+      : '';
+    const isLocal = this.lyricsSource === 'Local';
+
+    const list: Array<{
+      key: string;
+      label: string;
+      status: 'current' | 'ready' | 'missing' | 'unfetched';
+    }> = [];
+    const seen = new Set<string>();
+
+    const defs = isLocal ? [] : AmLyrics.PROVIDER_DEFS;
+    defs.forEach(def => {
+      seen.add(def.key);
+      const src = sources.find(
+        s => AmLyrics.providerKeyOf(s.source) === def.key,
+      );
+      let status: 'current' | 'ready' | 'missing' | 'unfetched';
+      if (src) {
+        status =
+          src.lines === this.lyrics || def.key === currentKey
+            ? 'current'
+            : 'ready';
+      } else if (this.missingProviders.has(def.key)) {
+        status = 'missing';
+      } else {
+        status = 'unfetched';
+      }
+      list.push({ key: def.key, label: src?.source || def.label, status });
+    });
+
+    // Sources with labels we do not know (e.g. "Local") are listed as-is.
+    sources.forEach(src => {
+      const key = AmLyrics.providerKeyOf(src.source);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      list.push({
+        key,
+        label: src.source,
+        status:
+          src.lines === this.lyrics || key === currentKey ? 'current' : 'ready',
+      });
+    });
+
+    return list;
+  }
+
+  private async fetchSingleProvider(
+    key: string,
+    signal?: AbortSignal,
+  ): Promise<YouLyPlusLyricsResult[]> {
+    const lrcRed = this.availableSources.find(s => s.source === 'lrc.red');
+
+    if (key === 'lrc.red') {
+      const res = await AmLyrics.fetchLyricsFromLrcRed(
+        this.songTitle?.trim() || '',
+        this.songArtist?.trim() || '',
+        this.isrc?.trim(),
+        {
+          album: this.songAlbum?.trim(),
+          durationMs: this.songDurationMs || this.duration,
+        },
+        this.query?.trim(),
+        signal,
+      );
+      return res ? [res] : [];
+    }
+
+    const resolved = await this.resolveSongMetadata(lrcRed?.metadata);
+    if (signal?.aborted) return [];
+    const md = resolved.metadata;
+    const isrc = lrcRed?.isrc || resolved.catalogIsrc;
+    const title = md?.title?.trim() || '';
+    const artist = md?.artist?.trim() || '';
+
+    switch (key) {
+      case 'bini': {
+        const res = await AmLyrics.fetchLyricsFromBiniLyrics(
+          title,
+          artist,
+          resolved.catalogIsrc,
+          md || {},
+        );
+        return res?.lines.length ? [res] : [];
+      }
+      case 'spicy': {
+        const res = await this.fetchLyricsFromSpicyLyrics(
+          resolved.spotifyId,
+          signal,
+          isrc,
+          md,
+        );
+        return res?.lines.length ? [res] : [];
+      }
+      case 'unison': {
+        const res = await AmLyrics.fetchLyricsFromUnison(md, isrc);
+        return res?.lines.length ? [res] : [];
+      }
+      case 'apple':
+      case 'qq':
+      case 'musixmatch': {
+        const res = await AmLyrics.fetchLyricsFromYouLyPlus(
+          title,
+          artist,
+          resolved.catalogIsrc,
+          md || {},
+          true,
+        );
+        return res || [];
+      }
+      case 'lrclib': {
+        if (!md) return [];
+        const res = await AmLyrics.fetchLyricsFromLrclib(md);
+        return res?.lines.length ? [{ ...res, source: 'LRCLIB' }] : [];
+      }
+      case 'genius': {
+        if (!md) return [];
+        const res = await AmLyrics.fetchLyricsFromGenius(md);
+        return res?.lines.length ? [{ ...res, source: 'Genius' }] : [];
+      }
+      default:
+        return [];
+    }
+  }
+
+  /** Switch to a provider; fetches it first if it has not been loaded yet. */
+  public async selectProvider(key: string): Promise<boolean> {
+    const existing = this.availableSources.findIndex(
+      s => AmLyrics.providerKeyOf(s.source) === key,
+    );
+    if (existing !== -1) {
+      this.selectedSourceKey = AmLyrics.getSourceKey(
+        this.availableSources[existing].source,
+      );
+      this.sourceSwitchPending = false;
+      await this.applySourceAtIndex(existing);
+      this._updateFooter();
+      return true;
+    }
+
+    const controller = this.fetchAbortController;
+    const isCurrent = () =>
+      this.isConnected &&
+      controller === this.fetchAbortController &&
+      !controller?.signal.aborted;
+
+    let results: YouLyPlusLyricsResult[] = [];
+    try {
+      results = await this.fetchSingleProvider(key, controller?.signal);
+    } catch {
+      results = [];
+    }
+    if (!isCurrent()) return false;
+
+    const target = results.find(
+      r =>
+        AmLyrics.providerKeyOf(r.source) === key &&
+        r.lines.some(line => line.text.some(s => s.text.trim())),
+    );
+    if (!target) {
+      this.missingProviders.add(key);
+      // Other labels from the same request (e.g. QQ from the KPoe call) are
+      // still worth keeping so they show up as ready.
+      if (results.length) {
+        await this.publishAvailableSources(
+          [...this.availableSources, ...results],
+          controller?.signal,
+        );
+      }
+      this._updateFooter();
+      return false;
+    }
+
+    this.missingProviders.delete(key);
+    this.selectedSourceKey = AmLyrics.getSourceKey(target.source);
+    this.sourceSwitchPending = false;
+    await this.publishAvailableSources(
+      [...this.availableSources, ...results],
+      controller?.signal,
+    );
+    this._updateFooter();
+    return AmLyrics.providerKeyOf(this.lyricsSource) === key;
   }
 
   private async discoverAlternativeSources(): Promise<void> {
