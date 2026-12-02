@@ -4,6 +4,7 @@ import { Api } from "../lib/api.js";
 import { useUI } from "../context.jsx";
 import { useRouter } from "../router.jsx";
 import { CardAlbum, CardArtist, TrackRow, filterExplicit, HoverRail } from "../components.jsx";
+import { tagItems } from "../lib/snapshot.js";
 
 export const FEED_TABS = [
   { route: "home", key: "tabHome", icon: Sparkles },
@@ -47,7 +48,7 @@ function useFeed(fetcher, { limit = 24, deps = [] } = {}) {
         setItems(res.items || []);
         setCursor(res.nextCursor || limit);
         setMeta({ personalized: res.personalized, basedOn: res.basedOn || [] });
-        if (!res.items?.length) setDone(true);
+        if (!res.items?.length || res.end) setDone(true);
       })
       .catch(() => { if (alive) { setItems([]); setDone(true); } });
     return () => { alive = false; };
@@ -59,17 +60,33 @@ function useFeed(fetcher, { limit = 24, deps = [] } = {}) {
     try {
       const res = await fetcher(cursor, limit);
       const incoming = res.items || [];
-      setItems((prev) => {
-        const seen = new Set((prev || []).map((i) => `${i.type}:${i.id}`));
-        return [...(prev || []), ...incoming.filter((i) => !seen.has(`${i.type}:${i.id}`))];
-      });
-      setCursor(res.nextCursor || cursor + limit);
-      if (!incoming.length) setDone(true);
+      const seen = new Set((items || []).map((i) => `${i.type}:${i.id}`));
+      const fresh = incoming.filter((i) => !seen.has(`${i.type}:${i.id}`));
+      setItems((prev) => [...(prev || []), ...fresh]);
+      setCursor(res.nextCursor || (typeof cursor === "number" ? cursor + limit : cursor));
+      if (!fresh.length || res.end) setDone(true);
     } catch { setDone(true); }
     setLoading(false);
-  }, [cursor, done, loading, items, limit]);
+  }, [cursor, done, loading, items, limit, fetcher]);
 
   return { items, loadMore, loading, done, meta, refresh: () => setNonce((n) => n + 1) };
+}
+
+/* Feed snapshot: GET /api/feeds/:name (cursor buram berupa string). Halaman pertama gagal/kosong -> jalur lama
+   /api/discover (cursor angka). Cursor string tidak pernah dikirim ke jalur lama, dan sebaliknya. */
+const feedLang = (settings) => (settings?.language === "en" ? "en" : "id");
+function makeFeedFetcher(name, params, legacyArgs) {
+  return async (cursor, limit) => {
+    if (typeof cursor === "string" || cursor === 0) {
+      try {
+        const res = await Api.feed(name, { ...params, cursor: cursor || undefined });
+        const items = tagItems(res?.items, res?.type);
+        if (items.length) return { items, nextCursor: res.nextCursor || null, end: !res.nextCursor };
+      } catch { /* jatuh ke jalur lama */ }
+      if (typeof cursor === "string") return { items: [], end: true };
+    }
+    return Api.discover(...legacyArgs(cursor, limit));
+  };
 }
 
 function FeedHead({ title, subtitle, note, onRefresh }) {
@@ -117,7 +134,11 @@ function MoreButton({ onClick, loading, done, label }) {
 }
 export function NewTrendingPage() {
   const { t, settings } = useUI();
-  const feed = useFeed((cursor, limit) => Api.discover("new-" + new Date().toDateString(), cursor, limit, null, "new"), { limit: 30 });
+  const lang = feedLang(settings);
+  const feed = useFeed(
+    makeFeedFetcher("new-releases", { lang }, (cursor, limit) => ["new-" + new Date().toDateString(), cursor, limit, null, "new"]),
+    { limit: 30, deps: [lang] }
+  );
 
   const tracks = useMemo(
     () => filterExplicit((feed.items || []).filter((i) => i.type === "track"), settings),
@@ -138,12 +159,12 @@ export function NewTrendingPage() {
           </section>
         )}
 
-        <section className="aivy-section">
+        {(feed.items === null || tracks.length > 0) && <section className="aivy-section">
           <div className="aivy-section-head"><h2 className="aivy-section-title">{t("feedNewSongs")}</h2></div>
           {feed.items === null
             ? <div style={{ opacity: .6, fontSize: 13, padding: "8px 2px" }}>{t("loading")}</div>
             : <div>{tracks.map((tr, i) => <TrackRow key={tr.id} track={tr} index={i} list={tracks} queueMode="context" source={{ type: "feed-new" }} />)}</div>}
-        </section>
+        </section>}
 
         <MoreButton onClick={feed.loadMore} loading={feed.loading} done={feed.done} label={t("showMoreLabel")} />
       </div>
@@ -151,8 +172,13 @@ export function NewTrendingPage() {
   );
 }
 export function BestAlbumsPage() {
-  const { t } = useUI();
-  const feed = useFeed((cursor, limit) => Api.discover("albums-" + new Date().getFullYear(), cursor, limit, "album", "albums"), { limit: 36 });
+  const { t, settings } = useUI();
+  const lang = feedLang(settings);
+  const year = new Date().getFullYear();
+  const feed = useFeed(
+    makeFeedFetcher("best-albums", { lang, year }, (cursor, limit) => ["albums-" + year, cursor, limit, "album", "albums"]),
+    { limit: 36, deps: [lang] }
+  );
 
   return (
     <div className="aivy-view-enter aivy-home">
@@ -169,7 +195,13 @@ export function EditorsPicksPage() {
   const { t, settings } = useUI();
   const { navigate } = useRouter();
   const seedBase = settings.editorsPicksSource === "alt" ? "editors-pick-alt-" : "editors-pick-";
-  const feed = useFeed((cursor, limit) => Api.discover(seedBase + new Date().toDateString(), cursor, limit, null, "explore"), { limit: 36 });
+  const lang = feedLang(settings);
+  // Asumsi: "current" -> variant global, "alt" -> indonesia (variant lain: mood).
+  const variant = settings.editorsPicksSource === "alt" ? "indonesia" : "global";
+  const feed = useFeed(
+    makeFeedFetcher("editors-picks", { lang, variant }, (cursor, limit) => [seedBase + new Date().toDateString(), cursor, limit, null, "explore"]),
+    { limit: 36, deps: [lang, variant] }
+  );
 
   useEffect(() => {
     if (settings.showEditorsPicks === false) navigate("home", { replace: true });

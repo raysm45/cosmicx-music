@@ -3117,10 +3117,18 @@ export function TrackOptionsSheet({ open, track, formatLabel, onClose, onOpenDet
       setResolvingAlbum(true);
       try {
         const { Api } = await import("./lib/api.js");
-        const q = `${track.album.title} ${track.artist?.name || ""}`.trim();
-        const results = await Api.search(q);
-        const hit = (results || []).find((r) => r.album?.id && isRelevantArtistMatch(r.album.title || "", track.album.title));
-        if (hit) { closeAll(); navigate("album", { params: { id: hit.album.id } }); }
+        let albumId = null;
+        try {
+          const found = await Api.resolveAlbum({ title: track.album.title, artist: track.artist?.name });
+          albumId = found?.id || null;
+        } catch { /* cadangan: pencarian */ }
+        if (!albumId) {
+          const q = `${track.album.title} ${track.artist?.name || ""}`.trim();
+          const results = await Api.search(q);
+          const hit = (results || []).find((r) => r.album?.id && isRelevantArtistMatch(r.album.title || "", track.album.title));
+          albumId = hit?.album?.id || null;
+        }
+        if (albumId) { closeAll(); navigate("album", { params: { id: albumId } }); }
         else pushToast(t("albumNotFound"));
       } catch {
         pushToast(t("albumNotFound"));
@@ -4195,7 +4203,7 @@ export function RoomChat() {
     if (!songQuery.trim()) { setSongResults([]); return undefined; }
     const timer = setTimeout(() => {
       import("./lib/api.js")
-        .then(({ Api }) => Api.search(songQuery))
+        .then(({ Api }) => Api.quickSongs(songQuery, 5))
         .then((r) => setSongResults((r || []).slice(0, 5)))
         .catch(() => setSongResults([]));
     }, 280);

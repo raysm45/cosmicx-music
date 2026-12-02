@@ -6,11 +6,15 @@ import { useRouter } from "../router.jsx";
 import { filterExplicit } from "../components.jsx";
 import { SmartCover } from "../lib/brand.jsx";
 import { readStatic, writeStatic } from "../lib/staticCache.js";
-import { VideoCard, AppleVideoPlayer, findCategory, useCategoryImage } from "./SearchApple.jsx";
+import { pickShelf, shelfItems, shelvesOf, heroImage, memo, peek, tagItems } from "../lib/snapshot.js";
+import { VideoCard, AppleVideoPlayer, findCategory, useCategoryImage, useCategoryIndex } from "./SearchApple.jsx";
 import { TrackCard, AlbumCard, ArtistCard, SectionHead, Shelf, SkelCard, pickCover, uniqueBy } from "./HomePage.jsx";
 
 /**
  * Halaman kategori (bukan hasil pencarian): banner besar + deretan rak.
+ * Sumber data: GET /api/browse/category/:slug (satu request, snapshot server) + /decade/:key.
+ * Kalau endpoint itu gagal (slug tak dikenal, server belum siap) halaman jatuh ke jalur lama
+ * berbasis pencarian, jadi tidak pernah kosong.
  * Playlists · Featured Tracks · New Releases · Artists · Essential Albums · Hits by Decade · Music Videos · Chill
  */
 
@@ -100,15 +104,37 @@ const pickAlbums = (res) => compact(res?.albums, normAlbum);
 const pickArtists = (res) => compact(res?.artists, normArtist);
 const pickVideos = (res) => compact(res?.videos, normVideo);
 
-function useBucket(query, pick) {
+function useBucket(query, pick, enabled = true) {
   const [items, setItems] = useState(null);
   useEffect(() => {
     let alive = true;
     setItems(null);
+    if (!enabled) return undefined;
     runSearch(query).then((res) => { if (alive) setItems(res ? pick(res) : []); });
     return () => { alive = false; };
-  }, [query, pick]);
+  }, [query, pick, enabled]);
   return items;
+}
+
+/* ---------- snapshot kategori ---------- */
+const CAT_TTL = 10 * 60 * 1000;
+function useCategorySnapshot(slug, lang) {
+  const key = `cat:${slug}:${lang}`;
+  const [state, setState] = useState(() => {
+    const v = peek(key, CAT_TTL);
+    return v ? { key, status: "ok", data: v } : { key, status: "loading", data: null };
+  });
+  useEffect(() => {
+    let alive = true;
+    const cached = peek(key, CAT_TTL);
+    if (cached) { setState({ key, status: "ok", data: cached }); return undefined; }
+    setState({ key, status: "loading", data: null });
+    memo(key, () => Api.browseCategory(slug, lang), CAT_TTL)
+      .then((data) => { if (alive) setState(data && shelvesOf(data).length ? { key, status: "ok", data } : { key, status: "fail", data: null }); })
+      .catch(() => { if (alive) setState({ key, status: "fail", data: null }); });
+    return () => { alive = false; };
+  }, [key, slug, lang]);
+  return state.key === key ? state : { key, status: "loading", data: null }; // jangan tampilkan data kategori/region sebelumnya
 }
 
 /* ---------- kartu & bagian ---------- */
@@ -133,7 +159,7 @@ const DECADES = [
   { k: "90s", y: "1990s" }, { k: "00s", y: "2000s" }, { k: "10s", y: "2010s" }, { k: "20s", y: "2020s" },
 ];
 
-function DecadeCard({ decade, label, q }) {
+function DecadeCard({ decade, label, q, slug, lang, snapshot }) {
   const { playList } = usePlayer();
   const { pushToast, t } = useUI();
   const [busy, setBusy] = useState(false);
@@ -141,11 +167,20 @@ function DecadeCard({ decade, label, q }) {
     if (busy) return;
     setBusy(true);
     try {
-      const res = await runSearch(`${q} ${decade.y} hits`);
-      const list = uniqueBy(pickSongs(res), 30);
+      let list = [];
+      if (snapshot) {
+        try {
+          const r = await Api.browseDecade(slug, decade.k, lang);
+          list = uniqueBy(compact(tagItems(r?.tracks, "track"), normTrack), 30);
+        } catch { /* jatuh ke pencarian */ }
+      }
+      if (!list.length) {
+        const res = await runSearch(`${q} ${decade.y} hits`);
+        list = uniqueBy(pickSongs(res), 30);
+      }
       if (list.length) { pushToast(`${t("hpMoodPlaying")} ${label} ${decade.k}`); playList(list, 0); }
     } finally { setBusy(false); }
-  }, [busy, q, decade, label, playList, pushToast, t]);
+  }, [busy, q, decade, label, slug, lang, snapshot, playList, pushToast, t]);
   return (
     <div className="hp-card" role="button" tabIndex={0} onClick={play} onKeyDown={(e) => { if (e.key === "Enter") play(); }}>
       <div className="hp-art cp-decade">
@@ -168,10 +203,12 @@ function Section({ title, items, skeleton = 7, round = false, children }) {
   );
 }
 
-function Hero({ cat, label, fallback }) {
+function Hero({ cat, label, fallback, wait = false, slug, lang }) {
   const { t } = useUI();
-  const { ref, url, drop } = useCategoryImage(cat.img ? null : cat.artist);
-  const img = cat.img || url || fallback || null;
+  const { ready, map } = useCategoryIndex(lang);
+  const idxImg = map?.get(slug)?.image || null;
+  const { ref, url, drop } = useCategoryImage(cat.img || idxImg || wait || !ready ? null : cat.artist);
+  const img = cat.img || idxImg || url || fallback || null;
   return (
     <div ref={ref} className={`cp-hero${img ? " has-img" : ""}`} style={{ "--cat": cat.color }}>
       {img && <img className="cp-hero-img" src={img} alt="" referrerPolicy="no-referrer" onError={drop} />}
@@ -202,13 +239,43 @@ export function CategoryPage() {
 
   const [video, setVideo] = useState(null);
 
-  const playlists = useBucket(`${q} playlist`, pickPlaylists);
-  const featuredRaw = useBucket(`${q} hits`, pickSongs);
-  const newReleases = useBucket(`${q} new releases`, pickAlbums);
-  const artists = useBucket(`${q} artists`, pickArtists);
-  const essentialRaw = useBucket(`${q} best albums`, pickAlbums);
-  const videosRaw = useBucket(`${q} official music video`, pickVideos);
-  const chillRaw = useBucket(isChill ? `${q} mellow` : `${q} chill`, pickSongs);
+  const lang = en ? "en" : "id";
+  const snap = useCategorySnapshot(slug, lang);
+  const legacy = snap.status === "fail"; // jalur lama hanya jika snapshot gagal
+
+  const fromSnap = useMemo(() => {
+    if (snap.status !== "ok") return null;
+    const d = snap.data;
+    const used = new Set();
+    const get = (spec, pick) => compact(shelfItems(pickShelf(d, { ...spec, used })), pick);
+    // Urutan penting: rak ber-alias dipilih dulu, baru cadangan berdasarkan type.
+    const chill = get({ aliases: ["chill", "mellow"] }, normTrack);
+    const playlists = get({ aliases: ["playlist"], type: "playlist" }, normPlaylist);
+    const featured = get({ aliases: ["featured", "hits", "tracks"], type: "track" }, normTrack);
+    const releases = get({ aliases: ["newrelease", "new"], type: "album", nth: 0 }, normAlbum);
+    const essentials = get({ aliases: ["essential", "best"], type: "album", nth: 0 }, normAlbum);
+    const artists = get({ aliases: ["artist"], type: "artist" }, normArtist);
+    const videos = get({ aliases: ["video"], type: "video" }, normVideo);
+    return { chill, playlists, featured, releases, essentials, artists, videos };
+  }, [snap]);
+
+  const playlistsL = useBucket(`${q} playlist`, pickPlaylists, legacy);
+  const featuredL = useBucket(`${q} hits`, pickSongs, legacy);
+  const newReleasesL = useBucket(`${q} new releases`, pickAlbums, legacy);
+  const artistsL = useBucket(`${q} artists`, pickArtists, legacy);
+  const essentialL = useBucket(`${q} best albums`, pickAlbums, legacy);
+  const videosL = useBucket(`${q} official music video`, pickVideos, legacy);
+  const chillL = useBucket(isChill ? `${q} mellow` : `${q} chill`, pickSongs, legacy);
+
+  const playlists = fromSnap ? fromSnap.playlists : playlistsL;
+  const featuredRaw = fromSnap ? fromSnap.featured : featuredL;
+  const newReleases = fromSnap ? fromSnap.releases : newReleasesL;
+  const artists = fromSnap ? fromSnap.artists : artistsL;
+  const essentialRaw = fromSnap ? fromSnap.essentials : essentialL;
+  const videosRaw = fromSnap ? fromSnap.videos : videosL;
+  const chillRaw = fromSnap ? fromSnap.chill : chillL;
+  const heroImg = snap.status === "ok" ? heroImage(snap.data) : null;
+  const heroCat = useMemo(() => (heroImg ? { ...cat, img: heroImg } : cat), [cat, heroImg]);
 
   const featured = useMemo(() => (featuredRaw === null ? null : uniqueBy(filterExplicit(featuredRaw, settings), 14)), [featuredRaw, settings]);
   const chill = useMemo(() => {
@@ -229,7 +296,7 @@ export function CategoryPage() {
   return (
     <div className="aivy-view-enter hp cp" key={slug} style={{ "--cat": cat.color }}>
       <div className="hp-inner">
-        <Hero cat={cat} label={label} fallback={artists?.[0]?.image || featured?.[0]?.cover || releases?.[0]?.cover || null} />
+        <Hero cat={heroCat} label={label} wait={snap.status === "loading"} slug={slug} lang={lang} fallback={artists?.[0]?.image || featured?.[0]?.cover || releases?.[0]?.cover || null} />
 
         <Section title={t("cpPlaylists")} items={playlists}>
           {playlists && playlists.slice(0, 14).map((p) => <PlaylistCard key={p.id} playlist={p} />)}
@@ -253,7 +320,7 @@ export function CategoryPage() {
 
         <section className="hp-section cp-section">
           <SectionHead title={t("cpDecades")} />
-          <Shelf>{DECADES.map((d) => <DecadeCard key={d.k} decade={d} label={label} q={q} />)}</Shelf>
+          <Shelf>{DECADES.map((d) => <DecadeCard key={d.k} decade={d} label={label} q={q} slug={slug} lang={lang} snapshot={snap.status === "ok"} />)}</Shelf>
         </section>
 
         <Section title={t("cpVideos")} items={videos} skeleton={4}>

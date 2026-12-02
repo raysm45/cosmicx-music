@@ -35,8 +35,10 @@ function ShortCard({ track, muted, onToggleMute }) {
     if (!active || videoId || resolvingRef.current) return;
     resolvingRef.current = true;
     let alive = true;
-    Api.search(`${track.title} ${track.artist?.name || ""}`.trim())
-      .then((res) => { if (alive && res?.[0]?.videoId) setVideoId(res[0].videoId); })
+    // resolve dulu (1 request, di-cache server); cadangan: pencarian biasa
+    Api.resolveTrack({ title: track.title, artist: track.artist?.name, album: track.album?.title, duration: track.duration })
+      .then((hit) => hit?.videoId || Api.search(`${track.title} ${track.artist?.name || ""}`.trim()).then((res) => res?.[0]?.videoId || null))
+      .then((id) => { if (alive && id) setVideoId(id); })
       .catch(() => {})
       .finally(() => { resolvingRef.current = false; });
     return () => { alive = false; };

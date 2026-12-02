@@ -10,6 +10,7 @@ import { filterExplicit, useTrackMenuItems, HoverRail } from "../components.jsx"
 import { SmartCover, sizedThumb } from "../lib/brand.jsx";
 import { formatDuration } from "../lib/utils.js";
 import { readStatic, writeStatic } from "../lib/staticCache.js";
+import { pickShelf, shelfItems, shelvesOf, memo, peek } from "../lib/snapshot.js";
 
 /**
  * Home — satu halaman bergaya "Listen Now" dengan 13 bagian tetap dan ujung yang jelas:
@@ -20,12 +21,56 @@ import { readStatic, writeStatic } from "../lib/staticCache.js";
 
 /* ============================== data ============================== */
 
-/* Rak Home bersifat statis: hasil pertama disimpan dan dipakai terus (lihat lib/staticCache.js). */
-function useDiscoverRow(seed, limit, type) {
-  const cacheKey = `discover:${seed}:${limit}:${type || ""}`;
-  const [items, setItems] = useState(() => readStatic(cacheKey));
+/* ---------- Snapshot Home ----------
+   Satu request GET /api/home (snapshot server, TTL 1 jam, di-cache CDN) menggantikan 8 request discover.
+   Tiap baris punya cadangan: kalau snapshot gagal / rak tidak ada, baris itu memakai jalur lama (/api/discover,
+   yang sekarang juga membaca snapshot yang sama), jadi Home tidak pernah kosong. */
+const HOME_TTL = 10 * 60 * 1000;
+
+function useHomeSnapshot(region, lang) {
+  const key = `home:${region}:${lang}`;
+  const [state, setState] = useState(() => {
+    const v = peek(key, HOME_TTL);
+    return v ? { key, status: "ok", data: v } : { key, status: "loading", data: null };
+  });
   useEffect(() => {
     let alive = true;
+    const cached = peek(key, HOME_TTL);
+    if (cached) { setState({ key, status: "ok", data: cached }); return undefined; }
+    setState({ key, status: "loading", data: null });
+    memo(key, () => Api.home(region, lang), HOME_TTL)
+      .then((data) => { if (alive) setState(data && shelvesOf(data).length ? { key, status: "ok", data } : { key, status: "fail", data: null }); })
+      .catch(() => { if (alive) setState({ key, status: "fail", data: null }); });
+    return () => { alive = false; };
+  }, [key, region, lang]);
+  return state.key === key ? state : { key, status: "loading", data: null }; // jangan tampilkan data kategori/region sebelumnya
+}
+
+/* Petakan rak snapshot -> baris Home. Nilai null = rak tidak ditemukan (baris pakai jalur lama). */
+function mapHome(data) {
+  const used = new Set();
+  const take = (spec, limit) => {
+    const items = shelfItems(pickShelf(data, { ...spec, used }));
+    return items.length ? items.slice(0, limit) : null;
+  };
+  return {
+    trending: take({ aliases: ["trending", "top", "chart"], type: "track", nth: 0 }, 40),
+    buzz: take({ aliases: ["buzz", "viral", "everywhere"], type: "track", nth: 0 }, 20),
+    newMusic: take({ aliases: ["new"], type: "track", nth: 0 }, 14),
+    hotAlbums: take({ aliases: ["album"], type: "album", nth: 0 }, 16),
+    trendingArtists: take({ aliases: ["artist"], type: "artist", nth: 0 }, 12),
+    calmArtists: take({ aliases: ["calm", "chill", "mood"], type: "artist", nth: 0 }, 12),
+  };
+}
+
+/* snapItems: undefined = snapshot masih dimuat (tunggu) · null = tidak tersedia (jalur lama) · array = pakai ini */
+function useDiscoverRow(seed, limit, type, snapItems) {
+  const cacheKey = `discover:${seed}:${limit}:${type || ""}`;
+  const [items, setItems] = useState(() => (Array.isArray(snapItems) ? snapItems : null));
+  useEffect(() => {
+    let alive = true;
+    if (snapItems === undefined) { setItems(null); return undefined; }
+    if (Array.isArray(snapItems)) { setItems(snapItems); return undefined; }
     const saved = readStatic(cacheKey);
     if (saved) { setItems(saved); return undefined; }
     setItems(null);
@@ -37,18 +82,42 @@ function useDiscoverRow(seed, limit, type) {
       })
       .catch(() => { if (alive) setItems([]); });
     return () => { alive = false; };
-  }, [cacheKey, seed, limit, type]);
+  }, [cacheKey, seed, limit, type, snapItems]);
   return items;
 }
 
-function useForYouTyped(type, count) {
+/* Rak personal (login): GET /api/home/personal (private, tidak masuk CDN). Tamu/gagal -> jalur lama. */
+function usePersonalHome(lang) {
   const { authUser } = useUI();
-  // Per akun, supaya rak "Made For You" satu akun tidak muncul di akun lain.
   const who = authUser ? String(authUser.id ?? authUser.discordId ?? authUser.discord_id ?? "user") : "guest";
-  const cacheKey = `foryou:${who}:${type}:${count}`;
-  const [items, setItems] = useState(() => readStatic(cacheKey));
+  const [state, setState] = useState({ who, status: authUser ? "loading" : "guest", data: null });
   useEffect(() => {
     let alive = true;
+    if (!authUser) { setState({ who, status: "guest", data: null }); return undefined; }
+    setState({ who, status: "loading", data: null });
+    memo(`personal:${who}:${lang}`, () => Api.homePersonal(lang), 60 * 1000)
+      .then((data) => { if (alive) setState({ who, status: data && shelvesOf(data).length ? "ok" : "fail", data }); })
+      .catch(() => { if (alive) setState({ who, status: "fail", data: null }); });
+    return () => { alive = false; };
+  }, [who, authUser, lang]);
+  return state;
+}
+
+function useForYouTyped(type, count, personal) {
+  // Per akun, supaya rak "Made For You" satu akun tidak muncul di akun lain.
+  const who = personal.who;
+  const cacheKey = `foryou:${who}:${type}:${count}`;
+  const fromPersonal = useMemo(() => {
+    if (personal.status !== "ok") return null;
+    const items = shelfItems(pickShelf(personal.data, { aliases: ["foryou", "madefor", "mix", "personal"], type, nth: 0 }));
+    return items.length ? items.slice(0, count) : null;
+  }, [personal, type, count]);
+  const waiting = personal.status === "loading";
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    if (waiting) { setItems(null); return undefined; }
+    if (fromPersonal) { setItems(fromPersonal); return undefined; }
     const saved = readStatic(cacheKey);
     if (saved) { setItems(saved); return undefined; }
     setItems(null);
@@ -60,7 +129,7 @@ function useForYouTyped(type, count) {
       })
       .catch(() => { if (alive) setItems([]); });
     return () => { alive = false; };
-  }, [cacheKey, type, count]);
+  }, [cacheKey, type, count, waiting, fromPersonal]);
   return items;
 }
 
@@ -75,8 +144,9 @@ const MOODS = [
 
 export const pickCover = (it) => it?.cover || it?.image || it?.thumbnail || null;
 
-/* Coba album dulu, lalu lagu. Kalau backend tidak punya data untuk seed itu, tile memakai cadangan dari data home. */
-function useMoodCovers() {
+/* Cover tile mood: ambil dari indeks kategori server (satu request). Hanya mood yang tidak punya gambar di
+   sana yang memakai jalur lama (coba album dulu, lalu lagu); kalau tetap tidak ada, tile memakai cadangan dari data home. */
+function useMoodCovers(lang) {
   const [covers, setCovers] = useState({});
   useEffect(() => {
     let alive = true;
@@ -92,11 +162,24 @@ function useMoodCovers() {
       }
       return null;
     };
-    MOODS.forEach((m) => {
+    const legacy = (list) => list.forEach((m) => {
       find(m.seed).then((cover) => { if (alive && cover) setCovers((p) => ({ ...p, [m.key]: cover })); });
     });
+    memo(`catindex:${lang}`, () => Api.browseCategories(lang), 30 * 60 * 1000)
+      .then((res) => {
+        const bySlug = new Map((res?.categories || []).map((c) => [c.slug, c]));
+        const found = {};
+        const missing = [];
+        MOODS.forEach((m) => {
+          const img = bySlug.get(m.slug)?.image;
+          if (img) found[m.key] = img; else missing.push(m);
+        });
+        if (alive) setCovers(found);
+        legacy(missing);
+      })
+      .catch(() => legacy(MOODS));
     return () => { alive = false; };
-  }, []);
+  }, [lang]);
   return covers;
 }
 
@@ -399,15 +482,24 @@ export function HomePage() {
 
   /* ----- sumber data ----- */
   // Seed tetap (tanpa tanggal/jam) supaya isi rak tidak berganti-ganti.
-  const trendingRaw = useDiscoverRow(`trending-${region}`, 40, "track");
-  const buzzRaw = useDiscoverRow(`buzz-${region}`, 20, "track");
-  const newMusicRaw = useDiscoverRow("new-music", 14, "track");
-  const hotAlbums = useDiscoverRow(`hot-albums-${region}`, 16, "album");
-  const trendingArtists = useDiscoverRow(`trending-artists-${region}`, 12, "artist");
-  const forYouTracksRaw = useForYouTyped("track", 30);
-  const forYouArtistsRaw = useForYouTyped("artist", 9);
-  const calmArtists = useDiscoverRow("mood-santai", 12, "artist");
-  const moodCoversRaw = useMoodCovers();
+  const lang = settings.language === "en" ? "en" : "id";
+  const home = useHomeSnapshot(region, lang);
+  const personal = usePersonalHome(lang);
+  const snap = useMemo(() => {
+    if (home.status === "loading") return undefined; // tunggu
+    if (home.status === "fail") return null; // semua baris -> jalur lama
+    return mapHome(home.data);
+  }, [home]);
+  const row = (name) => (snap === undefined ? undefined : (snap ? snap[name] : null));
+  const trendingRaw = useDiscoverRow(`trending-${region}`, 40, "track", row("trending"));
+  const buzzRaw = useDiscoverRow(`buzz-${region}`, 20, "track", row("buzz"));
+  const newMusicRaw = useDiscoverRow("new-music", 14, "track", row("newMusic"));
+  const hotAlbums = useDiscoverRow(`hot-albums-${region}`, 16, "album", row("hotAlbums"));
+  const trendingArtists = useDiscoverRow(`trending-artists-${region}`, 12, "artist", row("trendingArtists"));
+  const forYouTracksRaw = useForYouTyped("track", 30, personal);
+  const forYouArtistsRaw = useForYouTyped("artist", 9, personal);
+  const calmArtists = useDiscoverRow("mood-santai", 12, "artist", row("calmArtists"));
+  const moodCoversRaw = useMoodCovers(lang);
 
   const clean = useCallback((list) => (list === null ? null : filterExplicit(list, settings).filter(isCompleteTrack)), [settings]);
   const trending = useMemo(() => clean(trendingRaw), [clean, trendingRaw]);

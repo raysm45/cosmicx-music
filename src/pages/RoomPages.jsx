@@ -154,7 +154,7 @@ export function RoomPage() {
 
   useEffect(() => {
     if (!search.trim()) { setResults([]); return; }
-    const timer = setTimeout(() => { Api.search(search).then(setResults).catch(() => {}); }, 280);
+    const timer = setTimeout(() => { Api.quickSongs(search, 6).then(setResults).catch(() => {}); }, 280);
     return () => clearTimeout(timer);
   }, [search]);
 

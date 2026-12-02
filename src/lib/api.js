@@ -48,6 +48,47 @@ async function apiSend(path, method, body, opts = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+
+/* ------------------------------------------------------------------
+   Endpoint snapshot (home / browse / feeds / resolve).
+   - Publik: tanpa cookie (credentials: "omit") supaya bisa di-cache CDN/browser; ETag/304 ditangani browser.
+   - 503 + Retry-After = snapshot belum ada (build pertama) -> tunggu sebentar lalu ulangi.
+   ------------------------------------------------------------------ */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function qs(params) {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params || {})) {
+    if (v === undefined || v === null || v === "") continue;
+    sp.set(k, String(v));
+  }
+  const out = sp.toString();
+  return out ? `?${out}` : "";
+}
+async function snapGet(path, { signal, nullOn404 = false, tries = 3 } = {}) {
+  for (let i = 0; i < tries; i++) {
+    const res = await fetch(`${API_BASE}${path}`, { credentials: "omit", signal });
+    if (res.ok) return res.json();
+    if (res.status === 404 && nullOn404) return null;
+    if (res.status === 503 && i < tries - 1) {
+      const wait = Math.min(Math.max(Number(res.headers.get("Retry-After")) || 5, 1), 6);
+      await sleep(wait * 1000);
+      continue;
+    }
+    await throwApiError(res);
+  }
+  return null;
+}
+
+// Bentuk lagu yang dipakai UI lama: artist = nama (string), artistObj = objeknya.
+const mapSong = (s) => ({
+  ...s,
+  artist: s.artist?.name ?? (typeof s.artist === "string" ? s.artist : null),
+  artistObj: typeof s.artist === "object" && s.artist ? s.artist : null,
+  thumbnail: s.thumbnail ?? s.cover ?? null,
+  cover: s.cover ?? s.thumbnail ?? null,
+  explicit: !!s.explicit,
+});
+
 const streamTicketCache = new Map();
 const TICKET_MARGIN_S = 30;
 
@@ -60,14 +101,7 @@ export const Api = {
     const res = await apiGet(`/api/search?q=${encodeURIComponent(q)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
     const songs = Array.isArray(res) ? res : res?.songs || [];
     const extras = Array.isArray(res) ? {} : res;
-    const mapped = songs.map((s) => ({
-      ...s,
-      artist: s.artist?.name ?? (typeof s.artist === "string" ? s.artist : null),
-      artistObj: typeof s.artist === "object" && s.artist ? s.artist : null,
-      thumbnail: s.thumbnail ?? s.cover ?? null,
-      cover: s.cover ?? s.thumbnail ?? null,
-      explicit: !!s.explicit,
-    }));
+    const mapped = songs.map(mapSong);
     mapped.nextCursor = Array.isArray(res) ? null : res?.nextCursor ?? null;
     mapped.artists = extras?.artists || [];
     mapped.albums = extras?.albums || [];
@@ -82,6 +116,55 @@ export const Api = {
     const data = await res.json();
     return { suggestions: Array.isArray(data?.suggestions) ? data.suggestions : [], titles: Array.isArray(data?.titles) ? data.titles : [] };
   },
+
+  /* ----- Snapshot: Home / Browse / Feeds ----- */
+  home: (region = "global", lang = "en", country, opts) =>
+    snapGet(`/api/home${qs({ region, lang, country })}`, opts),
+  homePersonal: (lang = "en") => apiGet(`/api/home/personal${qs({ lang })}`),
+  browseCategories: (lang = "en", opts) => snapGet(`/api/browse/categories${qs({ lang })}`, opts),
+  browseCategory: (slug, lang = "en", opts) =>
+    snapGet(`/api/browse/category/${encodeURIComponent(slug)}${qs({ lang })}`, opts),
+  browseShelf: (slug, shelfId, { cursor, limit, lang } = {}, opts) =>
+    snapGet(`/api/browse/category/${encodeURIComponent(slug)}/shelf/${encodeURIComponent(shelfId)}${qs({ cursor, limit, lang })}`, opts),
+  browseDecade: (slug, key, lang = "en", opts) =>
+    snapGet(`/api/browse/category/${encodeURIComponent(slug)}/decade/${encodeURIComponent(key)}${qs({ lang })}`, opts),
+  browseMeta: (opts) => snapGet("/api/browse/meta", opts),
+  // name: explore | new-releases | best-albums | editors-picks | shorts
+  feed: (name, { lang = "en", year, variant, cursor } = {}, opts) =>
+    snapGet(`/api/feeds/${encodeURIComponent(name)}${qs({ lang, year, variant, cursor })}`, opts),
+
+  /* ----- Resolve (judul/artis -> item lengkap; 404 => null) ----- */
+  resolveTrack: ({ title, artist, album, duration } = {}) =>
+    title ? snapGet(`/api/resolve/track${qs({ title, artist, album, duration: duration ? Math.round(duration) : undefined })}`, { nullOn404: true, tries: 1 }) : Promise.resolve(null),
+  resolveTracks: async (tracks) => {
+    const list = (tracks || []).slice(0, 25).map((t) => ({ title: t.title, artist: t.artist?.name ?? t.artist, album: t.album?.title ?? t.album, duration: t.duration }));
+    if (!list.length) return [];
+    const res = await apiSend("/api/resolve/tracks", "POST", { tracks: list });
+    return Array.isArray(res?.tracks) ? res.tracks : [];
+  },
+  resolveAlbum: ({ title, artist, year } = {}) =>
+    title ? snapGet(`/api/resolve/album${qs({ title, artist, year })}`, { nullOn404: true, tries: 1 }) : Promise.resolve(null),
+  resolveArtist: ({ name, id } = {}) =>
+    (name || id) ? snapGet(`/api/resolve/artist${qs({ name, id })}`, { nullOn404: true, tries: 1 }) : Promise.resolve(null),
+
+  /* ----- Search baru (butuh login) ----- */
+  searchQuick: (q, limit = 5, signal) =>
+    fetch(`${API_BASE}/api/search/quick${qs({ q, limit })}`, { credentials: "include", headers: withAuth(undefined), signal })
+      .then(async (res) => { if (!res.ok) await throwApiError(res); return res.json(); }),
+  // Typeahead lagu: /api/search/quick (target p95 <= 120 ms); gagal -> pencarian lama. Bentuk hasil = Api.search().
+  quickSongs: async function (q, limit = 5, signal) {
+    try {
+      const res = await this.searchQuick(q, limit, signal);
+      return (res?.songs || []).map(mapSong);
+    } catch (e) {
+      if (e?.name === "AbortError") throw e;
+      return (await this.search(q)).slice(0, limit);
+    }
+  },
+  // type: songs | playlists | artists | albums | videos | all
+  searchTyped: (q, type, { cursor, limit } = {}) =>
+    apiGet(`/api/search${qs({ q, type, cursor, limit })}`),
+
   artist: (q) => apiGet(`/api/artist?q=${encodeURIComponent(q)}`),
   artistQuick: (q) => apiGet(`/api/artist/quick?q=${encodeURIComponent(q)}`),
   appleMusicHero: (name, country = "us") =>
@@ -147,6 +230,12 @@ export const Api = {
   async downloadSong(track, { format = "" } = {}) {
     const artistName = (typeof track?.artist === "string" ? track.artist : track?.artist?.name) || "";
     let videoId = track?.videoId;
+    if (!videoId && track?.title) {
+      try {
+        const hit = await this.resolveTrack({ title: track.title, artist: artistName, album: track.album?.title, duration: track.duration });
+        videoId = hit?.videoId || null;
+      } catch { videoId = null; }
+    }
     if (!videoId && track?.title) {
       try {
         const hits = await this.search(`${track.title} ${artistName}`.trim());

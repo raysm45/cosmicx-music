@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, Search, Play, Pause, MoreHorizontal, X, RotateCcw, RotateCw, Maximize, Minimize, Volume2, VolumeX } from "lucide-react";
 import { Api } from "../lib/api.js";
+import { memo } from "../lib/snapshot.js";
 import { useUI, usePlayer } from "../context.jsx";
 import { useRouter } from "../router.jsx";
 import { SmartCover } from "../lib/brand.jsx";
@@ -547,6 +548,28 @@ function fetchCategoryImage(name) {
   return p;
 }
 
+/* Indeks kategori dari server: satu request berisi gambar semua kategori, jadi tile tidak lagi
+   memicu 3 request upstream per kategori. Dipakai dulu; jalur lama (useCategoryImage) hanya untuk
+   kategori yang tidak ada di indeks atau kalau server gagal. */
+function loadCategoryIndex(lang) {
+  return memo(`catindex:${lang}`, () => Api.browseCategories(lang), 30 * 60 * 1000)
+    .then((res) => {
+      const m = new Map();
+      for (const c of res?.categories || []) if (c?.slug) m.set(c.slug, c);
+      return m.size ? m : null;
+    })
+    .catch(() => null);
+}
+export function useCategoryIndex(lang = "en") {
+  const [state, setState] = useState({ ready: false, map: null });
+  useEffect(() => {
+    let alive = true;
+    loadCategoryIndex(lang).then((map) => { if (alive) setState({ ready: true, map }); });
+    return () => { alive = false; };
+  }, [lang]);
+  return state;
+}
+
 export function useCategoryImage(name) {
   const ref = useRef(null);
   const [url, setUrl] = useState(() => (name ? readCatStore()[name] || null : null));
@@ -591,8 +614,11 @@ export function CategoryTile({ cat, onOpen, en }) {
   const label = en ? cat.label : (cat.labelId || cat.label);
   const q = (en ? cat.q : (cat.qId || cat.q)) || label;
   // cat.img (opsional) = gambar sendiri, mis. "/categories/pop.jpg" di folder public; kalau ada, tidak perlu fetch.
-  const { ref, url: fetched, drop } = useCategoryImage(cat.img ? null : cat.artist);
-  const url = cat.img || fetched;
+  // Urutan: cat.img -> gambar dari indeks server -> (hanya jika keduanya tidak ada) pencarian lama.
+  const { ready, map } = useCategoryIndex(en ? "en" : "id");
+  const idxImg = map?.get(categorySlug(cat.label))?.image || null;
+  const { ref, url: fetched, drop } = useCategoryImage(cat.img || idxImg || !ready ? null : cat.artist);
+  const url = cat.img || idxImg || fetched;
   return (
     <button ref={ref} type="button" className={`sa-cat${url ? " has-img" : ""}`} style={{ "--cat": cat.color }} onClick={() => onOpen(q, cat)}>
       {url && (

@@ -1175,10 +1175,15 @@ export function PlayerProvider({ children }) {
           videoId = resolvedFullCache.current.get(track.id);
         } else {
           try {
-            const q = `${track.title} ${track.artist?.name || ""}`.trim();
-            const results = await Api.search(q);
-            const best = pickBestAudioMatch(results, track);
-            videoId = best?.videoId || results?.[0]?.videoId || null;
+            // resolve dulu (judul+artis+album+durasi); kalau tidak ketemu, pencarian biasa seperti sebelumnya
+            const hit = await Api.resolveTrack({ title: track.title, artist: track.artist?.name, album: track.album?.title, duration: track.duration }).catch(() => null);
+            videoId = hit?.videoId || null;
+            if (!videoId) {
+              const q = `${track.title} ${track.artist?.name || ""}`.trim();
+              const results = await Api.search(q);
+              const best = pickBestAudioMatch(results, track);
+              videoId = best?.videoId || results?.[0]?.videoId || null;
+            }
             resolvedFullCache.current.set(track.id, videoId);
           } catch { videoId = null; }
         }
