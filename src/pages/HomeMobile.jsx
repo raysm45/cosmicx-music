@@ -3,7 +3,7 @@ import { Play, Pause, RefreshCw, MoreHorizontal } from "lucide-react";
 import { Api } from "../lib/api.js";
 import { usePlayer, useUI } from "../context.jsx";
 import { useRouter } from "../router.jsx";
-import { QualityTag, useTrackMenuItems } from "../components.jsx";
+import { useTrackMenuItems } from "../components.jsx";
 import { SmartCover } from "../lib/brand.jsx";
 
 /**
@@ -146,7 +146,6 @@ function QuickRow({ track, list, i }) {
         <span className="tt">{track.title}</span>
         <span className="hm-sub">
           {track.explicit && <span className="aivy-explicit-badge" title="Explicit" aria-label="Explicit">E</span>}
-          <QualityTag track={track} />
           <span className="nm">{artistLine(track)}</span>
         </span>
       </span>
