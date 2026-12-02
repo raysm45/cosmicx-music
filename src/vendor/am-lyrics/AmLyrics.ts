@@ -37,7 +37,7 @@ const SPICY_LYRICS_CLIENT_KEY =
 const SPOTIFY_TOKEN_URL =
   'https://flxgjwpkztgpdywkgckk.supabase.co/functions/v1/spotify-token';
 const FETCH_TIMEOUT_MS = 8000; // Default timeout for lyrics fetch requests
-const LRC_RED_TIMEOUT_MS = 3000;
+const LRC_RED_TIMEOUT_MS = 6000;
 const BINIMUM_LOOKUP_TIMEOUT_MS = 3000;
 const SEEK_THRESHOLD_MS = 500;
 const SCROLL_ANIMATION_DURATION_MS = 350;
@@ -1330,10 +1330,22 @@ export class AmLyrics extends LitElement {
     return 7;
   }
 
+  private static isPrimarySynced(source: YouLyPlusLyricsResult): boolean {
+    return (
+      source.source.trim().toLowerCase() === 'lrc.red' &&
+      AmLyrics.getTimingRank(source.lines) <= 1
+    );
+  }
+
   private static compareSources(
     a: YouLyPlusLyricsResult,
     b: YouLyPlusLyricsResult,
   ): number {
+    // lrc.red is the primary provider: whenever it has synced lyrics (word or
+    // line), it wins over every other source, even word-synced ones.
+    const aPrimary = AmLyrics.isPrimarySynced(a);
+    const bPrimary = AmLyrics.isPrimarySynced(b);
+    if (aPrimary !== bPrimary) return aPrimary ? -1 : 1;
     // Word > line > plain; prefer non-model results within each timing tier.
     return (
       AmLyrics.getTimingRank(a.lines) - AmLyrics.getTimingRank(b.lines) ||
