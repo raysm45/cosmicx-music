@@ -5,7 +5,7 @@ import {
   VolumeX, Heart, Search, Home as HomeIcon, Library, ListMusic, ChevronDown,
   ChevronLeft, ChevronRight, X, Plus, Users, LogIn, MoreHorizontal, Clock,
   Check, ArrowLeft, Sun, Moon, Music2, Share2, UserPlus, Radio, Settings as SettingsIcon,
-  Lock, Globe, Crown, Mic2, AlertTriangle, GripVertical, Trash2, Film, Send,
+  Lock, Globe, Crown, AlertTriangle, GripVertical, Trash2, Film, Send,
   PanelLeft, PanelRight, Type, Star, Airplay, Mic, MessageSquareQuote, Smile,
   Cast, Info, Copy, ListPlus, SlidersHorizontal, Gauge, Maximize, Minimize, Github, Sparkles, RefreshCw,
   ExternalLink, Rewind, FastForward,
@@ -1465,14 +1465,13 @@ export function TransportButtons({ big = false, minimal = false, variant = "defa
 }
 
 export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
-  const { currentTrack, liked, toggleLike, isPreviewClip, loadingAudio, currentTrackHasLyrics, isPlaying, upNext } = usePlayer();
+  const { currentTrack, liked, toggleLike, isPreviewClip, loadingAudio, isPlaying, upNext } = usePlayer();
   const { navigate } = useRouter();
   const {
-    toggleLyrics, mobileQueueOpen, openMobileQueue, closeMobileQueue, t, settings,
+    mobileQueueOpen, openMobileQueue, closeMobileQueue, t, settings,
   } = useUI();
   const { registerFill, registerThumb, getRatio, onSeekRatio, currentTime, duration } = useScrubberBinding();
 
-  const handleLyricsClick = () => { toggleLyrics(); };
   const handleQueueClick = () => { if (mobileQueueOpen) closeMobileQueue(); else openMobileQueue(); };
 
   const nextUpTrack = upNext?.[0];
@@ -1489,7 +1488,6 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
     openFull();
   };
   const isLiked = currentTrack && liked.has(String(currentTrack.videoId || currentTrack.id));
-  const lyricsDisabled = !currentTrack || !currentTrackHasLyrics;
 
   const refract = supportsRefraction();
   const barRef = useRef(null);
@@ -1567,12 +1565,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
       </div>
       <div className="aivy-player-right">
         <VolumeControl />
-        <button
-          className="aivy-icon-btn sm"
-          onClick={handleLyricsClick} disabled={lyricsDisabled}
-          aria-label={t("lyrics")} title={lyricsDisabled && currentTrack ? t("lyricsUnavailable") : t("lyrics")}
-        ><Mic2 size={17} /></button>
-        <button className={`aivy-icon-btn sm ${mobileQueueOpen ? "active" : ""}`} onClick={handleQueueClick} aria-label={t("lyricsQueueBtn")} title={t("lyricsQueueBtn")}><ListMusic size={17} /></button>
+        <button className={`aivy-icon-btn sm ${mobileQueueOpen ? "active" : ""}`} onClick={handleQueueClick} aria-label={t("lyricsQueueBtn")} aria-pressed={mobileQueueOpen} title={t("lyricsQueueBtn")}><ListMusic size={17} /></button>
       </div>
     </div>
   );
@@ -4110,6 +4103,144 @@ export function QueueHistoryBody() {
         ))}
       </div>
     </div>
+  );
+}
+
+/* ===== Panel antrean desktop ala Apple Music: kolom kaca setinggi layar di kanan ===== */
+function AmQueueRow({ track, index, handlers, dragging, style, onPlay, onRemove, onAdd, history = false }) {
+  const { t } = useUI();
+  return (
+    <div className={`am-q-row ${dragging ? "is-dragging" : ""} ${history ? "is-history" : ""}`} style={style} data-am-row>
+      {handlers && (
+        <button type="button" className="am-q-grip" aria-label={t("dragToReorder")}
+          onPointerDown={(e) => handlers.down(e, index)} onPointerMove={handlers.move}
+          onPointerUp={handlers.up} onPointerCancel={handlers.cancel}>
+          <GripVertical size={14} />
+        </button>
+      )}
+      <button type="button" className="am-q-main" onClick={onPlay}>
+        <span className="am-q-thumb">
+          <SmartCover src={track.cover} seed={track.id + track.title} size={40} radius={4} style={{ width: 40, height: 40 }} />
+        </span>
+        <span className="am-q-meta">
+          <span className="am-q-title">
+            <span className="am-q-title-text">{track.title}</span>
+            {track.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+          </span>
+          <span className="am-q-artist">{track.artist?.name || "\u2014"}</span>
+        </span>
+        <span className="am-q-dur">{formatDuration(track.duration)}</span>
+      </button>
+      {onRemove && (
+        <button type="button" className="am-q-act" onClick={onRemove} aria-label={t("removeFromQueue")}><X size={14} /></button>
+      )}
+      {onAdd && (
+        <button type="button" className="am-q-act is-visible" onClick={onAdd} aria-label={t("menuAddQueue")}><Plus size={14} /></button>
+      )}
+    </div>
+  );
+}
+
+export function AmQueuePanel({ open, onClose }) {
+  const { t } = useUI();
+  const {
+    currentTrack, upNext, history, clearUpNext, selectQueuePosition, posInOrder,
+    removeFromQueue, moveQueueItem, suggestedQueue, promoteSuggestion, room,
+  } = usePlayer();
+  const [view, setView] = useState("queue");
+  const [dragIndex, setDragIndex] = useState(null);
+  const [overIndex, setOverIndex] = useState(null);
+  const [dragDeltaY, setDragDeltaY] = useState(0);
+  const dragMeta = useRef({ startY: 0, rowHeight: 56 });
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  useEffect(() => { if (!open) setView("queue"); }, [open]);
+
+  const endDrag = (commit) => {
+    if (commit && dragIndex !== null && overIndex !== null && dragIndex !== overIndex) moveQueueItem(dragIndex, overIndex);
+    setDragIndex(null); setOverIndex(null); setDragDeltaY(0);
+  };
+  const handlers = {
+    down: (e, index) => {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const row = e.currentTarget.closest("[data-am-row]");
+      dragMeta.current.startY = e.clientY;
+      dragMeta.current.rowHeight = row?.getBoundingClientRect().height || 56;
+      setDragIndex(index); setOverIndex(index);
+    },
+    move: (e) => {
+      if (dragIndex === null) return;
+      const dy = e.clientY - dragMeta.current.startY;
+      setDragDeltaY(dy);
+      const nxt = clamp(dragIndex + Math.round(dy / dragMeta.current.rowHeight), 0, upNext.length - 1);
+      if (nxt !== overIndex) setOverIndex(nxt);
+    },
+    up: () => endDrag(true),
+    cancel: () => endDrag(false),
+  };
+
+  const recent = history.slice().reverse();
+  const showHistory = view === "history";
+  const title = showHistory ? t("playedLabel") : t("upNextLabel");
+
+  return (
+    <aside className={`am-queue ${open ? "is-open" : ""}`} aria-hidden={!open} aria-label={title}>
+      <div className="am-queue-head">
+        <h2 className="am-queue-title">{title}</h2>
+        <div className="am-queue-head-actions">
+          {!showHistory && upNext.length > 0 && (
+            <button type="button" className="am-queue-clear" onClick={clearUpNext}>{t("clearQueue")}</button>
+          )}
+          {(showHistory || history.length > 0) && (
+            <button type="button" className={`am-queue-iconbtn ${showHistory ? "is-on" : ""}`}
+              onClick={() => setView(showHistory ? "queue" : "history")}
+              aria-label={showHistory ? t("tabQueue") : t("playedLabel")} title={showHistory ? t("tabQueue") : t("playedLabel")}>
+              {showHistory ? <ListMusic size={16} /> : <Clock size={16} />}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="am-queue-body aivy-scroll">
+        {!currentTrack && !showHistory ? (
+          <div className="am-queue-empty">{t("queueEmpty")}</div>
+        ) : showHistory ? (
+          recent.length > 0 ? recent.map((tr, i) => (
+            <AmQueueRow key={`h-${tr.id}-${i}`} track={tr} history onPlay={() => selectQueuePosition(history.length - 1 - i)} />
+          )) : <div className="am-queue-empty">{t("noRecentlyPlayed")}</div>
+        ) : (
+          <>
+            {upNext.length > 0 ? upNext.map((tr, i) => {
+              const isDragging = dragIndex === i;
+              let offsetPct = 0;
+              if (dragIndex !== null && !isDragging) {
+                if (dragIndex < overIndex && i > dragIndex && i <= overIndex) offsetPct = -100;
+                else if (dragIndex > overIndex && i >= overIndex && i < dragIndex) offsetPct = 100;
+              }
+              const style = isDragging ? { transform: `translateY(${dragDeltaY}px)` } : offsetPct ? { transform: `translateY(${offsetPct}%)` } : undefined;
+              return (
+                <AmQueueRow
+                  key={`${tr.id}-${i}`} track={tr} index={i} handlers={handlers} dragging={isDragging} style={style}
+                  onPlay={() => selectQueuePosition(posInOrder + 1 + i)} onRemove={() => removeFromQueue(i)}
+                />
+              );
+            }) : <div className="am-queue-empty">{t("queueUpNextEmpty")}</div>}
+
+            {!room && suggestedQueue.length > 0 && (
+              <>
+                <div className="am-queue-sub">{t("suggestedSongsLabel")}</div>
+                <AmQueueRow track={suggestedQueue[0]} onPlay={() => promoteSuggestion(suggestedQueue[0])} onAdd={() => promoteSuggestion(suggestedQueue[0])} />
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </aside>
   );
 }
 

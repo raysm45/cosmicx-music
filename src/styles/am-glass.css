@@ -1,0 +1,184 @@
+/*
+  Glass ala Apple Music (desktop): sidebar kiri + panel "Up Next" kanan.
+
+  Resep ini diukur dari screenshot Apple Music web:
+    - blur besar + saturate tinggi, sehingga warna cover/kartu di belakang panel
+      "tumpah" jadi cahaya berwarna (merah/hijau di screenshot), bukan abu-abu rata.
+    - tint abu gelap semi-transparan di atasnya (bukan fill 0% seperti sebelumnya).
+    - tanpa border/garis tepi, tanpa sudut membulat, setinggi layar penuh.
+    - sidebar kiri hampir rata (#232324 di atas bg #1f1f1f), tapi tetap kaca: di halaman
+      yang gambarnya masuk ke belakang sidebar (immersive) warna gambar ikut terlihat.
+
+  File ini dimuat paling akhir, jadi menimpa resep lama di immersive-fix.css / refine.css / shell-clean.css.
+*/
+
+.aivy-shell:not(.is-mobile){
+  --am-queue-w: 300px;
+  --am-glass-blur: 30px;
+  --am-glass-sat: 1.8;
+  --am-red: #fa243c;
+
+  /* dark (default) */
+  --am-side-bg: rgba(46, 46, 49, .74);
+  --am-queue-bg: rgba(62, 62, 66, .58);
+  --am-sep: rgba(255, 255, 255, .10);
+  --am-hover: rgba(255, 255, 255, .07);
+}
+body.aivy-artist-immersive .aivy-shell:not(.is-mobile){
+  /* di atas hero cover: lebih bening supaya warna gambar terlihat lewat kaca */
+  --am-side-bg: rgba(40, 40, 43, .48);
+}
+:root[data-theme="white"] .aivy-shell:not(.is-mobile),
+:root[data-theme="latte"] .aivy-shell:not(.is-mobile),
+:root[data-theme="salmon"] .aivy-shell:not(.is-mobile),
+:root[data-theme="premium"] .aivy-shell:not(.is-mobile){
+  --am-side-bg: rgba(244, 244, 248, .74);
+  --am-queue-bg: rgba(248, 248, 252, .62);
+  --am-sep: rgba(0, 0, 0, .10);
+  --am-hover: rgba(0, 0, 0, .05);
+}
+:root[data-theme="white"] body.aivy-artist-immersive:not(.aivy-artist-tinted) .aivy-shell:not(.is-mobile),
+:root[data-theme="latte"] body.aivy-artist-immersive:not(.aivy-artist-tinted) .aivy-shell:not(.is-mobile),
+:root[data-theme="salmon"] body.aivy-artist-immersive:not(.aivy-artist-tinted) .aivy-shell:not(.is-mobile),
+:root[data-theme="premium"] body.aivy-artist-immersive:not(.aivy-artist-tinted) .aivy-shell:not(.is-mobile){
+  --am-side-bg: rgba(244, 244, 248, .56);
+}
+
+/* ---------------------------------------------------------------
+   Sidebar kiri
+   --------------------------------------------------------------- */
+body .aivy-shell:not(.is-mobile) .aivy-sidebar.sp-side{
+  background: var(--am-side-bg) !important;
+  -webkit-backdrop-filter: blur(var(--am-glass-blur)) saturate(var(--am-glass-sat)) !important;
+  backdrop-filter: blur(var(--am-glass-blur)) saturate(var(--am-glass-sat)) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0;
+}
+/* panel di dalam sidebar tidak boleh membuat lapisan blur bersarang (itu yang membuat kaca jadi rata) */
+body .aivy-shell:not(.is-mobile) .aivy-sidebar.sp-side .sp-panel{
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ---------------------------------------------------------------
+   Panel kanan "Up Next"
+   --------------------------------------------------------------- */
+.am-queue{
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: var(--am-queue-w, 300px);
+  z-index: 58; /* di atas konten & player bar, di bawah sheet (60), fullscreen player (69) dan toast (80) */
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--am-queue-bg, rgba(62, 62, 66, .58));
+  -webkit-backdrop-filter: blur(var(--am-glass-blur, 30px)) saturate(var(--am-glass-sat, 1.8));
+  backdrop-filter: blur(var(--am-glass-blur, 30px)) saturate(var(--am-glass-sat, 1.8));
+  color: var(--ink);
+  border: 0; border-radius: 0; box-shadow: none;
+  transform: translate3d(100%, 0, 0);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 340ms cubic-bezier(.32, .72, 0, 1), visibility 0s linear 340ms;
+}
+.am-queue.is-open{
+  transform: translate3d(0, 0, 0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 340ms cubic-bezier(.32, .72, 0, 1), visibility 0s;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+  .am-queue{ background: color-mix(in srgb, var(--bg-elev-2, #151515) 94%, transparent); }
+}
+
+.am-queue-head{
+  flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  height: 58px; margin: 0 21px 0 21px; padding: 0;
+  border-bottom: 1px solid var(--am-sep);
+}
+.am-queue-title{
+  margin: 0; font-family: var(--font-body); font-size: 17px; line-height: 22px; font-weight: 700; letter-spacing: -.01em;
+  color: var(--ink); text-transform: capitalize; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.am-queue-head-actions{ display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.am-queue-clear{
+  font-size: 15px; font-weight: 500; color: var(--am-red); padding: 4px 0; border-radius: 6px;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.am-queue-clear:hover{ opacity: .72; }
+.am-queue-iconbtn{
+  width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink-dim); transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.am-queue-iconbtn:hover, .am-queue-iconbtn.is-on{ background: var(--am-hover); color: var(--ink); }
+
+.am-queue-body{
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  padding: 0 14px 20px 21px;
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent;
+}
+.am-queue-body::-webkit-scrollbar{ width: 8px; }
+.am-queue-body::-webkit-scrollbar-thumb{ background: color-mix(in srgb, var(--ink) 24%, transparent); border-radius: 8px; }
+.am-queue-body::-webkit-scrollbar-track{ background: transparent; }
+
+.am-q-row{
+  position: relative; display: flex; align-items: center; min-width: 0;
+  transition: transform 160ms var(--ease), background var(--dur-fast) var(--ease);
+}
+.am-q-row::after{ /* garis pemisah: mulai dari teks, bukan dari cover */
+  content: ""; position: absolute; left: 52px; right: 0; bottom: 0; height: 1px; background: var(--am-sep); pointer-events: none;
+}
+.am-q-row.is-dragging{ transition: none; z-index: 3; background: color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 8px; }
+.am-q-row.is-dragging::after{ display: none; }
+.am-q-row.is-history .am-q-main{ opacity: .72; }
+.am-q-row.is-history:hover .am-q-main{ opacity: 1; }
+
+.am-q-main{
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
+  padding: 7px 0 8px; text-align: left; border-radius: 6px;
+}
+.am-q-thumb{ flex: none; width: 40px; height: 40px; border-radius: 4px; overflow: hidden; display: block; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.am-q-thumb > *{ display: block; }
+.am-q-meta{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.am-q-title{ display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; line-height: 18px; font-weight: 500; color: var(--ink); }
+.am-q-title-text{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-q-title .aivy-explicit-badge{ flex: none; margin: 0; }
+.am-q-artist{ font-size: 14px; line-height: 18px; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-q-dur{ flex: none; font-size: 14px; color: var(--ink-dim); font-variant-numeric: tabular-nums; transition: opacity var(--dur-fast) var(--ease); }
+
+.am-q-act{
+  position: absolute; right: -4px; top: 50%; translate: 0 -50%;
+  width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink); background: var(--am-hover); opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.am-q-act:hover{ background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.am-q-row:hover .am-q-act, .am-q-act:focus-visible, .am-q-act.is-visible{ opacity: 1; }
+.am-q-row:hover:has(.am-q-act) .am-q-dur, .am-q-row:has(.am-q-act.is-visible) .am-q-dur{ opacity: 0; }
+
+.am-q-grip{
+  position: absolute; left: -20px; top: 50%; translate: 0 -50%;
+  width: 18px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink-faint); cursor: grab; touch-action: none; opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.am-q-row:hover .am-q-grip, .am-q-row.is-dragging .am-q-grip{ opacity: 1; }
+.am-q-row.is-dragging .am-q-grip{ cursor: grabbing; }
+
+.am-queue-sub{
+  margin: 20px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint);
+}
+.am-queue-empty{ padding: 22px 0; font-size: 14px; line-height: 1.45; color: var(--ink-dim); }
+
+/* ---------------------------------------------------------------
+   Saat panel terbuka: elemen melayang lain minggir, topbar tidak tertutup
+   --------------------------------------------------------------- */
+.aivy-shell.has-queue-panel .aivy-ai-fab-wrap{ right: calc(var(--am-queue-w, 300px) + 20px); }
+.aivy-ai-fab-wrap{ transition: right 340ms cubic-bezier(.32, .72, 0, 1); }
+.aivy-shell:not(.is-mobile) .aivy-topbar{ transition: padding-right 340ms cubic-bezier(.32, .72, 0, 1); }
+.aivy-shell.has-queue-panel:not(.is-mobile) .aivy-topbar{ padding-right: calc(var(--am-queue-w, 300px) + var(--page-x, 28px)); }
+
+@media (prefers-reduced-motion: reduce){
+  .am-queue, .am-queue.is-open{ transition-duration: 1ms !important; }
+}

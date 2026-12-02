@@ -14,6 +14,7 @@ import "./styles/immersive-fix.css";
 import "./styles/search-apple.css";
 import "./styles/home-listen.css";
 import "./styles/shell-clean.css";
+import "./styles/am-glass.css";
 import { applyLiquidGlass, readCachedLiquidGlass } from "./lib/perf.js";
 import { captureImpersonateToken } from "./lib/impersonate.js";
 

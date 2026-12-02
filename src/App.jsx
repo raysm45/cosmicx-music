@@ -10,7 +10,7 @@ import {
   SIDEBAR_COLLAPSED_W,
 } from "./context.jsx";
 import {
-  ErrorBoundary, Sidebar, TopBar, PlayerBar, MobileDock, NowPlayingSheet, QueueSheet,
+  ErrorBoundary, Sidebar, TopBar, PlayerBar, MobileDock, NowPlayingSheet, QueueSheet, AmQueuePanel,
   GlobalContextMenu, AddToPlaylistModal, CreditsModal, ToastHost, ViewLoading, LyricsOverlay,
   LyricsPrefetch, AiAssistantWidget,
 } from "./components.jsx";
@@ -161,12 +161,15 @@ function AppInner() {
   const isImmersiveShorts = isMobile && name === "shorts";
   const showAppFluid = !isMobile && settings.dynamicColors === true && !settings.highContrast;
 
+  const queuePanelOpen = !isMobile && mobileQueueOpen;
   const shellStyle = {
     "--sidebar-w": sidebarCollapsed ? `${SIDEBAR_COLLAPSED_W}px` : `${sidebarWidth}px`,
+    // Panel antrean melayang di atas konten (konten tidak menyempit), jadi hanya player bar yang bergeser ke tengah area kiri.
+    "--rightpanel-w": queuePanelOpen ? "var(--am-queue-w, 300px)" : "0px",
   };
 
   return (
-    <div className={`aivy-shell ${isMobile ? "is-mobile" : ""} ${showAppFluid ? "has-app-fluid" : ""}`} style={shellStyle}>
+    <div className={`aivy-shell ${isMobile ? "is-mobile" : ""} ${showAppFluid ? "has-app-fluid" : ""} ${queuePanelOpen ? "has-queue-panel" : ""}`} style={shellStyle}>
       {showAppFluid && <AppFluidBackdrop track={currentTrack} paused={fullPlayerOpen} />}
       {!isMobile && <Sidebar />}
       <main className="aivy-main">
@@ -184,7 +187,9 @@ function AppInner() {
       {isMobile && <LyricsPrefetch />}
       {isMobile && !isImmersiveShorts && <MobileDock onExpandPlayer={() => setNowPlayingOpen(true)} />}
       <NowPlayingSheet open={nowPlayingOpen} onClose={() => setNowPlayingOpen(false)} onOpenQueue={() => { setNowPlayingOpen(false); openMobileQueue(); }} />
-      <QueueSheet open={mobileQueueOpen} onClose={closeMobileQueue} />
+      {isMobile
+        ? <QueueSheet open={mobileQueueOpen} onClose={closeMobileQueue} />
+        : <AmQueuePanel open={mobileQueueOpen} onClose={closeMobileQueue} />}
       {!isMobile && <NowPlayingDesktop open={fullPlayerOpen} onClose={() => setFullPlayerOpen(false)} />}
 
       <AddToPlaylistModal />
