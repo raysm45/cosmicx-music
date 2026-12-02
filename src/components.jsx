@@ -1517,13 +1517,11 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
     const id = setTimeout(() => prefetchAnimatedArtwork(nextUpTrack.title, nextUpTrack.artist?.name), 1500);
     return () => clearTimeout(id);
   }, [nextUpTrack?.title, nextUpTrack?.artist?.name, settings.animatedArtwork, settings.reducedMotion]);
-  const handleCoverClick = () => {
-    if (!currentTrack) return;
-    const mode = settings.nowPlayingView || "album";
-    if (mode === "lyrics") handleLyricsClick();
-    else if (mode === "fullscreen") onOpenNowPlaying?.();
-    else if (currentTrack.album?.id) navigate("album", { params: { id: currentTrack.album.id } });
-    else onOpenNowPlaying?.();
+  const openFull = onOpenFullscreen || onOpenNowPlaying;
+  const handleDisplayClick = (e) => {
+    if (!currentTrack || !openFull) return;
+    if (e.target.closest("button, a, .aivy-scrubber-row, .meta .a")) return;
+    openFull();
   };
   const isLiked = currentTrack && liked.has(String(currentTrack.videoId || currentTrack.id));
   const lyricsDisabled = !currentTrack || !currentTrackHasLyrics;
@@ -1560,16 +1558,16 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
       <div className="aivy-player-transport">
         <TransportButtons />
       </div>
-      <div className="aivy-player-display">
+      <div className={`aivy-player-display ${currentTrack ? "is-clickable" : ""}`} onClick={handleDisplayClick}>
         <div className="now">
           {currentTrack ? (
             <>
               <span
                 className={`aivy-player-cover ${settings.cdCoverSpin ? "cd-spin" : ""} ${settings.noRoundCover ? "no-round" : ""}`}
-                onClick={handleCoverClick} role="button" tabIndex={0} style={{ cursor: "pointer" }}
-                onKeyDown={(e) => { if (e.key === "Enter") handleCoverClick(); }}
+                role="button" tabIndex={0} aria-label={settings.language === "en" ? "Open now playing" : "Buka sedang diputar"}
+                onKeyDown={(e) => { if (e.key === "Enter") openFull?.(); }}
               >
-                <SmartCover src={currentTrack.cover} seed={currentTrack.id + currentTrack.title} size={36} radius={settings.noRoundCover ? 0 : 6} />
+                <SmartCover src={currentTrack.cover} seed={currentTrack.id + currentTrack.title} size={34} radius={settings.noRoundCover ? 0 : 6} />
               </span>
               <div className="meta">
                 <MarqueeText
@@ -1603,16 +1601,13 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
         </div>
       </div>
       <div className="aivy-player-right">
-        <button className={`aivy-icon-btn sm ${mobileQueueOpen ? "active" : ""}`} onClick={handleQueueClick} aria-label={t("lyricsQueueBtn")} title={t("lyricsQueueBtn")}><ListMusic size={16} /></button>
+        <VolumeControl />
         <button
           className="aivy-icon-btn sm"
           onClick={handleLyricsClick} disabled={lyricsDisabled}
           aria-label={t("lyrics")} title={lyricsDisabled && currentTrack ? t("lyricsUnavailable") : t("lyrics")}
-        ><Mic2 size={16} /></button>
-        <VolumeControl />
-        {onOpenFullscreen && (
-          <button className="aivy-icon-btn sm" onClick={onOpenFullscreen} disabled={!currentTrack} aria-label={settings.language === "en" ? "Full screen player" : "Pemutar layar penuh"} title={settings.language === "en" ? "Full screen player" : "Pemutar layar penuh"}><Maximize size={16} /></button>
-        )}
+        ><Mic2 size={17} /></button>
+        <button className={`aivy-icon-btn sm ${mobileQueueOpen ? "active" : ""}`} onClick={handleQueueClick} aria-label={t("lyricsQueueBtn")} title={t("lyricsQueueBtn")}><ListMusic size={17} /></button>
       </div>
     </div>
   );
