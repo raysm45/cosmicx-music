@@ -84,7 +84,7 @@
 .hp-big.is-liked{ background: linear-gradient(165deg, #b25cff 0%, #ff6f83 24%, #ff9166 33%, #1fd2ee 62%, #2c63ac 100%); }
 .hp-liked-heart{ position: absolute; left: 50%; top: 24%; transform: translateX(-50%); color: rgba(255,255,255,.93); z-index: -2; filter: drop-shadow(0 8px 22px rgba(0,0,0,.18)); }
 .hp-big.is-party{ background: linear-gradient(160deg, #ff2d5a 0%, #ff5b7e 100%); }
-.hp-party-mic{ position: absolute; right: -30px; top: 66px; color: #fff; opacity: .95; z-index: -2; }
+.hp-party-mic{ position: absolute; left: 50%; top: 20%; transform: translateX(-50%); rotate: 0deg; color: #fff; opacity: .95; z-index: -2; filter: drop-shadow(0 8px 22px rgba(0,0,0,.18)); }
 .hp-big.is-new{ background: radial-gradient(120% 70% at 85% 8%, #ff9fb3 0%, transparent 60%), linear-gradient(165deg, #ff2e63 0%, #e0174f 55%, #ff7a95 100%); }
 .hp-big.is-repeat{ background: linear-gradient(160deg, #ff58a0 0%, #f0206a 50%, #c40f48 100%); }
 .hp-big.is-heavy{ background: radial-gradient(90% 65% at 30% 12%, #ffd552 0%, transparent 62%), linear-gradient(165deg, #f2a31a 0%, #e07b12 50%, #9a4f0d 100%); }

@@ -9,6 +9,7 @@ import { useRouter } from "../router.jsx";
 import { filterExplicit, useTrackMenuItems, HoverRail } from "../components.jsx";
 import { SmartCover, sizedThumb } from "../lib/brand.jsx";
 import { formatDuration } from "../lib/utils.js";
+import { readStatic, writeStatic } from "../lib/staticCache.js";
 
 /**
  * Home — satu halaman bergaya "Listen Now" dengan 13 bagian tetap dan ujung yang jelas:
@@ -19,30 +20,47 @@ import { formatDuration } from "../lib/utils.js";
 
 /* ============================== data ============================== */
 
+/* Rak Home bersifat statis: hasil pertama disimpan dan dipakai terus (lihat lib/staticCache.js). */
 function useDiscoverRow(seed, limit, type) {
-  const [items, setItems] = useState(null);
+  const cacheKey = `discover:${seed}:${limit}:${type || ""}`;
+  const [items, setItems] = useState(() => readStatic(cacheKey));
   useEffect(() => {
     let alive = true;
+    const saved = readStatic(cacheKey);
+    if (saved) { setItems(saved); return undefined; }
     setItems(null);
     Api.discover(seed, 0, limit, type)
-      .then((res) => { if (alive) setItems(res.items || []); })
+      .then((res) => {
+        const list = res.items || [];
+        if (list.length) writeStatic(cacheKey, list);
+        if (alive) setItems(list);
+      })
       .catch(() => { if (alive) setItems([]); });
     return () => { alive = false; };
-  }, [seed, limit, type]);
+  }, [cacheKey, seed, limit, type]);
   return items;
 }
 
 function useForYouTyped(type, count) {
   const { authUser } = useUI();
-  const [items, setItems] = useState(null);
+  // Per akun, supaya rak "Made For You" satu akun tidak muncul di akun lain.
+  const who = authUser ? String(authUser.id ?? authUser.discordId ?? authUser.discord_id ?? "user") : "guest";
+  const cacheKey = `foryou:${who}:${type}:${count}`;
+  const [items, setItems] = useState(() => readStatic(cacheKey));
   useEffect(() => {
     let alive = true;
+    const saved = readStatic(cacheKey);
+    if (saved) { setItems(saved); return undefined; }
     setItems(null);
     Api.forYou(`home-${type}-0`, 0, count, type)
-      .then((res) => { if (alive) setItems(res.items || []); })
+      .then((res) => {
+        const list = res.items || [];
+        if (list.length) writeStatic(cacheKey, list);
+        if (alive) setItems(list);
+      })
       .catch(() => { if (alive) setItems([]); });
     return () => { alive = false; };
-  }, [authUser, type, count]);
+  }, [cacheKey, type, count]);
   return items;
 }
 
@@ -63,11 +81,13 @@ function useMoodCovers() {
   useEffect(() => {
     let alive = true;
     const find = async (seed) => {
+      const saved = readStatic(`moodcover:${seed}`);
+      if (saved) return saved;
       for (const type of ["album", "track"]) {
         try {
           const res = await Api.discover(seed, 0, 8, type);
           const hit = (res.items || []).map(pickCover).find(Boolean);
-          if (hit) return hit;
+          if (hit) { writeStatic(`moodcover:${seed}`, hit); return hit; }
         } catch { /* coba tipe berikutnya */ }
       }
       return null;
@@ -378,13 +398,12 @@ export function HomePage() {
   const history = authUser ? savedHistory : sessionHistory;
 
   /* ----- sumber data ----- */
-  const dayKey = useMemo(() => new Date().toDateString(), []);
-  const hourKey = useMemo(() => Math.floor(Date.now() / 3600000), []);
-  const trendingRaw = useDiscoverRow(`trending-${region}-${dayKey}`, 40, "track");
-  const buzzRaw = useDiscoverRow(`buzz-${region}-${dayKey}`, 20, "track");
-  const newMusicRaw = useDiscoverRow(`new-music-${hourKey}`, 14, "track");
-  const hotAlbums = useDiscoverRow(`hot-albums-${region}-${dayKey}`, 16, "album");
-  const trendingArtists = useDiscoverRow(`trending-artists-${region}-${dayKey}`, 12, "artist");
+  // Seed tetap (tanpa tanggal/jam) supaya isi rak tidak berganti-ganti.
+  const trendingRaw = useDiscoverRow(`trending-${region}`, 40, "track");
+  const buzzRaw = useDiscoverRow(`buzz-${region}`, 20, "track");
+  const newMusicRaw = useDiscoverRow("new-music", 14, "track");
+  const hotAlbums = useDiscoverRow(`hot-albums-${region}`, 16, "album");
+  const trendingArtists = useDiscoverRow(`trending-artists-${region}`, 12, "artist");
   const forYouTracksRaw = useForYouTyped("track", 30);
   const forYouArtistsRaw = useForYouTyped("artist", 9);
   const calmArtists = useDiscoverRow("mood-santai", 12, "artist");

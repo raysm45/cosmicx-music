@@ -5,6 +5,7 @@ import { usePlayer, useUI } from "../context.jsx";
 import { useRouter } from "../router.jsx";
 import { filterExplicit } from "../components.jsx";
 import { SmartCover } from "../lib/brand.jsx";
+import { readStatic, writeStatic } from "../lib/staticCache.js";
 import { VideoCard, AppleVideoPlayer, findCategory, useCategoryImage } from "./SearchApple.jsx";
 import { TrackCard, AlbumCard, ArtistCard, SectionHead, Shelf, SkelCard, pickCover, uniqueBy } from "./HomePage.jsx";
 
@@ -13,14 +14,46 @@ import { TrackCard, AlbumCard, ArtistCard, SectionHead, Shelf, SkelCard, pickCov
  * Playlists · Featured Tracks · New Releases · Artists · Essential Albums · Hits by Decade · Music Videos · Chill
  */
 
-/* ---------- pencarian dengan cache ---------- */
+/* ---------- pencarian statis ---------- */
+// Hasil tiap query disimpan sekali (localStorage) dan dipakai terus, jadi isi kategori tidak berubah.
 const searchCache = new Map();
+const KEEP = 30;
+function packResult(r) {
+  const songs = Array.from(r || []).slice(0, KEEP);
+  return {
+    songs,
+    artists: (r.artists || []).slice(0, KEEP),
+    albums: (r.albums || []).slice(0, KEEP),
+    videos: (r.videos || []).slice(0, KEEP),
+    playlists: (r.playlists || []).slice(0, KEEP),
+    top: r.top || null,
+    nextCursor: r.nextCursor ?? null,
+  };
+}
+function unpackResult(d) {
+  const out = Array.isArray(d.songs) ? [...d.songs] : [];
+  out.artists = d.artists || [];
+  out.albums = d.albums || [];
+  out.videos = d.videos || [];
+  out.playlists = d.playlists || [];
+  out.top = d.top || null;
+  out.nextCursor = d.nextCursor ?? null;
+  return out;
+}
 function runSearch(q) {
   if (!searchCache.has(q)) {
-    searchCache.set(q, Api.search(q).then((r) => r || null).catch(() => null).then((r) => {
-      if (!r) searchCache.delete(q);
-      return r;
-    }));
+    const saved = readStatic(`search:${q}`);
+    if (saved) {
+      searchCache.set(q, Promise.resolve(unpackResult(saved)));
+    } else {
+      searchCache.set(q, Api.search(q).then((r) => r || null).catch(() => null).then((r) => {
+        if (!r) { searchCache.delete(q); return r; }
+        const packed = packResult(r);
+        const hasAny = packed.songs.length || packed.artists.length || packed.albums.length || packed.videos.length || packed.playlists.length;
+        if (hasAny) writeStatic(`search:${q}`, packed);
+        return unpackResult(packed);
+      }));
+    }
   }
   return searchCache.get(q);
 }
