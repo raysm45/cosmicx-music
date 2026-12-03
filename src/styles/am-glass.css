@@ -334,6 +334,6 @@ body .cosmicx-shell:not(.is-mobile) .cosmicx-sidebar.sp-side .sp-panel{
 }
 .cosmicx-player .cosmicx-player-empty-logo{
   width: 30px; height: 24px;
-  color: color-mix(in srgb, var(--ink) 52%, transparent);
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
   pointer-events: none; user-select: none;
 }

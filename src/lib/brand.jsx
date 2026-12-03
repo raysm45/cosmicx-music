@@ -88,12 +88,12 @@ export function TendrilSpinner({ size = 28, color = "currentColor" }) {
 export const COSMICX_LOGO_SRC = "/brand/cosmicx-logo.png";
 
 // Logo resmi cosmicx (PNG transparan dipakai sebagai mask, jadi warnanya ikut tema lewat `color`).
-export function CosmicxLogo({ size = 34, color = "var(--ink)", className = "", animated = false }) {
+export function CosmicxLogo({ size = 34, color, className = "", animated = false }) {
   return (
     <span
       className={`cx-logo ${animated ? "is-animated" : ""} ${className}`.trim()}
       aria-hidden="true"
-      style={{ width: Math.round(size * 1.26), height: size, color }}
+      style={{ width: Math.round(size * 1.26), height: size, ...(color ? { color } : null) }}
     />
   );
 }

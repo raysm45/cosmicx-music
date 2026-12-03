@@ -1645,7 +1645,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
               {isPreviewClip && <span className="am-preview">{t("playerPreviewBadge", "Preview")}</span>}
             </>
           ) : (
-            <CosmicxLogo size={22} color="currentColor" className="cosmicx-player-empty-logo" />
+            <CosmicxLogo size={22} className="cosmicx-player-empty-logo" />
           )}
         </div>
         {currentTrack && (
