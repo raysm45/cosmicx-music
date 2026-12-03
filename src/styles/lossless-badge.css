@@ -44,17 +44,17 @@
 .lb-md .lb-ico{ width: 11px; height: 11px; }
 
 /* Posisi di baris judul: menempel di judul, jarak seragam (menggantikan margin-left lama) */
-.aivy-marquee-row > .lb{ margin-left: 2px; }
+.cosmicx-marquee-row > .lb{ margin-left: 2px; }
 
 /* Kartu lagu sempit -> selalu glyph ringkas supaya judul tidak terpotong (nama lengkap tetap di tooltip & aria-label).
    Baris lagu (lebar) memakai label lengkap. */
-.aivy-card .lb:not(.lb-md){ width: 15px; padding: 0; }
-.aivy-card .lb:not(.lb-md) .lb-txt{ display: none; }
+.cosmicx-card .lb:not(.lb-md){ width: 15px; padding: 0; }
+.cosmicx-card .lb:not(.lb-md) .lb-txt{ display: none; }
 
 /* Baris artis (HP): badge jadi glyph ringkas 15x15, sama ukuran dengan badge Explicit.
    Nama lengkap tetap ada di tooltip & aria-label. */
-.aivy-row .a-line .lb:not(.lb-md){ width: 15px; padding: 0; }
-.aivy-row .a-line .lb:not(.lb-md) .lb-txt{ display: none; }
+.cosmicx-row .a-line .lb:not(.lb-md){ width: 15px; padding: 0; }
+.cosmicx-row .a-line .lb:not(.lb-md) .lb-txt{ display: none; }
 
 /* Tema terang: aksen lebih gelap supaya kontras terjaga */
 :root[data-theme="white"] .lb, :root[data-theme="latte"] .lb,

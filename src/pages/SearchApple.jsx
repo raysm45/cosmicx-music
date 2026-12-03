@@ -82,7 +82,7 @@ export function TopResultCard({ item }) {
       </span>
       <span className="sa-top-meta">
         <span className="sa-top-title">
-          {data.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+          {data.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
           {title}
         </span>
         <span className="sa-top-sub">{kindLabel}{subtitle ? ` \u00b7 ${subtitle}` : ""}</span>
@@ -133,7 +133,7 @@ export function SongCell({ track }) {
       <div className="sa-song-meta" onClick={play}>
         <span className="sa-song-title">
           <span className="txt">{track.title}</span>
-          {track.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+          {track.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
         </span>
         <span className="sa-song-artist">{artistLine(track) || "\u2014"}</span>
       </div>
@@ -180,7 +180,7 @@ export function AppleCard({ kind = "album", item }) {
       </span>
       <span className="sa-card-title">
         <span className="txt">{title}</span>
-        {item.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+        {item.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
       </span>
       {sub ? <span className="sa-card-sub">{sub}</span> : null}
     </div>
@@ -200,7 +200,7 @@ export function VideoCard({ video, onOpen }) {
       </span>
       <span className="sa-card-title">
         <span className="txt">{video.title}</span>
-        {video.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+        {video.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
       </span>
       {video.artistName ? <span className="sa-card-sub">{video.artistName}</span> : null}
     </div>
@@ -247,7 +247,7 @@ export function AppleVideoPlayer({ video, onClose }) {
   // Hentikan audio utama selama video diputar, lanjutkan lagi waktu ditutup.
   useEffect(() => {
     if (audioPlaying) { pausedAudioRef.current = true; toggleAudio(); }
-    document.body.classList.add("aivy-video-open");
+    document.body.classList.add("cosmicx-video-open");
     const onKey = (e) => {
       if (e.key === "Escape" && !document.fullscreenElement) onClose?.();
       if (e.key === " ") { e.preventDefault(); togglePlay(); }
@@ -255,7 +255,7 @@ export function AppleVideoPlayer({ video, onClose }) {
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.classList.remove("aivy-video-open");
+      document.body.classList.remove("cosmicx-video-open");
       clearTimeout(hideTimer.current);
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
       if (videoRef.current) { videoRef.current.pause(); videoRef.current.removeAttribute("src"); }

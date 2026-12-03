@@ -85,10 +85,21 @@ export function TendrilSpinner({ size = 28, color = "currentColor" }) {
   return <CosmicLoader size={size} color={color} />;
 }
 
-export function AnimatedLogo({ size = 34, color = "var(--accent-strong)", className = "" }) {
-  const halloween = useIsHalloween();
-  if (halloween) return <StarMark size={Math.round(size * 0.77)} color={color} className={className} logo />;
-  return <CosmicLoader size={size} color={color} className={className} decorative staticFallback />;
+export const COSMICX_LOGO_SRC = "/brand/cosmicx-logo.png";
+
+// Logo resmi cosmicx (PNG transparan dipakai sebagai mask, jadi warnanya ikut tema lewat `color`).
+export function CosmicxLogo({ size = 34, color = "var(--ink)", className = "", animated = false }) {
+  return (
+    <span
+      className={`cx-logo ${animated ? "is-animated" : ""} ${className}`.trim()}
+      aria-hidden="true"
+      style={{ width: Math.round(size * 1.26), height: size, color }}
+    />
+  );
+}
+
+export function AnimatedLogo({ size = 34, color = "var(--ink)", className = "" }) {
+  return <CosmicxLogo size={size} color={color} className={className} animated />;
 }
 
 export function StarLoader({ size = 48, color = "var(--accent-strong)", label }) {
@@ -182,7 +193,7 @@ export function SmartCover({ src, seed, size = 160, radius = 14, style = {}, alt
   );
 }
 
-const ARTWORK_CACHE_KEY = "aivy_cache_artwork_v2";
+const ARTWORK_CACHE_KEY = "cosmicx_cache_artwork_v2";
 const ARTWORK_CACHE_TTL = 1000 * 60 * 60 * 12;
 
 const artworkMemCache = new Map();
@@ -294,9 +305,9 @@ function loadHlsJs() {
 export function preloadHls() {
   if (typeof document === "undefined") return;
   try {
-    if (!document.getElementById("aivy-hls-preconnect")) {
+    if (!document.getElementById("cosmicx-hls-preconnect")) {
       const l = document.createElement("link");
-      l.id = "aivy-hls-preconnect";
+      l.id = "cosmicx-hls-preconnect";
       l.rel = "preconnect";
       l.href = "https://mvod.itunes.apple.com";
       l.crossOrigin = "";
@@ -522,7 +533,7 @@ export function AnimatedCover({
 
   return (
     <div
-      className="aivy-animated-cover"
+      className="cosmicx-animated-cover"
       style={{ position: "relative", overflow: "hidden", borderRadius: radius, ...style }}
     >
       <SmartCover
@@ -530,12 +541,12 @@ export function AnimatedCover({
         style={{ width: "100%", height: "100%", position: "absolute", inset: 0 }}
       />
       {wantVideo && (status === "loading" || (videoSrc && !videoReady && !playbackFailed)) && (
-        <div className="aivy-animated-cover-loading" aria-hidden="true">
+        <div className="cosmicx-animated-cover-loading" aria-hidden="true">
           <StarLoader size={20} color="#fff" />
         </div>
       )}
       {playbackFailed && showErrorDetail && (
-        <div className="aivy-animated-cover-errbox" onClick={(e) => e.stopPropagation()}>
+        <div className="cosmicx-animated-cover-errbox" onClick={(e) => e.stopPropagation()}>
           {errorDetail || "Video animasi gagal diputar (tidak ada detail error)."}
         </div>
       )}

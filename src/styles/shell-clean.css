@@ -1,6 +1,6 @@
 /* Sidebar kanan dihapus. Antrean lagu di desktop sekarang muncul sebagai panel melayang di atas player bar. */
-.aivy-shell:not(.is-mobile) .aivy-sheet-backdrop:has(+ .aivy-queue-sheet){ background: transparent; }
-.aivy-shell:not(.is-mobile) .aivy-queue-sheet{
+.cosmicx-shell:not(.is-mobile) .cosmicx-sheet-backdrop:has(+ .cosmicx-queue-sheet){ background: transparent; }
+.cosmicx-shell:not(.is-mobile) .cosmicx-queue-sheet{
   left: auto; right: 16px;
   bottom: calc(var(--player-h) + 12px);
   width: min(420px, calc(100vw - 32px));
@@ -11,14 +11,14 @@
   visibility: hidden;
   transition: transform var(--sheet-dur-out, 260ms) var(--sheet-ease, ease), visibility 0s linear var(--sheet-dur-out, 260ms);
 }
-.aivy-shell:not(.is-mobile) .aivy-queue-sheet.open{
+.cosmicx-shell:not(.is-mobile) .cosmicx-queue-sheet.open{
   transform: translateY(0) translateZ(0);
   visibility: visible;
   transition: transform var(--sheet-dur, 320ms) var(--sheet-ease, ease), visibility 0s;
 }
 
 /* ===== Player bar desktop: kapsul kecil di tengah ala Apple Music ===== */
-:root .aivy-player{
+:root .cosmicx-player{
   left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w) - var(--rightpanel-w, 0px)) / 2);
   right: auto;
   translate: -50% 0;
@@ -30,76 +30,76 @@
   border-radius: 32px;
   transition: left var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease);
 }
-body.aivy-resizing .aivy-player{ transition: none !important; }
+body.cosmicx-resizing .cosmicx-player{ transition: none !important; }
 
 /* tombol ikon: ukuran seragam, hover berupa lingkaran halus ala Apple */
-.aivy-player .aivy-icon-btn{
+.cosmicx-player .cosmicx-icon-btn{
   width: 32px; height: 32px; color: var(--ink-dim);
   transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
-.aivy-player .aivy-icon-btn:hover:not(:disabled){ color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
-.aivy-player .aivy-icon-btn:active:not(:disabled){ background: color-mix(in srgb, var(--ink) 16%, transparent); transform: scale(.92); }
-.aivy-player .aivy-icon-btn svg{ width: 17px; height: 17px; }
-.aivy-player .aivy-icon-btn.active{ color: var(--accent-strong); }
+.cosmicx-player .cosmicx-icon-btn:hover:not(:disabled){ color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.cosmicx-player .cosmicx-icon-btn:active:not(:disabled){ background: color-mix(in srgb, var(--ink) 16%, transparent); transform: scale(.92); }
+.cosmicx-player .cosmicx-icon-btn svg{ width: 17px; height: 17px; }
+.cosmicx-player .cosmicx-icon-btn.active{ color: var(--accent-strong); }
 
 /* kiri: transport (shuffle, prev, play, next, repeat) */
-.aivy-player .aivy-player-transport{ flex-shrink: 0; display: flex; align-items: center; }
-.aivy-player .aivy-transport-btns{ display: flex; align-items: center; gap: 2px; }
-.aivy-player .aivy-transport-btns > .aivy-icon-btn:not(.skip-prev):not(.skip-next){ width: 28px; height: 28px; }
-.aivy-player .aivy-transport-btns > .aivy-icon-btn:not(.skip-prev):not(.skip-next) svg{ width: 15px; height: 15px; }
-.aivy-player .aivy-transport-btns .skip-prev,
-.aivy-player .aivy-transport-btns .skip-next{ width: 34px; height: 34px; color: var(--ink); }
-.aivy-player .aivy-transport-btns .skip-prev svg,
-.aivy-player .aivy-transport-btns .skip-next svg{ width: 20px; height: 20px; }
-.aivy-player .aivy-play-btn{ width: 40px; height: 40px; border-radius: 50%; margin: 0 2px; }
-.aivy-player .aivy-play-btn:hover{ background: color-mix(in srgb, var(--ink) 10%, transparent); transform: none; }
-.aivy-player .aivy-play-btn:active{ background: color-mix(in srgb, var(--ink) 16%, transparent); transform: scale(.92); }
-.aivy-player .aivy-play-btn svg{ width: 24px; height: 24px; margin-left: 0; }
+.cosmicx-player .cosmicx-player-transport{ flex-shrink: 0; display: flex; align-items: center; }
+.cosmicx-player .cosmicx-transport-btns{ display: flex; align-items: center; gap: 2px; }
+.cosmicx-player .cosmicx-transport-btns > .cosmicx-icon-btn:not(.skip-prev):not(.skip-next){ width: 28px; height: 28px; }
+.cosmicx-player .cosmicx-transport-btns > .cosmicx-icon-btn:not(.skip-prev):not(.skip-next) svg{ width: 15px; height: 15px; }
+.cosmicx-player .cosmicx-transport-btns .skip-prev,
+.cosmicx-player .cosmicx-transport-btns .skip-next{ width: 34px; height: 34px; color: var(--ink); }
+.cosmicx-player .cosmicx-transport-btns .skip-prev svg,
+.cosmicx-player .cosmicx-transport-btns .skip-next svg{ width: 20px; height: 20px; }
+.cosmicx-player .cosmicx-play-btn{ width: 40px; height: 40px; border-radius: 50%; margin: 0 2px; }
+.cosmicx-player .cosmicx-play-btn:hover{ background: color-mix(in srgb, var(--ink) 10%, transparent); transform: none; }
+.cosmicx-player .cosmicx-play-btn:active{ background: color-mix(in srgb, var(--ink) 16%, transparent); transform: scale(.92); }
+.cosmicx-player .cosmicx-play-btn svg{ width: 24px; height: 24px; margin-left: 0; }
 
 /* tengah: cover + judul + progress (tanpa kotak, klik untuk buka now playing) */
-.aivy-player .aivy-player-display{
+.cosmicx-player .cosmicx-player-display{
   flex: 1; min-width: 0; height: 100%;
   display: flex; flex-direction: column; justify-content: center; gap: 3px;
   padding: 0 4px; background: none; border-radius: 14px;
 }
-.aivy-player .aivy-player-display.is-clickable{ cursor: pointer; }
-.aivy-player .now{ width: auto; min-width: 0; gap: 10px; }
-.aivy-player .now .meta{ flex: 1; min-width: 0; gap: 0; align-items: center; text-align: center; }
-.aivy-player .now .meta .t{ font-size: 12.5px; line-height: 1.3; max-width: 100%; }
-.aivy-player .now .meta .a{ font-size: 11px; line-height: 1.3; max-width: 100%; }
-.aivy-player .now .aivy-icon-btn.sm{ width: 26px; height: 26px; }
-.aivy-player .now .aivy-icon-btn.sm svg{ width: 14px; height: 14px; }
-.aivy-player .aivy-player-cover{ border-radius: 6px; }
-.aivy-player .aivy-player-cover-empty{
+.cosmicx-player .cosmicx-player-display.is-clickable{ cursor: pointer; }
+.cosmicx-player .now{ width: auto; min-width: 0; gap: 10px; }
+.cosmicx-player .now .meta{ flex: 1; min-width: 0; gap: 0; align-items: center; text-align: center; }
+.cosmicx-player .now .meta .t{ font-size: 12.5px; line-height: 1.3; max-width: 100%; }
+.cosmicx-player .now .meta .a{ font-size: 11px; line-height: 1.3; max-width: 100%; }
+.cosmicx-player .now .cosmicx-icon-btn.sm{ width: 26px; height: 26px; }
+.cosmicx-player .now .cosmicx-icon-btn.sm svg{ width: 14px; height: 14px; }
+.cosmicx-player .cosmicx-player-cover{ border-radius: 6px; }
+.cosmicx-player .cosmicx-player-cover-empty{
   width: 34px; height: 34px; border-radius: 6px; flex-shrink: 0;
   background: var(--bg-elev-2); display: flex; align-items: center; justify-content: center;
 }
 
 /* progress tipis */
-.aivy-player .aivy-scrubber-row{ gap: 8px; cursor: default; }
-.aivy-player .aivy-time{ font-size: 9.5px; width: 30px; line-height: 12px; }
-.aivy-player .aivy-scrubber{ height: 12px; }
-.aivy-player .aivy-scrubber .track{ height: 3px; }
-.aivy-player .aivy-scrubber:hover .track, .aivy-player .aivy-scrubber.dragging .track{ height: 5px; }
-.aivy-player .aivy-scrubber .thumb{ width: 10px; height: 10px; }
+.cosmicx-player .cosmicx-scrubber-row{ gap: 8px; cursor: default; }
+.cosmicx-player .cosmicx-time{ font-size: 9.5px; width: 30px; line-height: 12px; }
+.cosmicx-player .cosmicx-scrubber{ height: 12px; }
+.cosmicx-player .cosmicx-scrubber .track{ height: 3px; }
+.cosmicx-player .cosmicx-scrubber:hover .track, .cosmicx-player .cosmicx-scrubber.dragging .track{ height: 5px; }
+.cosmicx-player .cosmicx-scrubber .thumb{ width: 10px; height: 10px; }
 
 /* kanan: volume, lyrics, queue */
-.aivy-player .aivy-player-right{ flex-shrink: 0; display: flex; align-items: center; gap: 2px; }
-.aivy-player .aivy-vol{ gap: 2px; margin-right: 4px; }
-.aivy-player .aivy-vol .track{ width: 56px; max-width: 56px; }
+.cosmicx-player .cosmicx-player-right{ flex-shrink: 0; display: flex; align-items: center; gap: 2px; }
+.cosmicx-player .cosmicx-vol{ gap: 2px; margin-right: 4px; }
+.cosmicx-player .cosmicx-vol .track{ width: 56px; max-width: 56px; }
 
 /* layar lebih sempit */
 @media (max-width: 1280px){
-  :root .aivy-player{ width: min(600px, calc(100vw - var(--sidebar-w) - var(--rightpanel-w, 0px) - 32px)); }
-  .aivy-player .aivy-transport-btns > .aivy-icon-btn:not(.skip-prev):not(.skip-next){ display: none; }
-  .aivy-player .aivy-vol .track{ display: none; }
+  :root .cosmicx-player{ width: min(600px, calc(100vw - var(--sidebar-w) - var(--rightpanel-w, 0px) - 32px)); }
+  .cosmicx-player .cosmicx-transport-btns > .cosmicx-icon-btn:not(.skip-prev):not(.skip-next){ display: none; }
+  .cosmicx-player .cosmicx-vol .track{ display: none; }
 }
 @media (max-width: 1000px){
-  .aivy-player .aivy-time{ display: none; }
+  .cosmicx-player .cosmicx-time{ display: none; }
 }
 
 /* ===== Glass ala Apple (saat Liquid Glass dimatikan) ===== */
-:root[data-glass="blur"] .aivy-player{
+:root[data-glass="blur"] .cosmicx-player{
   --ap-bg: rgba(40, 40, 44, .58);
   --ap-edge: rgba(255, 255, 255, .16);
   --ap-hi: rgba(255, 255, 255, .10);
@@ -107,25 +107,25 @@ body.aivy-resizing .aivy-player{ transition: none !important; }
   background: transparent;
   box-shadow: var(--ap-shadow);
 }
-:root[data-glass="blur"][data-theme="white"] .aivy-player,
-:root[data-glass="blur"][data-theme="latte"] .aivy-player,
-:root[data-glass="blur"][data-theme="salmon"] .aivy-player,
-:root[data-glass="blur"][data-theme="premium"] .aivy-player{
+:root[data-glass="blur"][data-theme="white"] .cosmicx-player,
+:root[data-glass="blur"][data-theme="latte"] .cosmicx-player,
+:root[data-glass="blur"][data-theme="salmon"] .cosmicx-player,
+:root[data-glass="blur"][data-theme="premium"] .cosmicx-player{
   --ap-bg: rgba(250, 250, 252, .66);
   --ap-edge: rgba(0, 0, 0, .09);
   --ap-hi: rgba(255, 255, 255, .85);
   --ap-shadow: 0 12px 36px rgba(0, 0, 0, .16), 0 2px 8px rgba(0, 0, 0, .08);
 }
-:root[data-glass="blur"] .aivy-player > .lg-warp,
-:root[data-glass="blur"] .aivy-player.lg-ready > .lg-warp{
+:root[data-glass="blur"] .cosmicx-player > .lg-warp,
+:root[data-glass="blur"] .cosmicx-player.lg-ready > .lg-warp{
   background: var(--ap-bg);
   backdrop-filter: blur(32px) saturate(180%);
   -webkit-backdrop-filter: blur(32px) saturate(180%);
   filter: none;
 }
-:root[data-glass="blur"] .aivy-player > .lg-rim,
-:root[data-glass="blur"] .aivy-player.lg-ready > .lg-rim{ display: none; }
-:root[data-glass="blur"] .aivy-player::after{
+:root[data-glass="blur"] .cosmicx-player > .lg-rim,
+:root[data-glass="blur"] .cosmicx-player.lg-ready > .lg-rim{ display: none; }
+:root[data-glass="blur"] .cosmicx-player::after{
   content: ""; position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none;
   box-shadow: inset 0 0 0 .5px var(--ap-edge), inset 0 1px 0 var(--ap-hi);
 }

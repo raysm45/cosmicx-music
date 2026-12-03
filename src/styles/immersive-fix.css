@@ -11,31 +11,31 @@
 
 /* ---------- 1. Hero full-bleed ---------- */
 
-.aivy-am-media.is-cover{
+.cosmicx-am-media.is-cover{
   display: block;
   padding-left: 0;
   padding-right: 0;
 }
-.aivy-am-media.is-cover .aivy-animated-cover{
+.cosmicx-am-media.is-cover .cosmicx-animated-cover{
   position: absolute; inset: 0;
   width: 100% !important; height: 100% !important;
   aspect-ratio: auto;
   -webkit-mask-image: none; mask-image: none;
 }
-.aivy-am-media.is-cover :is(video, img, canvas, svg){
+.cosmicx-am-media.is-cover :is(video, img, canvas, svg){
   width: 100%; height: 100%;
   object-fit: cover; object-position: center 32%;
 }
-.aivy-am-cover-bg{ display: none; }
+.cosmicx-am-cover-bg{ display: none; }
 
 /* Hero sedikit lebih tinggi supaya cover terasa lega di layar lebar. */
-.aivy-am-page.is-cover-page{ --am-hero-h: min(80vh, 780px); }
+.cosmicx-am-page.is-cover-page{ --am-hero-h: min(80vh, 780px); }
 @media (max-width: 860px){
-  .aivy-am-page.is-cover-page{ --am-hero-h: min(64vh, 560px); }
+  .cosmicx-am-page.is-cover-page{ --am-hero-h: min(64vh, 560px); }
 }
 
 /* Scrim: cover tetap jelas di bagian atas, lalu menyatu ke warna halaman di bawah. */
-.aivy-am-page.is-cover-page .aivy-am-media-scrim{
+.cosmicx-am-page.is-cover-page .cosmicx-am-media-scrim{
   background:
     linear-gradient(180deg,
       color-mix(in srgb, #000 22%, transparent) 0%,
@@ -48,10 +48,10 @@
 }
 /* 4 layer backdrop-filter selebar layar sangat berat saat scroll, dan nyaris tak
    terlihat karena tepi bawah sudah memudar ke warna halaman lewat scrim. */
-.aivy-am-page.is-cover-page .aivy-am-media-blur{ display: none; }
+.cosmicx-am-page.is-cover-page .cosmicx-am-media-blur{ display: none; }
 
 /* Tombol back/forward di atas gambar: konsisten di playlist maupun album. */
-body.aivy-artist-immersive .aivy-topbar .aivy-navbtn{
+body.cosmicx-artist-immersive .cosmicx-topbar .cosmicx-navbtn{
   background: rgba(0,0,0,.32);
   color: #fff;
   /* Resep glass B: blur 15px · saturate 100%.
@@ -62,14 +62,14 @@ body.aivy-artist-immersive .aivy-topbar .aivy-navbtn{
 /* ---------- 2. Satu palet warna ---------- */
 
 /* Matikan warna dinamis lagu yang sedang diputar selama di halaman immersive. */
-body.aivy-artist-immersive .aivy-app-fluid{ display: none !important; }
-:root[data-cover-dyn] body.aivy-artist-immersive:not(#_){
+body.cosmicx-artist-immersive .cosmicx-app-fluid{ display: none !important; }
+:root[data-cover-dyn] body.cosmicx-artist-immersive:not(#_){
   background-image: none;
   background-color: var(--artist-bg, var(--bg));
 }
-body.aivy-artist-immersive .aivy-shell,
-body.aivy-artist-immersive #aivy-content-scroll,
-body.aivy-artist-immersive .aivy-am-page{
+body.cosmicx-artist-immersive .cosmicx-shell,
+body.cosmicx-artist-immersive #cosmicx-content-scroll,
+body.cosmicx-artist-immersive .cosmicx-am-page{
   background: var(--artist-bg, var(--bg));
 }
 
@@ -80,7 +80,7 @@ body.aivy-artist-immersive .aivy-am-page{
      - tanpa garis pemisah antar bagian, hanya satu garis tipis di tepi dalam
      - ikon menu berwarna accent, item aktif = kotak translusen bersudut kecil        */
 
-.aivy-shell:not(.is-mobile){
+.cosmicx-shell:not(.is-mobile){
   /* Resep glass B: blur 15px · saturate 100% · fill 0% */
   --sg-blur: 15px;
   --sg-sat: 1;
@@ -95,11 +95,11 @@ body.aivy-artist-immersive .aivy-am-page{
     color-mix(in srgb, var(--sg-bot) var(--sg-a-bot), transparent) 100%);
   --sg-edge: color-mix(in srgb, var(--ink) 9%, transparent);
 }
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile){
+body.cosmicx-artist-immersive .cosmicx-shell:not(.is-mobile){
   --sg-edge: rgba(255,255,255,.09);
 }
 
-.aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side, .aivy-rightpanel){
+.cosmicx-shell:not(.is-mobile) :is(.cosmicx-sidebar.sp-side, .cosmicx-rightpanel){
   position: relative;
   z-index: 3; /* hero (fixed, z-index 0) tidak boleh menimpa kaca */
   background: var(--sg-fill) !important;
@@ -109,38 +109,38 @@ body.aivy-artist-immersive .aivy-shell:not(.is-mobile){
   border-radius: 0;
   margin: 0;
 }
-.aivy-shell:not(.is-mobile) .aivy-sidebar.sp-side{
+.cosmicx-shell:not(.is-mobile) .cosmicx-sidebar.sp-side{
   padding: 0; gap: 0; overflow: visible;
   box-shadow: inset -1px 0 0 var(--sg-edge);
 }
-.aivy-shell:not(.is-mobile) .aivy-rightpanel{
+.cosmicx-shell:not(.is-mobile) .cosmicx-rightpanel{
   box-shadow: inset 1px 0 0 var(--sg-edge);
 }
 
 /* Di halaman immersive teks di atas kaca selalu terang, apa pun tema aplikasinya. */
-body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side, .aivy-rightpanel){
+body.cosmicx-artist-immersive .cosmicx-shell:not(.is-mobile) :is(.cosmicx-sidebar.sp-side, .cosmicx-rightpanel){
   --ink: #f5f3fa; --ink-dim: rgba(245,243,250,.76); --ink-faint: rgba(245,243,250,.54);
   --bg: var(--artist-bg, #120d1c);
   color: var(--ink);
 }
 
 /* Panel di dalam sidebar: transparan dan tanpa garis pemisah, seperti Apple Music. */
-.aivy-shell:not(.is-mobile) .sp-side .sp-panel{
+.cosmicx-shell:not(.is-mobile) .sp-side .sp-panel{
   background: transparent; border: 0; border-radius: 0; box-shadow: none;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-.aivy-shell:not(.is-mobile) .sp-side .sp-nav-panel{ padding-top: 16px; border-bottom: 0; }
-.aivy-shell:not(.is-mobile) .sp-side .sp-side-foot{ border-top: 0; }
+.cosmicx-shell:not(.is-mobile) .sp-side .sp-nav-panel{ padding-top: 16px; border-bottom: 0; }
+.cosmicx-shell:not(.is-mobile) .sp-side .sp-side-foot{ border-top: 0; }
 
 /* Menu utama: ikon berwarna accent, item aktif/hover = kotak translusen. */
-.aivy-shell:not(.is-mobile) .sp-side .sp-nav-item{ border-radius: 8px; color: var(--ink); }
-.aivy-shell:not(.is-mobile) .sp-side .sp-nav-item svg{ color: var(--sg-accent); }
-.aivy-shell:not(.is-mobile) .sp-side .sp-nav-item:hover{ background: color-mix(in srgb, var(--ink) 7%, transparent); }
-.aivy-shell:not(.is-mobile) .sp-side .sp-nav-item.active{ background: color-mix(in srgb, var(--ink) 13%, transparent); }
+.cosmicx-shell:not(.is-mobile) .sp-side .sp-nav-item{ border-radius: 8px; color: var(--ink); }
+.cosmicx-shell:not(.is-mobile) .sp-side .sp-nav-item svg{ color: var(--sg-accent); }
+.cosmicx-shell:not(.is-mobile) .sp-side .sp-nav-item:hover{ background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.cosmicx-shell:not(.is-mobile) .sp-side .sp-nav-item.active{ background: color-mix(in srgb, var(--ink) 13%, transparent); }
 
 /* Kartu di dalam panel kanan (immersive): kaca bening saja, blur-nya sudah dari kolom induk
    (backdrop-filter bersarang justru membuat kaca jadi rata). */
-:root body.aivy-artist-immersive .aivy-rightpanel :is(.aivy-nowplaying-about, .aivy-credits-card.is-glass, .aivy-credits-card, .aivy-panel-card){
+:root body.cosmicx-artist-immersive .cosmicx-rightpanel :is(.cosmicx-nowplaying-about, .cosmicx-credits-card.is-glass, .cosmicx-credits-card, .cosmicx-panel-card){
   /* Resep glass B: fill 0% (transparan penuh), hanya rim yang tersisa. */
   background: rgba(255,255,255,0);
   border: 1px solid rgba(255,255,255,.13);
@@ -151,10 +151,10 @@ body.aivy-artist-immersive .aivy-shell:not(.is-mobile) :is(.aivy-sidebar.sp-side
 /* "About the Artist" (album/playlist/artist): jangan pakai lapisan warna.
    Buang bayangan blur gambar artis (glassbg) + tint gelap di body, jadi kartunya
    kaca transparan seperti kartu Description. Blur tetap dari panel kanan induk. */
-body.aivy-artist-immersive .aivy-rightpanel .aivy-nowplaying-about .aivy-nowplaying-about-glassbg{
+body.cosmicx-artist-immersive .cosmicx-rightpanel .cosmicx-nowplaying-about .cosmicx-nowplaying-about-glassbg{
   display: none;
 }
-body.aivy-artist-immersive .aivy-rightpanel .aivy-nowplaying-about .aivy-nowplaying-about-body{
+body.cosmicx-artist-immersive .cosmicx-rightpanel .cosmicx-nowplaying-about .cosmicx-nowplaying-about-body{
   background: transparent !important;
 }
 
@@ -164,7 +164,7 @@ body.aivy-artist-immersive .aivy-rightpanel .aivy-nowplaying-about .aivy-nowplay
    sehingga efek glass mati di mesin itu. Blur sekarang selalu jalan. */
 
 /* Daftar lagu: permukaan baris mengikuti palet halaman. */
-body.aivy-artist-immersive .aivy-am-body.is-tracklist{
+body.cosmicx-artist-immersive .cosmicx-am-body.is-tracklist{
   background: var(--artist-bg, var(--bg));
 }
 
@@ -175,7 +175,7 @@ body.aivy-artist-immersive .aivy-am-body.is-tracklist{
    animation, yang ikut jalan di compositor, jadi sinkron dengan scroll.
    Browser tanpa dukungan tetap memakai jalur JS lama (tanpa blur).            */
 @supports (animation-timeline: scroll()){
-  #aivy-content-scroll:not(.is-mobile){ scroll-timeline: --am-scroll block; }
+  #cosmicx-content-scroll:not(.is-mobile){ scroll-timeline: --am-scroll block; }
 
   @keyframes am-parallax{
     from{ transform: translate3d(0, 0, 0); }
@@ -184,12 +184,12 @@ body.aivy-artist-immersive .aivy-am-body.is-tracklist{
   @keyframes am-zoom{ from{ transform: scale(1.02); } to{ transform: scale(1.08); } }
   @keyframes am-dim{ from{ opacity: 0; } to{ opacity: .6; } }
 
-  .aivy-shell:not(.is-mobile) .aivy-am-media.is-cover{
+  .cosmicx-shell:not(.is-mobile) .cosmicx-am-media.is-cover{
     animation: am-parallax linear both;
     animation-timeline: --am-scroll;
     animation-range: 0px var(--am-hero-h);
   }
-  .aivy-shell:not(.is-mobile) .aivy-am-media.is-cover .aivy-animated-cover{
+  .cosmicx-shell:not(.is-mobile) .cosmicx-am-media.is-cover .cosmicx-animated-cover{
     transform-origin: center 30%;
     will-change: transform;
     animation: am-zoom linear both;
@@ -197,7 +197,7 @@ body.aivy-artist-immersive .aivy-am-body.is-tracklist{
     animation-range: 0px var(--am-hero-h);
   }
   /* gelapkan pelan-pelan saat discroll (pengganti blur, jauh lebih murah) */
-  .aivy-shell:not(.is-mobile) .aivy-am-media.is-cover::after{
+  .cosmicx-shell:not(.is-mobile) .cosmicx-am-media.is-cover::after{
     content: ""; position: absolute; inset: 0; pointer-events: none;
     background: var(--am-bg); opacity: 0;
     animation: am-dim linear both;
@@ -206,11 +206,11 @@ body.aivy-artist-immersive .aivy-am-body.is-tracklist{
   }
 }
 /* Gambar di dalam wrapper: tanpa filter blur / scale berubah-ubah (itu yang berat). */
-.aivy-am-media.is-cover :is(video, img, canvas, svg){
+.cosmicx-am-media.is-cover :is(video, img, canvas, svg){
   filter: none; transform: none; will-change: auto;
 }
 /* Reduced motion: geser hero tetap ikut scroll (itu bukan efek), tapi zoom & redup dimatikan. */
 @media (prefers-reduced-motion: reduce){
-  .aivy-shell .aivy-am-media.is-cover .aivy-animated-cover,
-  .aivy-shell .aivy-am-media.is-cover::after{ animation: none; }
+  .cosmicx-shell .cosmicx-am-media.is-cover .cosmicx-animated-cover,
+  .cosmicx-shell .cosmicx-am-media.is-cover::after{ animation: none; }
 }

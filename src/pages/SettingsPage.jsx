@@ -70,10 +70,10 @@ function downloadJson(filename, data) {
 
 function SettingSection({ title, children, desc }) {
   return (
-    <section className="aivy-settings-section">
-      <h2 className="aivy-settings-title">{title}</h2>
-      {desc && <p className="aivy-settings-desc">{desc}</p>}
-      <div className="aivy-settings-group">{children}</div>
+    <section className="cosmicx-settings-section">
+      <h2 className="cosmicx-settings-title">{title}</h2>
+      {desc && <p className="cosmicx-settings-desc">{desc}</p>}
+      <div className="cosmicx-settings-group">{children}</div>
     </section>
   );
 }
@@ -81,9 +81,9 @@ function SettingSection({ title, children, desc }) {
 function ToggleRow({ label, hint, checked, onChange }) {
   const { settings } = useUI();
   return (
-    <div className="aivy-settings-row">
+    <div className="cosmicx-settings-row">
       <div><div className="label">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
-      <span className={`aivy-switch ${checked ? "on" : ""}`} onClick={() => onChange(!checked)} role="switch" aria-checked={checked} tabIndex={0}
+      <span className={`cosmicx-switch ${checked ? "on" : ""}`} onClick={() => onChange(!checked)} role="switch" aria-checked={checked} tabIndex={0}
         onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); onChange(!checked); } }}>
         <span className="knob" />
       </span>
@@ -94,19 +94,19 @@ function ToggleRow({ label, hint, checked, onChange }) {
 function SelectRow({ label, hint, value, options, onChange }) {
   const { settings } = useUI();
   return (
-    <div className="aivy-settings-row">
+    <div className="cosmicx-settings-row">
       <div><div className="label">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
-      <CustomSelect className="aivy-settings-select" value={value} options={options} onChange={onChange} aria-label={settings.language === "en" ? label : undefined} />
+      <CustomSelect className="cosmicx-settings-select" value={value} options={options} onChange={onChange} aria-label={settings.language === "en" ? label : undefined} />
     </div>
   );
 }
 
 function SliderRow({ label, hint, value, min, max, step, onChange, format }) {
   return (
-    <div className="aivy-settings-row">
+    <div className="cosmicx-settings-row">
       <div><div className="label">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="aivy-range" />
+        <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="cosmicx-range" />
         <span className="font-mono" style={{ fontSize: 12, minWidth: 52, textAlign: "right", color: "var(--ink-faint)" }}>{format ? format(value) : value}</span>
       </div>
     </div>
@@ -115,10 +115,10 @@ function SliderRow({ label, hint, value, min, max, step, onChange, format }) {
 
 function TextRow({ label, hint, value, onChange, type = "text", placeholder, mono }) {
   return (
-    <div className="aivy-settings-row">
+    <div className="cosmicx-settings-row">
       <div><div className="label">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
       <input
-        className={`aivy-settings-input ${mono ? "mono" : ""}`}
+        className={`cosmicx-settings-input ${mono ? "mono" : ""}`}
         type={type}
         value={value ?? ""}
         placeholder={placeholder}
@@ -154,7 +154,7 @@ function FontUrlRow({ value, onCommit, tt }) {
   };
 
   return (
-    <div className="aivy-settings-row">
+    <div className="cosmicx-settings-row">
       <div>
         <div className="label">{tt("Font dari URL (gratis)", "Font from URL (free)")}</div>
         <div className="hint">
@@ -166,7 +166,7 @@ function FontUrlRow({ value, onCommit, tt }) {
         {error && <div className="hint" style={{ color: "var(--danger, #e5484d)" }}>{error}</div>}
       </div>
       <input
-        className="aivy-settings-input mono"
+        className="cosmicx-settings-input mono"
         type="url"
         value={draft}
         placeholder={FONT_URL_PLACEHOLDER}
@@ -217,7 +217,7 @@ function LocalFontRows({ localFont, onActivate, tt, pushToast }) {
 
   return (
     <>
-      <div className="aivy-settings-row">
+      <div className="cosmicx-settings-row">
         <div>
           <div className="label">{tt("Font dari file lokal", "Font from local file")}</div>
           <div className="hint">
@@ -228,15 +228,15 @@ function LocalFontRows({ localFont, onActivate, tt, pushToast }) {
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
           <input ref={fileRef} type="file" accept={FONT_FILE_ACCEPT} onChange={onPickFile} hidden />
-          <button className="aivy-btn-ghost sm" onClick={() => fileRef.current?.click()}>
+          <button className="cosmicx-btn-ghost sm" onClick={() => fileRef.current?.click()}>
             <FileUp size={14} />{tt("Pilih file", "Choose file")}
           </button>
           {localFont?.kind === "file" && (
-            <button className="aivy-btn-danger sm" onClick={clearLocalFont}>{tt("Hapus", "Remove")}</button>
+            <button className="cosmicx-btn-danger sm" onClick={clearLocalFont}>{tt("Hapus", "Remove")}</button>
           )}
         </div>
       </div>
-      <div className="aivy-settings-row">
+      <div className="cosmicx-settings-row">
         <div>
           <div className="label">{tt("Font terpasang di perangkat", "Font installed on device")}</div>
           <div className="hint">
@@ -249,7 +249,7 @@ function LocalFontRows({ localFont, onActivate, tt, pushToast }) {
           )}
         </div>
         <input
-          className="aivy-settings-input"
+          className="cosmicx-settings-input"
           type="text"
           value={draft}
           placeholder="Segoe UI"
@@ -265,9 +265,9 @@ function LocalFontRows({ localFont, onActivate, tt, pushToast }) {
 }
 
 function ActionRow({ label, hint, tone = "ghost", buttonText, onAction, disabled, icon: Icon }) {
-  const cls = tone === "danger" ? "aivy-btn-danger" : "aivy-btn-ghost";
+  const cls = tone === "danger" ? "cosmicx-btn-danger" : "cosmicx-btn-ghost";
   return (
-    <div className="aivy-settings-row">
+    <div className="cosmicx-settings-row">
       <div><div className="label">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
       <button className={`${cls} sm`} disabled={disabled} onClick={onAction}>{Icon ? <Icon size={14} /> : null}{buttonText}</button>
     </div>
@@ -309,20 +309,20 @@ function EqualizerPanel({ eq, onChange, tt }) {
       <SelectRow label="Preset" value={eq.preset || matchPreset(bands)} onChange={setPreset} options={presetOptions} />
       <SliderRow label="Preamp" value={eq.preamp || 0} min={-12} max={12} step={1}
         onChange={(v) => onChange({ ...eq, preamp: v })} format={(v) => `${v > 0 ? "+" : ""}${v}dB`} />
-      <div className="aivy-settings-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 10, opacity: eq.enabled ? 1 : 0.45 }}>
+      <div className="cosmicx-settings-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 10, opacity: eq.enabled ? 1 : 0.45 }}>
         <div className="label">{tt("Band frekuensi", "Frequency bands")}</div>
-        <div className="aivy-eq-bands">
+        <div className="cosmicx-eq-bands">
           {EQ_BANDS_HZ.map((hz, i) => (
-            <div className="aivy-eq-band" key={hz}>
-              <span className="aivy-eq-val font-mono">{(bands[i] ?? 0) > 0 ? "+" : ""}{bands[i] ?? 0}</span>
+            <div className="cosmicx-eq-band" key={hz}>
+              <span className="cosmicx-eq-val font-mono">{(bands[i] ?? 0) > 0 ? "+" : ""}{bands[i] ?? 0}</span>
               <input
-                type="range" className="aivy-eq-slider" min={-12} max={12} step={1}
+                type="range" className="cosmicx-eq-slider" min={-12} max={12} step={1}
                 value={bands[i] ?? 0} disabled={!eq.enabled}
                 onChange={(e) => setBand(i, Number(e.target.value))}
                 aria-label={`${freqLabel(hz)}Hz`}
                 orient="vertical"
               />
-              <span className="aivy-eq-freq font-mono">{freqLabel(hz)}</span>
+              <span className="cosmicx-eq-freq font-mono">{freqLabel(hz)}</span>
             </div>
           ))}
         </div>
@@ -340,8 +340,8 @@ export function SettingsPage() {
   const cookieConsent = useCookieConsent();
   const [tab, setTab] = useState(() => {
     try {
-      const want = window.sessionStorage.getItem("aivy.settingsTab");
-      if (want) { window.sessionStorage.removeItem("aivy.settingsTab"); return want; }
+      const want = window.sessionStorage.getItem("cosmicx.settingsTab");
+      if (want) { window.sessionStorage.removeItem("cosmicx.settingsTab"); return want; }
     } catch {}
     return "appearance";
   });
@@ -363,7 +363,7 @@ export function SettingsPage() {
   ];
 
   if (!authUser) {
-    return <div className="aivy-empty" style={{ paddingTop: 80 }}><div className="title">{t("loginForSettings")}</div></div>;
+    return <div className="cosmicx-empty" style={{ paddingTop: 80 }}><div className="title">{t("loginForSettings")}</div></div>;
   }
 
   const eq = settings.equalizer || { enabled: false, preset: "flat", preamp: 0, bands: [...EQ_PRESETS.flat] };
@@ -396,8 +396,8 @@ export function SettingsPage() {
   };
 
   const exportBackup = () => {
-    downloadJson(`aivy-backup-${new Date().toISOString().slice(0, 10)}.json`, {
-      app: "aivy",
+    downloadJson(`cosmicx-backup-${new Date().toISOString().slice(0, 10)}.json`, {
+      app: "cosmicx",
       version: 1,
       exportedAt: new Date().toISOString(),
       settings,
@@ -408,7 +408,7 @@ export function SettingsPage() {
     pushToast(tt("Backup diekspor", "Backup exported"));
   };
   const exportAllSettings = () => {
-    downloadJson(`aivy-settings-${new Date().toISOString().slice(0, 10)}.json`, settings);
+    downloadJson(`cosmicx-settings-${new Date().toISOString().slice(0, 10)}.json`, settings);
     pushToast(tt("Semua setting diekspor", "All settings exported"));
   };
 
@@ -418,7 +418,7 @@ export function SettingsPage() {
       const keys = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith("aivy_cache")) keys.push(k);
+        if (k && k.startsWith("cosmicx_cache")) keys.push(k);
       }
       keys.forEach((k) => { localStorage.removeItem(k); n++; });
     } catch {}
@@ -430,7 +430,7 @@ export function SettingsPage() {
       const keys = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith("aivy_")) keys.push(k);
+        if (k && k.startsWith("cosmicx_")) keys.push(k);
       }
       keys.forEach((k) => localStorage.removeItem(k));
     } catch {}
@@ -481,7 +481,7 @@ export function SettingsPage() {
       </SettingSection>
 
       <SettingSection title={tt("Tema", "Theme")}>
-        <div className="aivy-themes-grid">
+        <div className="cosmicx-themes-grid">
           {[
             ["system", tt("Sistem", "System")],
             ["black", "Black"],
@@ -497,27 +497,27 @@ export function SettingsPage() {
             ["salmon", "Salmon"],
             ["custom", tt("Kustom", "Custom")],
           ].map(([value, label]) => (
-            <button key={value} className={`aivy-theme-card ${settings.theme === value ? "active" : ""}`} onClick={() => set("theme")(value)}>
-              <span className="aivy-theme-swatch">
+            <button key={value} className={`cosmicx-theme-card ${settings.theme === value ? "active" : ""}`} onClick={() => set("theme")(value)}>
+              <span className="cosmicx-theme-swatch">
                 {(THEME_SWATCHES[value] || ["var(--bg)", "var(--accent)", "var(--ink)"]).map((c, i) => (
                   <i key={i} style={{ background: c }} />
                 ))}
               </span>
-              <span className="aivy-theme-card-name">
+              <span className="cosmicx-theme-card-name">
                 {label}
-                {settings.theme === value && <Check size={14} className="aivy-theme-check" />}
+                {settings.theme === value && <Check size={14} className="cosmicx-theme-check" />}
               </span>
             </button>
           ))}
         </div>
         {settings.theme === "custom" && (
-          <div className="aivy-settings-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+          <div className="cosmicx-settings-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
             <div>
               <div className="label">{tt("Tema Kustom (CSS)", "Custom Theme (CSS)")}</div>
               <div className="hint">{tt("Definisikan variabel CSS atau gaya kustom di sini.", "Define your CSS variables or custom styles here.")}</div>
             </div>
             <textarea
-              className="aivy-settings-textarea"
+              className="cosmicx-settings-textarea"
               value={settings.customThemeCss || ""}
               placeholder={':root {\n  --bg: #101010;\n  --accent: #e6e6e6;\n}'}
               onChange={(e) => set("customThemeCss")(e.target.value)}
@@ -528,14 +528,14 @@ export function SettingsPage() {
       </SettingSection>
 
       <SettingSection title={tt("Tema Komunitas", "Community Themes")} desc={tt("Terapkan tema buatan komunitas yang sudah tersedia.", "Apply built-in community-made themes.")}>
-        <div className="aivy-settings-row">
+        <div className="cosmicx-settings-row">
           <div><div className="label">{tt("Terpasang", "Applied")}</div><div className="hint">{settings.customThemeCss ? tt("Tema komunitas aktif lewat tema Kustom", "Active via the Custom theme") : tt("Belum ada tema komunitas yang diterapkan", "No community theme applied")}</div></div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
             {communityThemes.map((th) => (
-              <button key={th.id} className="aivy-btn-ghost sm" onClick={() => applyCommunityTheme(th.css)}>{th.name}</button>
+              <button key={th.id} className="cosmicx-btn-ghost sm" onClick={() => applyCommunityTheme(th.css)}>{th.name}</button>
             ))}
             {settings.customThemeCss && (
-              <button className="aivy-btn-danger sm" onClick={unapplyCommunityTheme}>{tt("Lepas Tema", "Unapply Theme")}</button>
+              <button className="cosmicx-btn-danger sm" onClick={unapplyCommunityTheme}>{tt("Lepas Tema", "Unapply Theme")}</button>
             )}
           </div>
         </div>
@@ -758,9 +758,9 @@ export function SettingsPage() {
       </SettingSection>
 
       <SettingSection title={t("sectionAccount")}>
-        <div className="aivy-settings-row">
+        <div className="cosmicx-settings-row">
           <div><div className="label">{t("settingLoggedInAs")}</div><div className="hint">{authUser.username}</div></div>
-          <button className="aivy-btn-ghost sm" disabled={loggingOut} onClick={logout}><LogOut size={14} /> {loggingOut ? t("loading") : t("settingLogout")}</button>
+          <button className="cosmicx-btn-ghost sm" disabled={loggingOut} onClick={logout}><LogOut size={14} /> {loggingOut ? t("loading") : t("settingLogout")}</button>
         </div>
         <ActionRow label={t("settingResetAll")} hint={t("settingResetAllHint")} buttonText={tt("Reset", "Reset")} icon={RotateCcw} onAction={resetSettings} />
       </SettingSection>
@@ -775,19 +775,19 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="aivy-view-enter aivy-settings-page">
-      <div className="aivy-greet" style={{ paddingBottom: 18 }}>
+    <div className="cosmicx-view-enter cosmicx-settings-page">
+      <div className="cosmicx-greet" style={{ paddingBottom: 18 }}>
         <h1 className="font-display" style={{ fontSize: "clamp(22px,3vw,28px)" }}>{t("settingsTitle")}</h1>
       </div>
 
-      <div className="aivy-settings-layout">
-        <nav className="aivy-settings-tabs" role="tablist" aria-label={t("settingsTitle")}>
+      <div className="cosmicx-settings-layout">
+        <nav className="cosmicx-settings-tabs" role="tablist" aria-label={t("settingsTitle")}>
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               role="tab"
               aria-selected={tab === id}
-              className={`aivy-settings-tab ${tab === id ? "active" : ""}`}
+              className={`cosmicx-settings-tab ${tab === id ? "active" : ""}`}
               onClick={() => setTab(id)}
             >
               <Icon size={16} />
@@ -796,7 +796,7 @@ export function SettingsPage() {
           ))}
         </nav>
 
-        <div className="aivy-settings-col">
+        <div className="cosmicx-settings-col">
           {contentByTab[tab]?.()}
         </div>
       </div>

@@ -67,10 +67,10 @@ function useForYouTyped(type, count, nonce) {
 
 function SkeletonCard() {
   return (
-    <div className="aivy-card" style={{ pointerEvents: "none" }}>
-      <div className="art-wrap"><div className="aivy-skeleton" style={{ width: "100%", height: "100%" }} /></div>
-      <div className="aivy-skeleton" style={{ height: 12, width: "68%", borderRadius: 6 }} />
-      <div className="aivy-skeleton" style={{ height: 10, width: "44%", borderRadius: 6, marginTop: 7 }} />
+    <div className="cosmicx-card" style={{ pointerEvents: "none" }}>
+      <div className="art-wrap"><div className="cosmicx-skeleton" style={{ width: "100%", height: "100%" }} /></div>
+      <div className="cosmicx-skeleton" style={{ height: 12, width: "68%", borderRadius: 6 }} />
+      <div className="cosmicx-skeleton" style={{ height: 10, width: "44%", borderRadius: 6, marginTop: 7 }} />
     </div>
   );
 }
@@ -81,11 +81,11 @@ function SkeletonCardGrid({ count = 8 }) {
 
 function SkeletonSongRow() {
   return (
-    <div className="aivy-songlist-row" style={{ pointerEvents: "none" }}>
-      <span className="cover"><div className="aivy-skeleton" style={{ width: "100%", height: "100%" }} /></span>
+    <div className="cosmicx-songlist-row" style={{ pointerEvents: "none" }}>
+      <span className="cover"><div className="cosmicx-skeleton" style={{ width: "100%", height: "100%" }} /></span>
       <span className="meta">
-        <span className="aivy-skeleton" style={{ height: 12, width: "62%", borderRadius: 6 }} />
-        <span className="aivy-skeleton" style={{ height: 10, width: "40%", borderRadius: 6, marginTop: 5 }} />
+        <span className="cosmicx-skeleton" style={{ height: 12, width: "62%", borderRadius: 6 }} />
+        <span className="cosmicx-skeleton" style={{ height: 10, width: "40%", borderRadius: 6, marginTop: 5 }} />
       </span>
     </div>
   );
@@ -97,19 +97,19 @@ function SkeletonSongGrid({ count = 6 }) {
 function RowWrap({ scroll, children }) {
   return scroll
     ? <HoverRail>{children}</HoverRail>
-    : <div className="aivy-grid">{children}</div>;
+    : <div className="cosmicx-grid">{children}</div>;
 }
 
 function Row({ title, items, render, scroll = false, action = null, skeleton = 8 }) {
   if (items === null) return (
-    <section className="aivy-section"><div className="aivy-section-head"><h2 className="aivy-section-title">{title}</h2>{action}</div>
+    <section className="cosmicx-section"><div className="cosmicx-section-head"><h2 className="cosmicx-section-title">{title}</h2>{action}</div>
       <RowWrap scroll={scroll}><SkeletonCardGrid count={scroll ? 6 : skeleton} /></RowWrap>
     </section>
   );
   if (!items.length) return null;
   return (
-    <section className="aivy-section">
-      <div className="aivy-section-head"><h2 className="aivy-section-title">{title}</h2>{action}</div>
+    <section className="cosmicx-section">
+      <div className="cosmicx-section-head"><h2 className="cosmicx-section-title">{title}</h2>{action}</div>
       <RowWrap scroll={scroll}>{items.map(render)}</RowWrap>
     </section>
   );
@@ -139,7 +139,7 @@ function SongListRow({ track, list, eager = false }) {
   };
   return (
     <div
-      className={`aivy-songlist-row ${isCurrent ? "current" : ""}`}
+      className={`cosmicx-songlist-row ${isCurrent ? "current" : ""}`}
       onClick={handlePlay}
       onContextMenu={(e) => { e.preventDefault(); openContextMenu(e.clientX, e.clientY, items); }}
     >
@@ -151,13 +151,13 @@ function SongListRow({ track, list, eager = false }) {
           as="span"
           className="t"
           text={track.title}
-          prefix={track.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+          prefix={track.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
         />
         <span className="a">{track.artist?.name || "\u2014"}</span>
       </span>
       <span className="acts">
-        <button className="aivy-icon-btn sm" onClick={(e) => { e.stopPropagation(); openContextMenu(e.clientX, e.clientY, items); }} aria-label={t("menuMore")}><MoreHorizontal size={16} /></button>
-        <button className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`} onClick={(e) => { e.stopPropagation(); toggleLike(track); }} aria-label={t("like")}><Heart size={16} fill={isLiked ? "currentColor" : "none"} /></button>
+        <button className="cosmicx-icon-btn sm" onClick={(e) => { e.stopPropagation(); openContextMenu(e.clientX, e.clientY, items); }} aria-label={t("menuMore")}><MoreHorizontal size={16} /></button>
+        <button className={`cosmicx-icon-btn sm ${isLiked ? "active" : ""}`} onClick={(e) => { e.stopPropagation(); toggleLike(track); }} aria-label={t("like")}><Heart size={16} fill={isLiked ? "currentColor" : "none"} /></button>
       </span>
       <span className="dur font-mono">{formatDuration(track.duration)}</span>
     </div>
@@ -229,31 +229,31 @@ export function HomePage() {
   };
 
   return (
-    <div className="aivy-view-enter aivy-home">
-      {bgCover && <div className="aivy-home-bg" style={{ backgroundImage: `url(${sizedThumb(bgCover, 160)})` }} aria-hidden="true" />}
-      <div className="aivy-home-inner">
+    <div className="cosmicx-view-enter cosmicx-home">
+      {bgCover && <div className="cosmicx-home-bg" style={{ backgroundImage: `url(${sizedThumb(bgCover, 160)})` }} aria-hidden="true" />}
+      <div className="cosmicx-home-inner">
         <FeedTabs active="home" />
 
         {nothingPlayed && (
-          <div className="aivy-home-welcome">
+          <div className="cosmicx-home-welcome">
             <h1 className="font-display">{t("homeWelcome")}</h1>
             <p>{t("homeWelcomeEmpty")}</p>
           </div>
         )}
 
         {settings.showRecommendedSongs !== false && (
-          <section className="aivy-section" style={{ marginTop: 0 }}>
-            <div className="aivy-section-head">
-              <div className="aivy-home-head-left">
-                <h2 className="aivy-section-title">{t("recoSongs")}</h2>
+          <section className="cosmicx-section" style={{ marginTop: 0 }}>
+            <div className="cosmicx-section-head">
+              <div className="cosmicx-home-head-left">
+                <h2 className="cosmicx-section-title">{t("recoSongs")}</h2>
                 {recoTracks?.length > 0 && (
-                  <button className="aivy-chip" onClick={startRadio}>
+                  <button className="cosmicx-chip" onClick={startRadio}>
                     <Play size={11} /> {t("startInfiniteRadio")}
                   </button>
                 )}
               </div>
               <button
-                className="aivy-icon-btn bare"
+                className="cosmicx-icon-btn bare"
                 onClick={() => { setRecoNonce((n) => n + 1); setTrendingSeed("trending-" + Date.now()); }}
                 aria-label="Refresh"
                 title="Refresh"
@@ -261,7 +261,7 @@ export function HomePage() {
                 <RefreshCw size={15} />
               </button>
             </div>
-            <div className="aivy-songlist-grid">
+            <div className="cosmicx-songlist-grid">
               {recoLoading
                 ? <SkeletonSongGrid count={RECO_TRACK_COUNT} />
                 : recoTracks.map((tr, i) => <SongListRow key={tr.id} track={tr} list={recoTracks} eager={i < 6} />)}
@@ -275,7 +275,7 @@ export function HomePage() {
             title={t("recoAlbums")}
             items={recoAlbums}
             action={
-              <button className="aivy-icon-btn bare" onClick={() => { setAlbumSeed("fresh-" + Date.now()); setAlbumNonce((n) => n + 1); }} aria-label="Refresh" title="Refresh">
+              <button className="cosmicx-icon-btn bare" onClick={() => { setAlbumSeed("fresh-" + Date.now()); setAlbumNonce((n) => n + 1); }} aria-label="Refresh" title="Refresh">
                 <RefreshCw size={15} />
               </button>
             }
@@ -291,18 +291,18 @@ export function HomePage() {
           <Row scroll title={t("rowContinueListening")} items={playedHistory === null ? null : playedHistory.slice(0, 12)} render={(tr) => <CardTrack key={tr.id} track={tr} list={playedHistory} />} />
         ) : null}
 
-        <section className="aivy-section">
-          <div className="aivy-section-head"><h2 className="aivy-section-title">{t("listeningParties")}</h2></div>
-          <div className="aivy-parties-cta">
+        <section className="cosmicx-section">
+          <div className="cosmicx-section-head"><h2 className="cosmicx-section-title">{t("listeningParties")}</h2></div>
+          <div className="cosmicx-parties-cta">
             <p>{t("partiesSub")}</p>
             <div className="acts">
-              <button className="aivy-btn-primary" onClick={() => navigate("roomLobby")}>{t("createRoom")}</button>
-              <button className="aivy-btn-ghost" onClick={() => navigate("roomLobby")}>{t("joinRoom")}</button>
+              <button className="cosmicx-btn-primary" onClick={() => navigate("roomLobby")}>{t("createRoom")}</button>
+              <button className="cosmicx-btn-ghost" onClick={() => navigate("roomLobby")}>{t("joinRoom")}</button>
             </div>
           </div>
         </section>
 
-        <section className="aivy-section">
+        <section className="cosmicx-section">
           <DonationBanner />
         </section>
 

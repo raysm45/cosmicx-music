@@ -642,39 +642,39 @@ export function SearchPage() {
   const visibleVideos = useMemo(() => (settings.explicitContent === false ? videoHits.filter((v) => !v.explicit) : videoHits), [videoHits, settings.explicitContent]);
 
   return (
-    <div className="aivy-view-enter">
-      <div className="aivy-search-head-v2 sp-search-head">
+    <div className="cosmicx-view-enter">
+      <div className="cosmicx-search-head-v2 sp-search-head">
         <div className="sp-search-nav">
-          <button className="aivy-navbtn" onClick={() => back()} aria-label={t("previous")}><ChevronLeft size={16} /></button>
-          <button className="aivy-navbtn" onClick={() => window.history.forward()} aria-label={t("next")}><ChevronRight size={16} /></button>
+          <button className="cosmicx-navbtn" onClick={() => back()} aria-label={t("previous")}><ChevronLeft size={16} /></button>
+          <button className="cosmicx-navbtn" onClick={() => window.history.forward()} aria-label={t("next")}><ChevronRight size={16} /></button>
         </div>
 
-        <div className="aivy-search-box-wrap-v2">
-          <div className={`aivy-search-box-v2 sp-searchbox ${searching ? "is-loading" : ""}`}>
+        <div className="cosmicx-search-box-wrap-v2">
+          <div className={`cosmicx-search-box-v2 sp-searchbox ${searching ? "is-loading" : ""}`}>
             <button type="button" className="sp-search-back" onClick={() => back()} aria-label={t("previous")}><ArrowLeft size={20} /></button>
             <Search size={18} className="sp-search-ico" />
             <input
-              ref={inputRef} className="aivy-input" placeholder={tt("Cari", "Search")}
+              ref={inputRef} className="cosmicx-input" placeholder={tt("Cari", "Search")}
               value={query} onChange={(e) => onChangeQuery(e.target.value)}
               onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 150)}
               onKeyDown={(e) => { if (e.key === "Enter" && query.trim()) runSearch(query.trim()); }}
             />
             {query ? (
-              <button className="aivy-icon-btn sm" onClick={() => { onChangeQuery(""); syncUrlQuery(""); inputRef.current?.focus(); }} aria-label={t("clear")}><X size={15} /></button>
+              <button className="cosmicx-icon-btn sm" onClick={() => { onChangeQuery(""); syncUrlQuery(""); inputRef.current?.focus(); }} aria-label={t("clear")}><X size={15} /></button>
             ) : (
-              <button className={`aivy-icon-btn sm ${listening ? "active" : ""}`} onClick={handleVoiceSearch} aria-label={listening ? t("stopVoiceSearch") : t("searchWithVoice")}><Mic size={16} /></button>
+              <button className={`cosmicx-icon-btn sm ${listening ? "active" : ""}`} onClick={handleVoiceSearch} aria-label={listening ? t("stopVoiceSearch") : t("searchWithVoice")}><Mic size={16} /></button>
             )}
           </div>
         </div>
       </div>
 
       {hasSearched && !searching && (
-        <div className="aivy-search-tabs" role="tablist" aria-label={tt("Filter pencarian", "Search filters")}>
+        <div className="cosmicx-search-tabs" role="tablist" aria-label={tt("Filter pencarian", "Search filters")}>
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "all"}
-            className={`aivy-search-tab ${activeTab === "all" ? "active" : ""}`}
+            className={`cosmicx-search-tab ${activeTab === "all" ? "active" : ""}`}
             onClick={() => setActiveTab("all")}
           >
             {tt("Semua", "All")}
@@ -683,7 +683,7 @@ export function SearchPage() {
             type="button"
             role="tab"
             aria-selected={activeTab === "songs"}
-            className={`aivy-search-tab ${activeTab === "songs" ? "active" : ""}`}
+            className={`cosmicx-search-tab ${activeTab === "songs" ? "active" : ""}`}
             onClick={() => setActiveTab("songs")}
           >
             <Music2 size={14} />
@@ -694,7 +694,7 @@ export function SearchPage() {
             type="button"
             role="tab"
             aria-selected={activeTab === "albums"}
-            className={`aivy-search-tab ${activeTab === "albums" ? "active" : ""}`}
+            className={`cosmicx-search-tab ${activeTab === "albums" ? "active" : ""}`}
             onClick={() => setActiveTab("albums")}
           >
             <Disc size={14} />
@@ -705,7 +705,7 @@ export function SearchPage() {
             type="button"
             role="tab"
             aria-selected={activeTab === "artists"}
-            className={`aivy-search-tab ${activeTab === "artists" ? "active" : ""}`}
+            className={`cosmicx-search-tab ${activeTab === "artists" ? "active" : ""}`}
             onClick={() => setActiveTab("artists")}
           >
             <Mic2 size={14} />
@@ -716,8 +716,8 @@ export function SearchPage() {
       )}
 
       {query.trim() && !hasSearched && (
-        <div className="aivy-live-title-list" role="listbox" aria-label={t("searchPlaceholder")}>
-          <div className="aivy-live-rows" ref={liveBoxRef}>
+        <div className="cosmicx-live-title-list" role="listbox" aria-label={t("searchPlaceholder")}>
+          <div className="cosmicx-live-rows" ref={liveBoxRef}>
             {liveRendered.map((e) => {
               const it = e.item;
               const Icon = it.kind === "history" ? Clock : it.kind === "title" ? Music2 : Search;
@@ -729,7 +729,7 @@ export function SearchPage() {
                   role="option"
                   data-key={e.key}
                   data-leaving={e.leaving ? "true" : undefined}
-                  className={`aivy-live-title-row${e.leaving ? " is-leaving" : ""}`}
+                  className={`cosmicx-live-title-row${e.leaving ? " is-leaving" : ""}`}
                   style={style}
                   tabIndex={e.leaving ? -1 : 0}
                   onMouseDown={(ev) => ev.preventDefault()}
@@ -771,13 +771,13 @@ export function SearchPage() {
 
       {hasSearched && searching && (
         <div aria-busy="true" aria-live="polite">
-          <section className="aivy-section" style={{ marginTop: 0 }}>
-            <div className="aivy-skeleton" style={{ width: 90, height: 16, borderRadius: 6, marginBottom: 14 }} />
+          <section className="cosmicx-section" style={{ marginTop: 0 }}>
+            <div className="cosmicx-skeleton" style={{ width: 90, height: 16, borderRadius: 6, marginBottom: 14 }} />
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <div className="aivy-skeleton" style={{ width: 84, height: 84, borderRadius: "50%", flexShrink: 0 }} />
+              <div className="cosmicx-skeleton" style={{ width: 84, height: 84, borderRadius: "50%", flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
-                <div className="aivy-skel-line aivy-skeleton" style={{ height: 18, width: "40%", marginBottom: 10 }} />
-                <div className="aivy-skel-line w35 aivy-skeleton" style={{ height: 12 }} />
+                <div className="cosmicx-skel-line cosmicx-skeleton" style={{ height: 18, width: "40%", marginBottom: 10 }} />
+                <div className="cosmicx-skel-line w35 cosmicx-skeleton" style={{ height: 12 }} />
               </div>
             </div>
           </section>
@@ -854,13 +854,13 @@ export function SearchPage() {
             {nextCursor && <div ref={sentinelRef} style={{ height: 1 }} />}
           </div>
         ) : (
-          <div className="aivy-empty"><Music2 size={34} color="var(--ink-faint)" /><div className="title">{t("noResults")}</div><div className="sub">{t("noResultsSub")}</div></div>
+          <div className="cosmicx-empty"><Music2 size={34} color="var(--ink-faint)" /><div className="title">{t("noResults")}</div><div className="sub">{t("noResultsSub")}</div></div>
         )
       )}
 
       {hasSearched && !searching && activeTab === "albums" && (
         visibleAlbums.length > 0 ? (
-          <section className="aivy-section" style={{ marginTop: 0 }}>
+          <section className="cosmicx-section" style={{ marginTop: 0 }}>
             <div className="sa-grid">
               {visibleAlbums.map((alb) => (
                 <AppleCard key={alb.id || alb.title} kind="album" item={alb} />
@@ -868,18 +868,18 @@ export function SearchPage() {
             </div>
           </section>
         ) : (
-          <div className="aivy-empty"><Disc size={34} color="var(--ink-faint)" /><div className="title">{tt("Tidak ada album ditemukan", "No albums found")}</div><div className="sub">{t("noResultsSub")}</div></div>
+          <div className="cosmicx-empty"><Disc size={34} color="var(--ink-faint)" /><div className="title">{tt("Tidak ada album ditemukan", "No albums found")}</div><div className="sub">{t("noResultsSub")}</div></div>
         )
       )}
 
       {hasSearched && !searching && activeTab === "artists" && (
         allArtists.length > 0 ? (
           <>
-            <section className="aivy-section">
-              <div className="aivy-section-head">
-                <h2 className="aivy-section-title">{tt("Semua Artis", "All Artists")}</h2>
+            <section className="cosmicx-section">
+              <div className="cosmicx-section-head">
+                <h2 className="cosmicx-section-title">{tt("Semua Artis", "All Artists")}</h2>
               </div>
-              <div className="aivy-grid">
+              <div className="cosmicx-grid">
                 {allArtists.map((a) => (
                   <CardArtist key={a.id || a.name} artist={a} />
                 ))}
@@ -887,38 +887,38 @@ export function SearchPage() {
             </section>
           </>
         ) : (
-          <div className="aivy-empty"><Mic2 size={34} color="var(--ink-faint)" /><div className="title">{tt("Tidak ada artis ditemukan", "No artists found")}</div><div className="sub">{t("noResultsSub")}</div></div>
+          <div className="cosmicx-empty"><Mic2 size={34} color="var(--ink-faint)" /><div className="title">{tt("Tidak ada artis ditemukan", "No artists found")}</div><div className="sub">{t("noResultsSub")}</div></div>
         )
       )}
 
       {hasSearched && !searching && noResults && sortedList.length === 0 && visibleAlbums.length === 0 && allArtists.length === 0 && (
-        <div className="aivy-empty"><Search size={34} color="var(--ink-faint)" /><div className="title">{t("noResults")}</div><div className="sub">{t("noResultsSub")}</div></div>
+        <div className="cosmicx-empty"><Search size={34} color="var(--ink-faint)" /><div className="title">{t("noResults")}</div><div className="sub">{t("noResultsSub")}</div></div>
       )}
 
       {videoModal && <AppleVideoPlayer video={videoModal} onClose={() => setVideoModal(null)} />}
 
       {listening && (
-        <div className="aivy-voice-overlay">
-          <div className="aivy-voice-backdrop" onClick={stopVoiceSearch} />
-          <div className="aivy-voice-sheet">
-            <div className="aivy-voice-handle" />
-            <div className="aivy-voice-lang"><Globe size={14} /><span>{settings.language === "en" ? "English (United States)" : "Bahasa Indonesia (Indonesia)"}</span></div>
-            <div className="aivy-voice-title">{tt("Dengerin, ya…", "Listening…")}</div>
-            <div className="aivy-voice-stage">
-              <div className="aivy-voice-wave" aria-hidden="true">
+        <div className="cosmicx-voice-overlay">
+          <div className="cosmicx-voice-backdrop" onClick={stopVoiceSearch} />
+          <div className="cosmicx-voice-sheet">
+            <div className="cosmicx-voice-handle" />
+            <div className="cosmicx-voice-lang"><Globe size={14} /><span>{settings.language === "en" ? "English (United States)" : "Bahasa Indonesia (Indonesia)"}</span></div>
+            <div className="cosmicx-voice-title">{tt("Dengerin, ya…", "Listening…")}</div>
+            <div className="cosmicx-voice-stage">
+              <div className="cosmicx-voice-wave" aria-hidden="true">
                 {Array.from({ length: VOICE_BARS }, (_, i) => {
                   const mid = (VOICE_BARS - 1) / 2;
                   const amp = 0.28 + 0.72 * Math.cos(((i - mid) / mid) * (Math.PI / 2.2));
                   return <i key={i} style={{ "--amp": amp.toFixed(2), "--d": `${(0.7 + ((i * 37) % 9) * 0.07).toFixed(2)}s`, "--dl": `${(-((i * 53) % 10) * 0.11).toFixed(2)}s` }} />;
                 })}
               </div>
-              <button className="aivy-voice-orb" onClick={stopVoiceSearch} aria-label={tt("Batalkan", "Cancel")}>
+              <button className="cosmicx-voice-orb" onClick={stopVoiceSearch} aria-label={tt("Batalkan", "Cancel")}>
                 <span className="blob" /><span className="blob b2" /><Mic size={26} />
               </button>
             </div>
             {heardText
-              ? <div className="aivy-voice-heard">{heardText}</div>
-              : <span className="aivy-voice-hint">{tt("Ketuk mic buat berhenti", "Tap the mic to stop")}</span>}
+              ? <div className="cosmicx-voice-heard">{heardText}</div>
+              : <span className="cosmicx-voice-hint">{tt("Ketuk mic buat berhenti", "Tap the mic to stop")}</span>}
           </div>
         </div>
       )}

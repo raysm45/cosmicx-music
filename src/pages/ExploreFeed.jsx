@@ -259,24 +259,24 @@ function ExploreTrackRow({ track, list }) {
   const isLiked = liked.has(String(track.videoId || track.id));
   const openMenu = (e) => { e.preventDefault(); e.stopPropagation(); openContextMenu(e.clientX, e.clientY, items); };
   return (
-    <div className={`aivy-xrow ${isCurrent ? "current" : ""}`} onClick={play} onContextMenu={openMenu} onPointerEnter={() => { loadTrackArtists(track); }}>
+    <div className={`cosmicx-xrow ${isCurrent ? "current" : ""}`} onClick={play} onContextMenu={openMenu} onPointerEnter={() => { loadTrackArtists(track); }}>
       <span className="cover">
         <SmartCover src={track.cover} seed={track.id + track.title} size={SZ.row} radius={6} style={{ width: "100%", height: "100%" }} />
       </span>
       <span className="meta">
         <span className="t">{track.title}</span>
         <span className="a">
-          {track.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+          {track.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
           {artistNames(track) || "\u2014"}
         </span>
       </span>
       <span className="acts">
-        <button type="button" className="aivy-icon-btn sm" onClick={openMenu} aria-label={t("menuMore")}>
+        <button type="button" className="cosmicx-icon-btn sm" onClick={openMenu} aria-label={t("menuMore")}>
           <MoreHorizontal size={16} />
         </button>
         <button
           type="button"
-          className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`}
+          className={`cosmicx-icon-btn sm ${isLiked ? "active" : ""}`}
           onClick={(e) => { e.stopPropagation(); toggleLike(track); }}
           aria-label={t("like")}
         >
@@ -298,7 +298,7 @@ function FeaturedArtistCard({ artist }) {
     toggleFollowArtist(artist);
   };
   return (
-    <div className="aivy-xartist" onClick={() => navigate("artist", { params: { id: artist.id } })}>
+    <div className="cosmicx-xartist" onClick={() => navigate("artist", { params: { id: artist.id } })}>
       {artist.image && <span className="bg" style={{ backgroundImage: `url(${JSON.stringify(sizedThumb(artist.image, SZ.artistBg))})` }} />}
       <span className="shade" />
       <span className="img">
@@ -313,7 +313,7 @@ function FeaturedArtistCard({ artist }) {
 }
 
 function BlockHead({ children }) {
-  return <div className="aivy-section-head"><h2 className="aivy-section-title">{children}</h2></div>;
+  return <div className="cosmicx-section-head"><h2 className="cosmicx-section-title">{children}</h2></div>;
 }
 
 function ExploreCycle({ cycle }) {
@@ -321,7 +321,7 @@ function ExploreCycle({ cycle }) {
   const artistsBlock = cycle.artists.length > 0 && (
     <section key="artists">
       <BlockHead>{t("exploreFeaturedArtists")}</BlockHead>
-      <div className="aivy-xartists">
+      <div className="cosmicx-xartists">
         <HoverRail>
           {cycle.artists.map((a) => <FeaturedArtistCard key={a.id} artist={a} />)}
         </HoverRail>
@@ -329,11 +329,11 @@ function ExploreCycle({ cycle }) {
     </section>
   );
   return (
-    <div className="aivy-explore-cycle">
+    <div className="cosmicx-explore-cycle">
       {cycle.trending.length > 0 && (
         <section>
           <BlockHead>{t("exploreTrending")}</BlockHead>
-          <div className="aivy-xlist">
+          <div className="cosmicx-xlist">
             {cycle.trending.map((tr) => <ExploreTrackRow key={tr.id} track={tr} list={cycle.trending} />)}
           </div>
         </section>
@@ -350,7 +350,7 @@ function ExploreCycle({ cycle }) {
       {cycle.discover.length > 0 && (
         <section>
           <BlockHead>{t("exploreDiscover")}</BlockHead>
-          <div className="aivy-xlist">
+          <div className="cosmicx-xlist">
             {cycle.discover.map((tr) => <ExploreTrackRow key={tr.id} track={tr} list={cycle.discover} />)}
           </div>
         </section>
@@ -361,16 +361,16 @@ function ExploreCycle({ cycle }) {
 
 function ExploreSkeleton() {
   return (
-    <div className="aivy-xskel" aria-hidden="true">
-      <div className="aivy-skeleton aivy-xskel-title" />
+    <div className="cosmicx-xskel" aria-hidden="true">
+      <div className="cosmicx-skeleton cosmicx-xskel-title" />
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="aivy-xskel-row">
-          <div className="aivy-skeleton aivy-xskel-cover" />
-          <div className="aivy-xskel-meta">
-            <div className="aivy-skeleton aivy-xskel-line w1" />
-            <div className="aivy-skeleton aivy-xskel-line w2" />
+        <div key={i} className="cosmicx-xskel-row">
+          <div className="cosmicx-skeleton cosmicx-xskel-cover" />
+          <div className="cosmicx-xskel-meta">
+            <div className="cosmicx-skeleton cosmicx-xskel-line w1" />
+            <div className="cosmicx-skeleton cosmicx-xskel-line w2" />
           </div>
-          <div className="aivy-skeleton aivy-xskel-dur" />
+          <div className="cosmicx-skeleton cosmicx-xskel-dur" />
         </div>
       ))}
     </div>
@@ -393,12 +393,12 @@ export function ExploreFeed() {
   }, [cycles.length, stalled, loadCycle]);
 
   return (
-    <div className="aivy-explore">
+    <div className="cosmicx-explore">
       {cycles.map((c) => <ExploreCycle key={c.id} cycle={c} />)}
-      <div ref={sentinelRef} className="aivy-explore-sentinel">
+      <div ref={sentinelRef} className="cosmicx-explore-sentinel">
         {loading && <ExploreSkeleton />}
         {stalled && (
-          <button type="button" className="aivy-btn-ghost" onClick={loadCycle}>{t("retry")}</button>
+          <button type="button" className="cosmicx-btn-ghost" onClick={loadCycle}>{t("retry")}</button>
         )}
       </div>
     </div>

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Check, Search, AudioLines } from "lucide-react";
 import { StarLoader } from "./lib/brand.jsx";
 
-export const NPX_LYRICS_ID = "aivy-am-lyrics-mobile";
+export const NPX_LYRICS_ID = "cosmicx-am-lyrics-mobile";
 const EXIT_MS = 220;
 
 function useMountTransition(open) {

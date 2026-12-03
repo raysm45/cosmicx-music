@@ -79,7 +79,7 @@ function aimProbe(track) {
 
 function lyricLines(track) {
   const want = cleanTrackTitleForLyrics(track.title, artistName(track));
-  for (const el of document.querySelectorAll("am-lyrics.aivy-am-lyrics")) {
+  for (const el of document.querySelectorAll("am-lyrics.cosmicx-am-lyrics")) {
     if (el.songTitle === want && !el.isLoading && el.lyrics?.length) return el.lyrics;
   }
   return probe && !probe.isLoading && probe.lyrics?.length ? probe.lyrics : null;

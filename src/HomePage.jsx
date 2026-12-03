@@ -101,15 +101,15 @@ function mapHistoryRow(row) {
 
 /* ---------- skeleton ---------- */
 function SkelHero({ count = 3 }) {
-  return <>{Array.from({ length: count }).map((_, i) => <div key={i} className="ln-hero aivy-skeleton" aria-hidden="true" />)}</>;
+  return <>{Array.from({ length: count }).map((_, i) => <div key={i} className="ln-hero cosmicx-skeleton" aria-hidden="true" />)}</>;
 }
 
 function SkelCard({ round = false }) {
   return (
-    <div className="aivy-card" style={{ pointerEvents: "none" }} aria-hidden="true">
-      <div className={`art-wrap${round ? " round" : ""}`}><div className="aivy-skeleton" style={{ width: "100%", height: "100%" }} /></div>
-      <div className="aivy-skeleton" style={{ height: 12, width: "68%", borderRadius: 6, margin: round ? "0 auto" : 0 }} />
-      <div className="aivy-skeleton" style={{ height: 10, width: "44%", borderRadius: 6, marginTop: 7, marginLeft: round ? "auto" : 0, marginRight: round ? "auto" : 0 }} />
+    <div className="cosmicx-card" style={{ pointerEvents: "none" }} aria-hidden="true">
+      <div className={`art-wrap${round ? " round" : ""}`}><div className="cosmicx-skeleton" style={{ width: "100%", height: "100%" }} /></div>
+      <div className="cosmicx-skeleton" style={{ height: 12, width: "68%", borderRadius: 6, margin: round ? "0 auto" : 0 }} />
+      <div className="cosmicx-skeleton" style={{ height: 10, width: "44%", borderRadius: 6, marginTop: 7, marginLeft: round ? "auto" : 0, marginRight: round ? "auto" : 0 }} />
     </div>
   );
 }
@@ -122,11 +122,11 @@ function SkelSongColumn() {
   return (
     <div className="ln-songcol" aria-hidden="true">
       {Array.from({ length: SONG_COL_SIZE }).map((_, i) => (
-        <div key={i} className="aivy-songlist-row" style={{ pointerEvents: "none" }}>
-          <span className="cover"><div className="aivy-skeleton" style={{ width: "100%", height: "100%" }} /></span>
+        <div key={i} className="cosmicx-songlist-row" style={{ pointerEvents: "none" }}>
+          <span className="cover"><div className="cosmicx-skeleton" style={{ width: "100%", height: "100%" }} /></span>
           <span className="meta">
-            <span className="aivy-skeleton" style={{ height: 12, width: "62%", borderRadius: 6 }} />
-            <span className="aivy-skeleton" style={{ height: 10, width: "40%", borderRadius: 6, marginTop: 5 }} />
+            <span className="cosmicx-skeleton" style={{ height: 12, width: "62%", borderRadius: 6 }} />
+            <span className="cosmicx-skeleton" style={{ height: 10, width: "40%", borderRadius: 6, marginTop: 5 }} />
           </span>
         </div>
       ))}
@@ -148,7 +148,7 @@ function SongListRow({ track, list, eager = false }) {
   };
   return (
     <div
-      className={`aivy-songlist-row ${isCurrent ? "current" : ""}`}
+      className={`cosmicx-songlist-row ${isCurrent ? "current" : ""}`}
       onClick={handlePlay}
       onContextMenu={(e) => { e.preventDefault(); openContextMenu(e.clientX, e.clientY, items); }}
     >
@@ -160,13 +160,13 @@ function SongListRow({ track, list, eager = false }) {
           as="span"
           className="t"
           text={track.title}
-          prefix={track.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+          prefix={track.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
         />
         <span className="a">{track.artist?.name || "\u2014"}</span>
       </span>
       <span className="acts">
-        <button className="aivy-icon-btn sm" onClick={(e) => { e.stopPropagation(); openContextMenu(e.clientX, e.clientY, items); }} aria-label={t("menuMore")}><MoreHorizontal size={16} /></button>
-        <button className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`} onClick={(e) => { e.stopPropagation(); toggleLike(track); }} aria-label={t("like")}><Heart size={16} fill={isLiked ? "currentColor" : "none"} /></button>
+        <button className="cosmicx-icon-btn sm" onClick={(e) => { e.stopPropagation(); openContextMenu(e.clientX, e.clientY, items); }} aria-label={t("menuMore")}><MoreHorizontal size={16} /></button>
+        <button className={`cosmicx-icon-btn sm ${isLiked ? "active" : ""}`} onClick={(e) => { e.stopPropagation(); toggleLike(track); }} aria-label={t("like")}><Heart size={16} fill={isLiked ? "currentColor" : "none"} /></button>
       </span>
       <span className="dur font-mono">{formatDuration(track.duration)}</span>
     </div>
@@ -333,7 +333,7 @@ export function HomePage() {
     setAlbumNonce((n) => n + 1);
     setTrendingSeed("trending-" + Date.now());
     setAlbumSeed("fresh-" + Date.now());
-    document.getElementById("aivy-content-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+    document.getElementById("cosmicx-content-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const showSongs = settings.showRecommendedSongs !== false;
@@ -350,9 +350,9 @@ export function HomePage() {
   const songColumns = recoTracks ? chunk(recoTracks, SONG_COL_SIZE) : null;
 
   return (
-    <div className="aivy-view-enter aivy-home ln-home">
-      {bgCover && <div className="aivy-home-bg" style={{ backgroundImage: `url(${sizedThumb(bgCover, 160)})` }} aria-hidden="true" />}
-      <div className="aivy-home-inner">
+    <div className="cosmicx-view-enter cosmicx-home ln-home">
+      {bgCover && <div className="cosmicx-home-bg" style={{ backgroundImage: `url(${sizedThumb(bgCover, 160)})` }} aria-hidden="true" />}
+      <div className="cosmicx-home-inner">
         <header className="ln-head">
           <div className="ln-head-text">
             <h1 className="ln-title">{t(greet.title)}</h1>
@@ -424,8 +424,8 @@ export function HomePage() {
             <p>{t("partiesSub")}</p>
           </div>
           <div className="ln-party-acts">
-            <button type="button" className="aivy-btn-primary" onClick={() => navigate("roomLobby")}>{t("createRoom")}</button>
-            <button type="button" className="aivy-btn-ghost" onClick={() => navigate("roomLobby")}>{t("joinRoom")}</button>
+            <button type="button" className="cosmicx-btn-primary" onClick={() => navigate("roomLobby")}>{t("createRoom")}</button>
+            <button type="button" className="cosmicx-btn-ghost" onClick={() => navigate("roomLobby")}>{t("joinRoom")}</button>
           </div>
         </section>
 
@@ -438,8 +438,8 @@ export function HomePage() {
           <h3 className="ln-end-title">{t("lnEndTitle")}</h3>
           <p className="ln-end-sub">{t("lnEndSub")}</p>
           <div className="ln-end-acts">
-            <button type="button" className="aivy-btn-ghost" onClick={refreshAll}><RefreshCw size={15} /> {t("lnRefresh")}</button>
-            <button type="button" className="aivy-btn-primary" onClick={() => navigate("search")}><SearchIcon size={15} /> {t("lnSearchMore")}</button>
+            <button type="button" className="cosmicx-btn-ghost" onClick={refreshAll}><RefreshCw size={15} /> {t("lnRefresh")}</button>
+            <button type="button" className="cosmicx-btn-primary" onClick={() => navigate("search")}><SearchIcon size={15} /> {t("lnSearchMore")}</button>
           </div>
         </footer>
       </div>

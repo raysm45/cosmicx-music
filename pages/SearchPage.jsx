@@ -635,12 +635,12 @@ export function SearchPage() {
     if (!heroArtist) return null;
     const isFollowing = !!heroArtist.id && followedArtistIds.has(String(heroArtist.id));
     return (
-      <section className="aivy-section" style={{ marginTop: 0 }}>
-        <div className="aivy-section-head">
-          <h2 className="aivy-section-title">{tt("Profil & Artwork Artis", "Artist Profile & Artwork")}</h2>
+      <section className="cosmicx-section" style={{ marginTop: 0 }}>
+        <div className="cosmicx-section-head">
+          <h2 className="cosmicx-section-title">{tt("Profil & Artwork Artis", "Artist Profile & Artwork")}</h2>
         </div>
         <div
-          className="aivy-search-artist-hero"
+          className="cosmicx-search-artist-hero"
           onClick={() => openArtist(heroArtist)}
           role="button"
           tabIndex={0}
@@ -648,13 +648,13 @@ export function SearchPage() {
         >
           {heroArtist.banner && (
             <div
-              className="aivy-search-artist-hero-bg"
+              className="cosmicx-search-artist-hero-bg"
               style={{ backgroundImage: `url(${JSON.stringify(heroArtist.banner)})` }}
             />
           )}
-          <div className="aivy-search-artist-hero-scrim" />
-          <div className="aivy-search-artist-hero-body">
-            <div className="aivy-search-artist-hero-avatar">
+          <div className="cosmicx-search-artist-hero-scrim" />
+          <div className="cosmicx-search-artist-hero-body">
+            <div className="cosmicx-search-artist-hero-avatar">
               <SmartCover
                 src={heroArtist.image}
                 seed={"artist" + (heroArtist.id || heroArtist.name)}
@@ -663,29 +663,29 @@ export function SearchPage() {
                 style={{ width: "100%", height: "100%", borderRadius: "50%" }}
               />
             </div>
-            <div className="aivy-search-artist-hero-info">
-              <div className="aivy-search-artist-hero-kicker">
+            <div className="cosmicx-search-artist-hero-info">
+              <div className="cosmicx-search-artist-hero-kicker">
                 <Mic2 size={12} />
                 <span>{t("artistLabel")}</span>
               </div>
-              <div className="aivy-search-artist-hero-name">{heroArtist.name}</div>
+              <div className="cosmicx-search-artist-hero-name">{heroArtist.name}</div>
               {heroArtist.audience && (
-                <div className="aivy-search-artist-hero-audience">{heroArtist.audience}</div>
+                <div className="cosmicx-search-artist-hero-audience">{heroArtist.audience}</div>
               )}
               {heroArtist.tags?.length > 0 && (
-                <div className="aivy-search-artist-hero-tags">
+                <div className="cosmicx-search-artist-hero-tags">
                   {heroArtist.tags.map((tag) => (
-                    <span key={tag} className="aivy-search-artist-tag">{tag}</span>
+                    <span key={tag} className="cosmicx-search-artist-tag">{tag}</span>
                   ))}
                 </div>
               )}
               {heroArtist.bio && (
-                <p className="aivy-search-artist-hero-bio">{heroArtist.bio}</p>
+                <p className="cosmicx-search-artist-hero-bio">{heroArtist.bio}</p>
               )}
-              <div className="aivy-search-artist-hero-actions" onClick={(e) => e.stopPropagation()}>
+              <div className="cosmicx-search-artist-hero-actions" onClick={(e) => e.stopPropagation()}>
                 <button
                   type="button"
-                  className="aivy-search-artist-btn primary"
+                  className="cosmicx-search-artist-btn primary"
                   onClick={(e) => handlePlayArtist(e, heroArtist)}
                 >
                   <Play size={15} fill="currentColor" />
@@ -693,7 +693,7 @@ export function SearchPage() {
                 </button>
                 <button
                   type="button"
-                  className={`aivy-search-artist-btn ${isFollowing ? "active" : ""}`}
+                  className={`cosmicx-search-artist-btn ${isFollowing ? "active" : ""}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     toggleFollowArtist({ id: heroArtist.id, name: heroArtist.name, image: heroArtist.image });
@@ -704,7 +704,7 @@ export function SearchPage() {
                 </button>
                 <button
                   type="button"
-                  className="aivy-search-artist-btn ghost"
+                  className="cosmicx-search-artist-btn ghost"
                   onClick={(e) => { e.stopPropagation(); openArtist(heroArtist); }}
                 >
                   <span>{t("openArtistProfile")}</span>
@@ -719,35 +719,35 @@ export function SearchPage() {
   };
 
   return (
-    <div className="aivy-view-enter">
-      <div className="aivy-search-head-v2">
-        <button className="aivy-icon-btn" onClick={() => back()} aria-label={t("previous")}><ArrowLeft size={18} /></button>
+    <div className="cosmicx-view-enter">
+      <div className="cosmicx-search-head-v2">
+        <button className="cosmicx-icon-btn" onClick={() => back()} aria-label={t("previous")}><ArrowLeft size={18} /></button>
 
-        <div className="aivy-search-box-wrap-v2">
-          <div className="aivy-search-box-v2">
+        <div className="cosmicx-search-box-wrap-v2">
+          <div className="cosmicx-search-box-v2">
             <Search size={16} />
             <input
-              ref={inputRef} className="aivy-input" placeholder={t("searchPlaceholder")}
+              ref={inputRef} className="cosmicx-input" placeholder={t("searchPlaceholder")}
               value={query} onChange={(e) => onChangeQuery(e.target.value)}
               onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 150)}
               onKeyDown={(e) => { if (e.key === "Enter" && query.trim()) runSearch(query.trim()); }}
             />
             {query ? (
-              <button className="aivy-icon-btn sm" onClick={() => { onChangeQuery(""); syncUrlQuery(""); inputRef.current?.focus(); }} aria-label={t("clear")}><X size={15} /></button>
+              <button className="cosmicx-icon-btn sm" onClick={() => { onChangeQuery(""); syncUrlQuery(""); inputRef.current?.focus(); }} aria-label={t("clear")}><X size={15} /></button>
             ) : (
-              <button className={`aivy-icon-btn sm ${listening ? "active" : ""}`} onClick={handleVoiceSearch} aria-label={listening ? t("stopVoiceSearch") : t("searchWithVoice")}><Mic size={16} /></button>
+              <button className={`cosmicx-icon-btn sm ${listening ? "active" : ""}`} onClick={handleVoiceSearch} aria-label={listening ? t("stopVoiceSearch") : t("searchWithVoice")}><Mic size={16} /></button>
             )}
           </div>
         </div>
       </div>
 
       {hasSearched && !searching && (
-        <div className="aivy-search-tabs" role="tablist" aria-label={tt("Filter pencarian", "Search filters")}>
+        <div className="cosmicx-search-tabs" role="tablist" aria-label={tt("Filter pencarian", "Search filters")}>
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "all"}
-            className={`aivy-search-tab ${activeTab === "all" ? "active" : ""}`}
+            className={`cosmicx-search-tab ${activeTab === "all" ? "active" : ""}`}
             onClick={() => setActiveTab("all")}
           >
             {tt("Semua", "All")}
@@ -756,7 +756,7 @@ export function SearchPage() {
             type="button"
             role="tab"
             aria-selected={activeTab === "songs"}
-            className={`aivy-search-tab ${activeTab === "songs" ? "active" : ""}`}
+            className={`cosmicx-search-tab ${activeTab === "songs" ? "active" : ""}`}
             onClick={() => setActiveTab("songs")}
           >
             <Music2 size={14} />
@@ -767,7 +767,7 @@ export function SearchPage() {
             type="button"
             role="tab"
             aria-selected={activeTab === "albums"}
-            className={`aivy-search-tab ${activeTab === "albums" ? "active" : ""}`}
+            className={`cosmicx-search-tab ${activeTab === "albums" ? "active" : ""}`}
             onClick={() => setActiveTab("albums")}
           >
             <Disc size={14} />
@@ -778,7 +778,7 @@ export function SearchPage() {
             type="button"
             role="tab"
             aria-selected={activeTab === "artists"}
-            className={`aivy-search-tab ${activeTab === "artists" ? "active" : ""}`}
+            className={`cosmicx-search-tab ${activeTab === "artists" ? "active" : ""}`}
             onClick={() => setActiveTab("artists")}
           >
             <Mic2 size={14} />
@@ -789,8 +789,8 @@ export function SearchPage() {
       )}
 
       {query.trim() && !hasSearched && (
-        <div className="aivy-live-title-list" role="listbox" aria-label={t("searchPlaceholder")}>
-          <div className="aivy-live-rows" ref={liveBoxRef}>
+        <div className="cosmicx-live-title-list" role="listbox" aria-label={t("searchPlaceholder")}>
+          <div className="cosmicx-live-rows" ref={liveBoxRef}>
             {liveRendered.map((e) => {
               const it = e.item;
               const Icon = it.kind === "history" ? Clock : it.kind === "title" ? Music2 : Search;
@@ -802,7 +802,7 @@ export function SearchPage() {
                   role="option"
                   data-key={e.key}
                   data-leaving={e.leaving ? "true" : undefined}
-                  className={`aivy-live-title-row${e.leaving ? " is-leaving" : ""}`}
+                  className={`cosmicx-live-title-row${e.leaving ? " is-leaving" : ""}`}
                   style={style}
                   tabIndex={e.leaving ? -1 : 0}
                   onMouseDown={(ev) => ev.preventDefault()}
@@ -822,13 +822,13 @@ export function SearchPage() {
       {showBrowse && (
         <>
           {(recent.length > 0 || recentThumbs.length > 0) && (
-            <section className="aivy-search-recent-v2">
-              <h2 className="aivy-search-subtitle">{t("recentSearches")}</h2>
+            <section className="cosmicx-search-recent-v2">
+              <h2 className="cosmicx-search-subtitle">{t("recentSearches")}</h2>
 
               {recentThumbs.length > 0 && (
-                <div className="aivy-recent-thumbs aivy-scroll">
+                <div className="cosmicx-recent-thumbs cosmicx-scroll">
                   {recentThumbs.map((th) => (
-                    <button key={th.query} className="aivy-recent-thumb-card" onClick={() => playRecentThumb(th)} title={th.title}>
+                    <button key={th.query} className="cosmicx-recent-thumb-card" onClick={() => playRecentThumb(th)} title={th.title}>
                       <span className="rm" onClick={(e) => removeRecentThumb(th.query, e)} aria-label={t("clear")}><X size={12} /></span>
                       <SmartCover src={th.thumbnail} seed={th.videoId + th.title} size={140} radius={10} style={{ width: "100%", aspectRatio: "1 / 1" }} />
                       <span className="cap">{th.title}</span>
@@ -839,28 +839,28 @@ export function SearchPage() {
 
               <div>
                 {recent.map((r) => (
-                  <div key={r.query} className="aivy-recent-row-v2" onClick={() => runSearch(r.query)}>
+                  <div key={r.query} className="cosmicx-recent-row-v2" onClick={() => runSearch(r.query)}>
                     <span className="ic"><Clock size={17} /></span>
                     <span className="txt">{r.query}</span>
                     <button className="fill" onClick={(e) => fillQuery(r.query, e)} aria-label={t("fillSearchBox")}><ArrowUpLeft size={16} /></button>
                   </div>
                 ))}
               </div>
-              <button className="aivy-search-clearall" onClick={() => { Api.clearSearchHistory().catch(() => {}); setRecent([]); clearRecentSearchThumbs(); setRecentThumbs([]); }}>{t("clearAll")}</button>
+              <button className="cosmicx-search-clearall" onClick={() => { Api.clearSearchHistory().catch(() => {}); setRecent([]); clearRecentSearchThumbs(); setRecentThumbs([]); }}>{t("clearAll")}</button>
             </section>
           )}
 
-          <section className="aivy-search-shortcuts">
-            <button className="aivy-shortcut-card" onClick={() => runSearch(tt("rilis baru", "new releases"))}><span className="ic"><Music2 size={18} /></span><span className="lbl">Rilis baru</span></button>
-            <button className="aivy-shortcut-card" onClick={() => runSearch(tt("tangga lagu", "top charts"))}><span className="ic"><TrendingUp size={18} /></span><span className="lbl">Tangga lagu</span></button>
-            <button className="aivy-shortcut-card" onClick={() => setGenresOpen((v) => !v)}><span className="ic"><Smile size={18} /></span><span className="lbl">Jenis musik &amp; suasana</span></button>
+          <section className="cosmicx-search-shortcuts">
+            <button className="cosmicx-shortcut-card" onClick={() => runSearch(tt("rilis baru", "new releases"))}><span className="ic"><Music2 size={18} /></span><span className="lbl">Rilis baru</span></button>
+            <button className="cosmicx-shortcut-card" onClick={() => runSearch(tt("tangga lagu", "top charts"))}><span className="ic"><TrendingUp size={18} /></span><span className="lbl">Tangga lagu</span></button>
+            <button className="cosmicx-shortcut-card" onClick={() => setGenresOpen((v) => !v)}><span className="ic"><Smile size={18} /></span><span className="lbl">Jenis musik &amp; suasana</span></button>
           </section>
 
           {genresOpen && (
-            <section className="aivy-section" style={{ marginTop: 4 }}>
-              <div className="aivy-section-head"><h2 className="aivy-section-title">{t("exploreGenre")}</h2></div>
-              <div className="aivy-genre-chips">
-                {GENRE_SHORTCUTS.map((g) => <button key={g} className="aivy-chip" onClick={() => runSearch(g)}>{g}</button>)}
+            <section className="cosmicx-section" style={{ marginTop: 4 }}>
+              <div className="cosmicx-section-head"><h2 className="cosmicx-section-title">{t("exploreGenre")}</h2></div>
+              <div className="cosmicx-genre-chips">
+                {GENRE_SHORTCUTS.map((g) => <button key={g} className="cosmicx-chip" onClick={() => runSearch(g)}>{g}</button>)}
               </div>
             </section>
           )}
@@ -869,13 +869,13 @@ export function SearchPage() {
 
       {hasSearched && searching && (
         <div aria-busy="true" aria-live="polite">
-          <section className="aivy-section" style={{ marginTop: 0 }}>
-            <div className="aivy-skeleton" style={{ width: 90, height: 16, borderRadius: 6, marginBottom: 14 }} />
+          <section className="cosmicx-section" style={{ marginTop: 0 }}>
+            <div className="cosmicx-skeleton" style={{ width: 90, height: 16, borderRadius: 6, marginBottom: 14 }} />
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <div className="aivy-skeleton" style={{ width: 84, height: 84, borderRadius: "50%", flexShrink: 0 }} />
+              <div className="cosmicx-skeleton" style={{ width: 84, height: 84, borderRadius: "50%", flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
-                <div className="aivy-skel-line aivy-skeleton" style={{ height: 18, width: "40%", marginBottom: 10 }} />
-                <div className="aivy-skel-line w35 aivy-skeleton" style={{ height: 12 }} />
+                <div className="cosmicx-skel-line cosmicx-skeleton" style={{ height: 18, width: "40%", marginBottom: 10 }} />
+                <div className="cosmicx-skel-line w35 cosmicx-skeleton" style={{ height: 12 }} />
               </div>
             </div>
           </section>
@@ -888,11 +888,11 @@ export function SearchPage() {
           {renderArtistHeroCard()}
 
           {visibleAlbums.length > 0 && (
-            <section className="aivy-section">
-              <div className="aivy-section-head">
-                <h2 className="aivy-section-title">{tt("Album", "Albums")}</h2>
+            <section className="cosmicx-section">
+              <div className="cosmicx-section-head">
+                <h2 className="cosmicx-section-title">{tt("Album", "Albums")}</h2>
                 {visibleAlbums.length > 4 && (
-                  <button type="button" className="aivy-lib-section-link" onClick={() => setActiveTab("albums")}>
+                  <button type="button" className="cosmicx-lib-section-link" onClick={() => setActiveTab("albums")}>
                     {tt("Lihat semua", "See all")}
                   </button>
                 )}
@@ -906,11 +906,11 @@ export function SearchPage() {
           )}
 
           {otherArtists.length > 0 && (
-            <section className="aivy-section">
-              <div className="aivy-section-head">
-                <h2 className="aivy-section-title">{t("similarArtists")}</h2>
+            <section className="cosmicx-section">
+              <div className="cosmicx-section-head">
+                <h2 className="cosmicx-section-title">{t("similarArtists")}</h2>
                 {allArtists.length > 3 && (
-                  <button type="button" className="aivy-lib-section-link" onClick={() => setActiveTab("artists")}>
+                  <button type="button" className="cosmicx-lib-section-link" onClick={() => setActiveTab("artists")}>
                     {tt("Lihat semua", "See all")}
                   </button>
                 )}
@@ -919,7 +919,7 @@ export function SearchPage() {
                 {otherArtists.map((a) => (
                   <div
                     key={a.id || a.name}
-                    className="aivy-artist-hit"
+                    className="cosmicx-artist-hit"
                     onClick={() => openArtist(a)}
                     role="button"
                     tabIndex={0}
@@ -939,11 +939,11 @@ export function SearchPage() {
           )}
 
           {sortedList.length > 0 && (
-            <section className="aivy-section">
-              <div className="aivy-section-head">
-                <h2 className="aivy-section-title">{tt("Lagu", "Songs")}</h2>
+            <section className="cosmicx-section">
+              <div className="cosmicx-section-head">
+                <h2 className="cosmicx-section-title">{tt("Lagu", "Songs")}</h2>
                 {sortedList.length > 6 && (
-                  <button type="button" className="aivy-lib-section-link" onClick={() => setActiveTab("songs")}>
+                  <button type="button" className="cosmicx-lib-section-link" onClick={() => setActiveTab("songs")}>
                     {tt("Lihat semua", "See all")}
                   </button>
                 )}
@@ -968,21 +968,21 @@ export function SearchPage() {
             {nextCursor && <div ref={sentinelRef} style={{ height: 1 }} />}
           </div>
         ) : (
-          <div className="aivy-empty"><Music2 size={34} color="var(--ink-faint)" /><div className="title">{t("noResults")}</div><div className="sub">{t("noResultsSub")}</div></div>
+          <div className="cosmicx-empty"><Music2 size={34} color="var(--ink-faint)" /><div className="title">{t("noResults")}</div><div className="sub">{t("noResultsSub")}</div></div>
         )
       )}
 
       {hasSearched && !searching && activeTab === "albums" && (
         visibleAlbums.length > 0 ? (
-          <section className="aivy-section" style={{ marginTop: 0 }}>
-            <div className="aivy-grid">
+          <section className="cosmicx-section" style={{ marginTop: 0 }}>
+            <div className="cosmicx-grid">
               {visibleAlbums.map((alb) => (
                 <CardAlbum key={alb.id || alb.title} album={alb} />
               ))}
             </div>
           </section>
         ) : (
-          <div className="aivy-empty"><Disc size={34} color="var(--ink-faint)" /><div className="title">{tt("Tidak ada album ditemukan", "No albums found")}</div><div className="sub">{t("noResultsSub")}</div></div>
+          <div className="cosmicx-empty"><Disc size={34} color="var(--ink-faint)" /><div className="title">{tt("Tidak ada album ditemukan", "No albums found")}</div><div className="sub">{t("noResultsSub")}</div></div>
         )
       )}
 
@@ -990,11 +990,11 @@ export function SearchPage() {
         allArtists.length > 0 ? (
           <>
             {renderArtistHeroCard()}
-            <section className="aivy-section">
-              <div className="aivy-section-head">
-                <h2 className="aivy-section-title">{tt("Semua Artis", "All Artists")}</h2>
+            <section className="cosmicx-section">
+              <div className="cosmicx-section-head">
+                <h2 className="cosmicx-section-title">{tt("Semua Artis", "All Artists")}</h2>
               </div>
-              <div className="aivy-grid">
+              <div className="cosmicx-grid">
                 {allArtists.map((a) => (
                   <CardArtist key={a.id || a.name} artist={a} />
                 ))}
@@ -1002,28 +1002,28 @@ export function SearchPage() {
             </section>
           </>
         ) : (
-          <div className="aivy-empty"><Mic2 size={34} color="var(--ink-faint)" /><div className="title">{tt("Tidak ada artis ditemukan", "No artists found")}</div><div className="sub">{t("noResultsSub")}</div></div>
+          <div className="cosmicx-empty"><Mic2 size={34} color="var(--ink-faint)" /><div className="title">{tt("Tidak ada artis ditemukan", "No artists found")}</div><div className="sub">{t("noResultsSub")}</div></div>
         )
       )}
 
       {hasSearched && !searching && noResults && sortedList.length === 0 && visibleAlbums.length === 0 && allArtists.length === 0 && (
-        <div className="aivy-empty"><Search size={34} color="var(--ink-faint)" /><div className="title">{t("noResults")}</div><div className="sub">{t("noResultsSub")}</div></div>
+        <div className="cosmicx-empty"><Search size={34} color="var(--ink-faint)" /><div className="title">{t("noResults")}</div><div className="sub">{t("noResultsSub")}</div></div>
       )}
 
       {listening && (
-        <div className="aivy-voice-overlay">
-          <div className="aivy-voice-backdrop" onClick={stopVoiceSearch} />
-          <div className="aivy-voice-sheet">
-            <div className="aivy-voice-handle" />
-            <div className="aivy-voice-lang"><Globe size={14} /><span>{settings.language === "en" ? "English (United States)" : "Bahasa Indonesia (Indonesia)"}</span></div>
-            <div className="aivy-voice-title">{tt("Dengerin, ya…", "Listening…")}</div>
-            <div className="aivy-voice-stage">
-              <span className="aivy-voice-ring r1" />
-              <span className="aivy-voice-ring r2" />
-              <span className="aivy-voice-ring r3" />
-              <button className="aivy-voice-mic" onClick={stopVoiceSearch} aria-label={tt("Batalkan", "Cancel")}><Mic size={24} /></button>
+        <div className="cosmicx-voice-overlay">
+          <div className="cosmicx-voice-backdrop" onClick={stopVoiceSearch} />
+          <div className="cosmicx-voice-sheet">
+            <div className="cosmicx-voice-handle" />
+            <div className="cosmicx-voice-lang"><Globe size={14} /><span>{settings.language === "en" ? "English (United States)" : "Bahasa Indonesia (Indonesia)"}</span></div>
+            <div className="cosmicx-voice-title">{tt("Dengerin, ya…", "Listening…")}</div>
+            <div className="cosmicx-voice-stage">
+              <span className="cosmicx-voice-ring r1" />
+              <span className="cosmicx-voice-ring r2" />
+              <span className="cosmicx-voice-ring r3" />
+              <button className="cosmicx-voice-mic" onClick={stopVoiceSearch} aria-label={tt("Batalkan", "Cancel")}><Mic size={24} /></button>
             </div>
-            <span className="aivy-voice-hint">{tt("Ketuk mic buat berhenti", "Tap the mic to stop")}</span>
+            <span className="cosmicx-voice-hint">{tt("Ketuk mic buat berhenti", "Tap the mic to stop")}</span>
           </div>
         </div>
       )}

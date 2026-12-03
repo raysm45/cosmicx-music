@@ -51,7 +51,7 @@ export function isLyricsLite() {
   if (lyricsLiteCache != null) return lyricsLiteCache;
   if (typeof window === "undefined") return false;
   try {
-    const pref = localStorage.getItem("aivy_lyrics_fx");
+    const pref = localStorage.getItem("cosmicx_lyrics_fx");
     if (pref === "full") return (lyricsLiteCache = false);
     if (pref === "lite") return (lyricsLiteCache = true);
   } catch {}
@@ -63,10 +63,10 @@ export function isLyricsLite() {
 
 import { supportsRefraction } from "./liquidGlass.js";
 
-const SETTINGS_CACHE_KEY = "aivy_settings_cache_v1";
+const SETTINGS_CACHE_KEY = "cosmicx_settings_cache_v1";
 export function readCachedLiquidGlass() {
   try {
-    if (!localStorage.getItem("aivy_lg_v2")) return false;
+    if (!localStorage.getItem("cosmicx_lg_v2")) return false;
     const raw = localStorage.getItem(SETTINGS_CACHE_KEY);
     if (raw) {
       const v = JSON.parse(raw)?.liquidGlass;

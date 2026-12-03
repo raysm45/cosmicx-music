@@ -228,7 +228,7 @@ function LibShelf({ title, items, onMore }) {
 
 function LibEmpty({ Icon, title, sub }) {
   return (
-    <div className="aivy-empty">
+    <div className="cosmicx-empty">
       <Icon size={34} color="var(--ink-faint)" />
       <div className="title">{title}</div>
       {sub && <div className="sub">{sub}</div>}
@@ -270,7 +270,7 @@ function LibBody({ lib, isMobile }) {
                 {mixed.slice(0, collLimit).map((it) => <LibItem key={it.key} it={it} layout="row" />)}
               </div>
               {mixed.length > collLimit && (
-                <div className="lib2-more"><button type="button" className="aivy-btn-ghost" onClick={() => setCollLimit((n) => n + 40)}>Tampilkan lebih banyak</button></div>
+                <div className="lib2-more"><button type="button" className="cosmicx-btn-ghost" onClick={() => setCollLimit((n) => n + 40)}>Tampilkan lebih banyak</button></div>
               )}
             </>
           )
@@ -324,7 +324,7 @@ function LibBody({ lib, isMobile }) {
           ))}
         </div>
         {songs.length > songLimit && (
-          <div className="lib2-more"><button type="button" className="aivy-btn-ghost" onClick={() => setSongLimit((n) => n + 60)}>Tampilkan lebih banyak</button></div>
+          <div className="lib2-more"><button type="button" className="cosmicx-btn-ghost" onClick={() => setSongLimit((n) => n + 60)}>Tampilkan lebih banyak</button></div>
         )}
       </>
     );
@@ -353,7 +353,7 @@ function LibraryDesktop({ lib }) {
   const { t, tab, setTab, tabs, q, setQ, view, setView } = lib;
   const showViewToggle = tab === "artists" || tab === "albums" || tab === "playlists";
   return (
-    <div className="aivy-view-enter lib2 is-desktop">
+    <div className="cosmicx-view-enter lib2 is-desktop">
       <header className="lib2-head">
         <h1>{t("yourLibrary")}</h1>
         <div className="lib2-actions">
@@ -395,7 +395,7 @@ function LibraryMobile({ lib }) {
   const [searchOpen, setSearchOpen] = React.useState(q !== "");
   const closeSearch = () => { setQ(""); setSearchOpen(false); };
   return (
-    <div className="aivy-view-enter lib2 is-mobile">
+    <div className="cosmicx-view-enter lib2 is-mobile">
       <header className="lib2-head">
         <h1>{t("yourLibrary")}</h1>
         <div className="lib2-actions">
@@ -453,18 +453,18 @@ export function LikedPage() {
   };
 
   return (
-    <div className="aivy-view-enter">
-      <div className="aivy-hero">
+    <div className="cosmicx-view-enter">
+      <div className="cosmicx-hero">
         <div className="art"><div style={{ width: 176, height: 176, borderRadius: "var(--radius-lg)", background: "linear-gradient(150deg, var(--berry), var(--bg-elev-3))", display: "flex", alignItems: "center", justifyContent: "center" }}><Heart size={54} color="var(--accent-ink)" fill="var(--accent-ink)" /></div></div>
-        <div className="aivy-hero-meta"><div className="eyebrow">{t("playlistLabel")}</div><h1 className="font-display">{t("navLikedSongs")}</h1><div className="stats"><span>{liked.size} {t("songsCount")}</span></div></div>
+        <div className="cosmicx-hero-meta"><div className="eyebrow">{t("playlistLabel")}</div><h1 className="font-display">{t("navLikedSongs")}</h1><div className="stats"><span>{liked.size} {t("songsCount")}</span></div></div>
       </div>
       {likedTracks === null ? null : likedTracks.length > 0 ? (
         <>
-          <div className="aivy-hero-actions"><button className="aivy-play-btn is-hero" style={{ width: 52, height: 52 }} onClick={() => playList(likedTracks, 0, { type: "library", label: t("navLikedSongs") })} aria-label={t("playAll")}><Play size={22} fill="currentColor" /></button></div>
+          <div className="cosmicx-hero-actions"><button className="cosmicx-play-btn is-hero" style={{ width: 52, height: 52 }} onClick={() => playList(likedTracks, 0, { type: "library", label: t("navLikedSongs") })} aria-label={t("playAll")}><Play size={22} fill="currentColor" /></button></div>
           <div>{likedTracks.map((tr, i) => <TrackRow key={tr.id} track={tr} index={i} list={likedTracks} showAlbum onRemove={() => handleUnlike(tr)} removeLabel={t("menuRemoveLiked")} queueMode="context" source={{ type: "library", label: t("navLikedSongs") }} />)}</div>
         </>
       ) : (
-        <div className="aivy-empty"><Heart size={38} color="var(--ink-faint)" /><div className="title">{t("noLikedYet")}</div><div className="sub">{t("noLikedYetSub")}</div></div>
+        <div className="cosmicx-empty"><Heart size={38} color="var(--ink-faint)" /><div className="title">{t("noLikedYet")}</div><div className="sub">{t("noLikedYetSub")}</div></div>
       )}
     </div>
   );
@@ -498,19 +498,19 @@ function PlaylistCoverModal({ pl, onClose }) {
   };
 
   return (
-    <div className="aivy-modal-backdrop" onClick={onClose}>
-      <div className="aivy-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="aivy-modal-head">
-          <div className="aivy-modal-title">{t("changeCoverTitle")}</div>
-          <button className="aivy-icon-btn sm" onClick={onClose} aria-label={t("close")}><X size={17} /></button>
+    <div className="cosmicx-modal-backdrop" onClick={onClose}>
+      <div className="cosmicx-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="cosmicx-modal-head">
+          <div className="cosmicx-modal-title">{t("changeCoverTitle")}</div>
+          <button className="cosmicx-icon-btn sm" onClick={onClose} aria-label={t("close")}><X size={17} /></button>
         </div>
-        <p className="aivy-bio" style={{ padding: 0, marginBottom: 14, fontSize: 13 }}>{t("changeCoverSub")}</p>
+        <p className="cosmicx-bio" style={{ padding: 0, marginBottom: 14, fontSize: 13 }}>{t("changeCoverSub")}</p>
         {options.length > 0 ? (
-          <div className="aivy-cover-pick-grid">
+          <div className="cosmicx-cover-pick-grid">
             {options.map((s) => (
               <button
                 key={s.id}
-                className={`aivy-cover-pick-item ${currentCover === s.cover ? "active" : ""}`}
+                className={`cosmicx-cover-pick-item ${currentCover === s.cover ? "active" : ""}`}
                 onClick={() => handlePick(s)}
                 title={s.title}
               >
@@ -523,7 +523,7 @@ function PlaylistCoverModal({ pl, onClose }) {
           <div className="eyebrow" style={{ padding: "8px 2px" }}>{t("changeCoverEmpty")}</div>
         )}
         {currentCover && (
-          <button className="aivy-btn-ghost" style={{ width: "100%", marginTop: 14 }} onClick={handleReset}>
+          <button className="cosmicx-btn-ghost" style={{ width: "100%", marginTop: 14 }} onClick={handleReset}>
             <RotateCcw size={14} /> {t("useDefaultCover")}
           </button>
         )}
@@ -553,18 +553,18 @@ function PlaylistEditModal({ pl, onClose }) {
   };
 
   return (
-    <div className="aivy-modal-backdrop" onClick={onClose}>
-      <div className="aivy-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="aivy-modal-head">
-          <div className="aivy-modal-title">{t("editPlaylistTitle")}</div>
-          <button className="aivy-icon-btn sm" onClick={onClose} aria-label={t("close")}><X size={17} /></button>
+    <div className="cosmicx-modal-backdrop" onClick={onClose}>
+      <div className="cosmicx-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="cosmicx-modal-head">
+          <div className="cosmicx-modal-title">{t("editPlaylistTitle")}</div>
+          <button className="cosmicx-icon-btn sm" onClick={onClose} aria-label={t("close")}><X size={17} /></button>
         </div>
-        <div className="aivy-field">
-          <label className="aivy-field-label" htmlFor="pl-edit-name">{t("playlistNameLabel")}</label>
+        <div className="cosmicx-field">
+          <label className="cosmicx-field-label" htmlFor="pl-edit-name">{t("playlistNameLabel")}</label>
           <input
             id="pl-edit-name"
             ref={nameRef}
-            className="aivy-input"
+            className="cosmicx-input"
             placeholder={t("playlistNamePlaceholder")}
             value={name}
             maxLength={100}
@@ -572,21 +572,21 @@ function PlaylistEditModal({ pl, onClose }) {
             onKeyDown={(e) => { if (e.key === "Enter") handleSave(); if (e.key === "Escape") onClose(); }}
           />
         </div>
-        <div className="aivy-field">
-          <label className="aivy-field-label" htmlFor="pl-edit-desc">{t("playlistDescLabel")}</label>
+        <div className="cosmicx-field">
+          <label className="cosmicx-field-label" htmlFor="pl-edit-desc">{t("playlistDescLabel")}</label>
           <textarea
             id="pl-edit-desc"
-            className="aivy-textarea"
+            className="cosmicx-textarea"
             placeholder={t("playlistDescPlaceholder")}
             value={description}
             maxLength={300}
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
-        <label className="aivy-settings-row" style={{ padding: "10px 0", borderBottom: "none" }}>
+        <label className="cosmicx-settings-row" style={{ padding: "10px 0", borderBottom: "none" }}>
           <div><div className="label">{t("makePublicLabel")}</div><div className="hint">{t("makePublicHint")}</div></div>
           <span
-            className={`aivy-switch ${isPublic ? "on" : ""}`}
+            className={`cosmicx-switch ${isPublic ? "on" : ""}`}
             onClick={() => setIsPublic((v) => !v)}
             role="switch"
             aria-checked={isPublic}
@@ -597,10 +597,10 @@ function PlaylistEditModal({ pl, onClose }) {
           </span>
         </label>
         <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-          <button className="aivy-btn-primary" style={{ flex: 1 }} disabled={!name.trim() || saving} onClick={handleSave}>
+          <button className="cosmicx-btn-primary" style={{ flex: 1 }} disabled={!name.trim() || saving} onClick={handleSave}>
             {saving ? <StarLoader size={20} color="currentColor" /> : t("save")}
           </button>
-          <button className="aivy-btn-ghost" onClick={onClose}>{t("cancel")}</button>
+          <button className="cosmicx-btn-ghost" onClick={onClose}>{t("cancel")}</button>
         </div>
       </div>
     </div>
@@ -659,8 +659,8 @@ export function PlaylistPage() {
   const { mediaRef, pageRef, heroRef } = useImmersiveHero({ ready: !!pl, tint });
 
   if (!pl) {
-    if (remoteLoading) return <div className="aivy-am-fallback"><ViewLoading /></div>;
-    return <div className="aivy-am-fallback"><ViewNotFound label={t("playlistLabel")} /></div>;
+    if (remoteLoading) return <div className="cosmicx-am-fallback"><ViewLoading /></div>;
+    return <div className="cosmicx-am-fallback"><ViewNotFound label={t("playlistLabel")} /></div>;
   }
   const q = query.trim().toLowerCase();
   const visibleSongs = q
@@ -668,37 +668,37 @@ export function PlaylistPage() {
     : displaySongs;
 
   return (
-    <div ref={pageRef} className="aivy-view-enter aivy-am-page is-cover-page aivy-playlist-page">
+    <div ref={pageRef} className="cosmicx-view-enter cosmicx-am-page is-cover-page cosmicx-playlist-page">
       <ImmersiveHero
         mediaRef={mediaRef}
         heroRef={heroRef}
         coverStyle
         media={<SmartCover src={cover} seed={"banner-pl" + pl.id} size={1400} radius={0} style={{ width: "100%", height: "100%" }} />}
       >
-        <div className="aivy-am-kicker">
+        <div className="cosmicx-am-kicker">
           {t("playlistLabel")}
           {pl.is_public !== undefined && (
-            <span className="aivy-playlist-visibility">
+            <span className="cosmicx-playlist-visibility">
               {pl.is_public ? <Globe size={12} /> : <Lock size={12} />} {pl.is_public ? t("publicLabel") : t("privateLabel")}
             </span>
           )}
         </div>
-        <h1 className="aivy-am-name">{pl.name}</h1>
-        <div className="aivy-am-sub"><span>{pl.songs?.length || 0} {t("songsCount")}</span></div>
-        <div className="aivy-am-actions">
+        <h1 className="cosmicx-am-name">{pl.name}</h1>
+        <div className="cosmicx-am-sub"><span>{pl.songs?.length || 0} {t("songsCount")}</span></div>
+        <div className="cosmicx-am-actions">
           {isOwner && (
-            <button className="aivy-am-ghost" onClick={() => setEditOpen(true)} aria-label={t("editPlaylistBtn")} title={t("editPlaylistBtn")}>
+            <button className="cosmicx-am-ghost" onClick={() => setEditOpen(true)} aria-label={t("editPlaylistBtn")} title={t("editPlaylistBtn")}>
               <Pencil size={17} />
             </button>
           )}
           {pl.songs?.length > 0 && (
-            <button className={`aivy-am-ghost ${localShuffle ? "active" : ""}`} onClick={() => setLocalShuffle((v) => !v)} aria-label={t("shuffle")} aria-pressed={localShuffle} title={t("shuffle")}>
+            <button className={`cosmicx-am-ghost ${localShuffle ? "active" : ""}`} onClick={() => setLocalShuffle((v) => !v)} aria-label={t("shuffle")} aria-pressed={localShuffle} title={t("shuffle")}>
               <Shuffle size={18} />
             </button>
           )}
-          {pl.songs?.length > 0 && <button className="aivy-am-cta" onClick={() => playList(pl.songs, 0, { type: "library", label: pl.name }, localShuffle)} aria-label={t("playAll")} title={t("playAll")}><Play size={25} fill="currentColor" /></button>}
+          {pl.songs?.length > 0 && <button className="cosmicx-am-cta" onClick={() => playList(pl.songs, 0, { type: "library", label: pl.name }, localShuffle)} aria-label={t("playAll")} title={t("playAll")}><Play size={25} fill="currentColor" /></button>}
         <button
-          className="aivy-am-ghost"
+          className="cosmicx-am-ghost"
           aria-label={t("playlistMenuLabel")}
           title={t("playlistMenuLabel")}
           onClick={(e) => {
@@ -725,15 +725,15 @@ export function PlaylistPage() {
         </div>
       </ImmersiveHero>
 
-      <div className="aivy-am-body is-tracklist">
-        <div className="aivy-am-body-inner">
+      <div className="cosmicx-am-body is-tracklist">
+        <div className="cosmicx-am-body-inner">
       {searchOpen && (
-        <div className="aivy-field" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="cosmicx-field" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <div style={{ position: "relative", flex: 1 }}>
             <Search size={15} color="var(--ink-faint)" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
             <input
               ref={searchRef}
-              className="aivy-input"
+              className="cosmicx-input"
               style={{ paddingLeft: 38, marginBottom: 0 }}
               placeholder={t("findInPlaylistPlaceholder")}
               value={query}
@@ -741,7 +741,7 @@ export function PlaylistPage() {
               onKeyDown={(e) => { if (e.key === "Escape") { setSearchOpen(false); setQuery(""); } }}
             />
           </div>
-          <button className="aivy-icon-btn sm" onClick={() => { setSearchOpen(false); setQuery(""); }} aria-label={t("close")}><X size={17} /></button>
+          <button className="cosmicx-icon-btn sm" onClick={() => { setSearchOpen(false); setQuery(""); }} aria-label={t("close")}><X size={17} /></button>
         </div>
       )}
           {pl.songs?.length > 0 ? (
@@ -754,10 +754,10 @@ export function PlaylistPage() {
                 )}
               />
             ) : (
-              <div className="aivy-empty"><div className="title">{t("findInPlaylistNoResults")}</div></div>
+              <div className="cosmicx-empty"><div className="title">{t("findInPlaylistNoResults")}</div></div>
             )
           ) : (
-            <div className="aivy-empty"><div className="title">{t("playlistEmpty")}</div><div className="sub">{t("playlistEmptySub")}</div></div>
+            <div className="cosmicx-empty"><div className="title">{t("playlistEmpty")}</div><div className="sub">{t("playlistEmptySub")}</div></div>
           )}
         </div>
       </div>
@@ -793,9 +793,9 @@ export function LibraryLocalPage() {
   }, [localTracks]);
 
   return (
-    <div className="aivy-view-enter">
-      <Link to="library" className="aivy-import-back"><ArrowLeft size={14} /> Balik ke Koleksi</Link>
-      <div className="aivy-greet" style={{ paddingBottom: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+    <div className="cosmicx-view-enter">
+      <Link to="library" className="cosmicx-import-back"><ArrowLeft size={14} /> Balik ke Koleksi</Link>
+      <div className="cosmicx-greet" style={{ paddingBottom: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <div>
           <h1 className="font-display" style={{ fontSize: "clamp(20px,3vw,26px)" }}>Lagu Lokal</h1>
           <div className="sub" style={{ color: "var(--ink-faint)", fontSize: 13 }}>
@@ -806,11 +806,11 @@ export function LibraryLocalPage() {
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {localTracks.length > 0 && (
-            <button className="aivy-btn-ghost" onClick={clearLocalLibrary} disabled={localScan.scanning}>
+            <button className="cosmicx-btn-ghost" onClick={clearLocalLibrary} disabled={localScan.scanning}>
               <Trash2 size={15} /> Hapus
             </button>
           )}
-          <button className="aivy-btn-primary" onClick={handlePick} disabled={localScan.scanning}>
+          <button className="cosmicx-btn-primary" onClick={handlePick} disabled={localScan.scanning}>
             {localScan.scanning ? <><StarLoader size={20} color="currentColor" /> Memindai...</> : <><FolderSearch size={15} /> {localTracks.length ? "Pindai ulang" : "Pindai folder musik"}</>}
           </button>
         </div>
@@ -829,14 +829,14 @@ export function LibraryLocalPage() {
       />
 
       {localScan.scanning && (
-        <div className="aivy-import-tutorial" style={{ marginBottom: 16 }}>
+        <div className="cosmicx-import-tutorial" style={{ marginBottom: 16 }}>
           <div className="head"><StarLoader size={20} /> Memindai {localScan.checked} / {localScan.total} file...</div>
           <div className="sub" style={{ fontSize: 13, marginTop: 4 }}>{localScan.found} lagu ditemukan sejauh ini (file di bawah 1 menit dilewati).</div>
         </div>
       )}
 
       {!localScan.scanning && localTracks.length === 0 && (
-        <div className="aivy-empty">
+        <div className="cosmicx-empty">
           <FolderOpen size={32} color="var(--ink-faint)" style={{ marginBottom: 8 }} />
           <div className="title">Belum ada lagu lokal</div>
           <div className="sub">Ketuk "Pindai folder musik", lalu pilih folder tempat lagu-lagumu disimpan. Cosmicx akan otomatis melewati file di bawah 1 menit.</div>
@@ -845,8 +845,8 @@ export function LibraryLocalPage() {
 
       {localTracks.length > 0 && (
         <>
-          <div className="aivy-import-actions" style={{ marginBottom: 8 }}>
-            <button className="aivy-btn-ghost" onClick={() => playList(localTracks, 0, { type: "local", label: "Lagu Lokal" })}>
+          <div className="cosmicx-import-actions" style={{ marginBottom: 8 }}>
+            <button className="cosmicx-btn-ghost" onClick={() => playList(localTracks, 0, { type: "local", label: "Lagu Lokal" })}>
               <Play size={15} /> Putar semua
             </button>
           </div>
@@ -869,16 +869,16 @@ const IMPORT_STEPS = [
 
 function ImportStepper({ step }) {
   return (
-    <div className="aivy-import-steps">
+    <div className="cosmicx-import-steps">
       {IMPORT_STEPS.map((s, i) => (
         <React.Fragment key={s.n}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div className={`aivy-import-step-dot ${step === s.n ? "active" : step > s.n ? "done" : ""}`}>
+            <div className={`cosmicx-import-step-dot ${step === s.n ? "active" : step > s.n ? "done" : ""}`}>
               {step > s.n ? <Check size={14} /> : s.n}
             </div>
-            <span className={`aivy-import-step-label ${step === s.n ? "active" : ""}`}>{s.label}</span>
+            <span className={`cosmicx-import-step-label ${step === s.n ? "active" : ""}`}>{s.label}</span>
           </div>
-          {i < IMPORT_STEPS.length - 1 && <div className={`aivy-import-step-line ${step > s.n ? "done" : ""}`} />}
+          {i < IMPORT_STEPS.length - 1 && <div className={`cosmicx-import-step-line ${step > s.n ? "done" : ""}`} />}
         </React.Fragment>
       ))}
     </div>
@@ -973,37 +973,37 @@ export function ImportPage() {
   };
 
   return (
-    <div className="aivy-view-enter aivy-import-page">
-      <Link to="library" className="aivy-import-back"><ArrowLeft size={14} /> Balik ke Koleksi</Link>
-      <div className="aivy-greet" style={{ paddingBottom: 4 }}>
+    <div className="cosmicx-view-enter cosmicx-import-page">
+      <Link to="library" className="cosmicx-import-back"><ArrowLeft size={14} /> Balik ke Koleksi</Link>
+      <div className="cosmicx-greet" style={{ paddingBottom: 4 }}>
         <h1 className="font-display" style={{ fontSize: "clamp(20px,3vw,26px)" }}>Import Playlist</h1>
       </div>
       <ImportStepper step={step} />
 
       {step === 1 && (
         <div>
-          <div className="aivy-import-tabs">
-            <button className={`aivy-import-tab ${sourceTab === "youtube" ? "active" : ""}`} onClick={() => switchSource("youtube")}>
+          <div className="cosmicx-import-tabs">
+            <button className={`cosmicx-import-tab ${sourceTab === "youtube" ? "active" : ""}`} onClick={() => switchSource("youtube")}>
               <Youtube size={20} color="var(--berry-strong)" />
               <span className="name">YouTube</span>
             </button>
-            <button className={`aivy-import-tab ${sourceTab === "spotify" ? "active" : ""}`} onClick={() => switchSource("spotify")}>
+            <button className={`cosmicx-import-tab ${sourceTab === "spotify" ? "active" : ""}`} onClick={() => switchSource("spotify")}>
               <Music2 size={20} color="var(--accent-strong)" />
               <span className="name">Spotify</span>
             </button>
           </div>
 
           <input
-            className="aivy-input"
+            className="cosmicx-input"
             placeholder={sourceTab === "spotify" ? "Tempel link playlist Spotify di sini..." : "Tempel link playlist YouTube di sini..."}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && url.trim() && !resolving) handleResolve(); }}
           />
-          {resolveError && <div className="aivy-import-error">{resolveError}</div>}
+          {resolveError && <div className="cosmicx-import-error">{resolveError}</div>}
 
           {sourceTab === "youtube" ? (
-            <div className="aivy-import-tutorial">
+            <div className="cosmicx-import-tutorial">
               <div className="head"><ClipboardList size={15} color="var(--accent-strong)" /> Cara salin link playlist YouTube</div>
               <ol>
                 <li>Buka aplikasi atau situs YouTube, lalu buka playlist yang mau diimpor.</li>
@@ -1012,7 +1012,7 @@ export function ImportPage() {
               </ol>
             </div>
           ) : (
-            <div className="aivy-import-tutorial">
+            <div className="cosmicx-import-tutorial">
               <div className="head"><ClipboardList size={15} color="var(--accent-strong)" /> Cara salin link playlist Spotify</div>
               <ol>
                 <li>Buka playlist di aplikasi atau situs Spotify. Pastikan playlist-nya publik.</li>
@@ -1025,8 +1025,8 @@ export function ImportPage() {
             </div>
           )}
 
-          <div className="aivy-import-actions">
-            <button className="aivy-btn-primary" disabled={!url.trim() || resolving} onClick={handleResolve}>
+          <div className="cosmicx-import-actions">
+            <button className="cosmicx-btn-primary" disabled={!url.trim() || resolving} onClick={handleResolve}>
               {resolving
                 ? <><StarLoader size={20} color="currentColor" /> {sourceTab === "spotify" ? "Mencocokkan lagu..." : "Memuat..."}</>
                 : <>Lanjutkan <ArrowRight size={15} /></>}
@@ -1037,7 +1037,7 @@ export function ImportPage() {
 
       {step === 2 && resolved && (
         <div>
-          <div className="aivy-import-summary">
+          <div className="cosmicx-import-summary">
             {resolved.thumbnail ? (
               <img className="thumb" src={resolved.thumbnail} alt={resolved.title} />
             ) : (
@@ -1050,7 +1050,7 @@ export function ImportPage() {
           </div>
 
           {resolved.unmatched?.length > 0 && (
-            <details className="aivy-import-tutorial" style={{ marginBottom: 12 }}>
+            <details className="cosmicx-import-tutorial" style={{ marginBottom: 12 }}>
               <summary style={{ cursor: "pointer", fontSize: 13.5 }}>
                 {resolved.unmatched.length} lagu nggak ketemu di YouTube Music dan akan dilewati
               </summary>
@@ -1063,7 +1063,7 @@ export function ImportPage() {
           )}
 
           <div
-            className={`aivy-import-option ${targetMode === "existing" ? "active" : ""} ${playlists.length === 0 ? "" : ""}`}
+            className={`cosmicx-import-option ${targetMode === "existing" ? "active" : ""} ${playlists.length === 0 ? "" : ""}`}
             onClick={() => playlists.length > 0 && setTargetMode("existing")}
             style={playlists.length === 0 ? { opacity: 0.5, cursor: "not-allowed" } : undefined}
           >
@@ -1073,7 +1073,7 @@ export function ImportPage() {
               {playlists.length > 0 ? (
                 <div onClick={(e) => e.stopPropagation()}>
                   <CustomSelect
-                    className="aivy-full-select"
+                    className="cosmicx-full-select"
                     value={selectedPlaylistId}
                     options={playlists.map((pl) => ({ value: pl.id, label: pl.name }))}
                     onChange={(v) => { setTargetMode("existing"); setSelectedPlaylistId(v); }}
@@ -1085,12 +1085,12 @@ export function ImportPage() {
             </div>
           </div>
 
-          <div className={`aivy-import-option ${targetMode === "new" ? "active" : ""}`} onClick={() => setTargetMode("new")}>
+          <div className={`cosmicx-import-option ${targetMode === "new" ? "active" : ""}`} onClick={() => setTargetMode("new")}>
             <div className="radio" />
             <div className="body">
               <div className="label"><PlusCircle size={13} style={{ verticalAlign: -2, marginRight: 4 }} />Buat playlist baru</div>
               <input
-                className="aivy-input" style={{ marginBottom: 0 }}
+                className="cosmicx-input" style={{ marginBottom: 0 }}
                 placeholder="Nama playlist baru"
                 value={newName}
                 onClick={(e) => e.stopPropagation()}
@@ -1100,12 +1100,12 @@ export function ImportPage() {
             </div>
           </div>
 
-          {commitError && <div className="aivy-import-error">{commitError}</div>}
+          {commitError && <div className="cosmicx-import-error">{commitError}</div>}
 
-          <div className="aivy-import-actions">
-            <button className="aivy-btn-ghost" onClick={() => setStep(1)}><ArrowLeft size={15} /> Kembali</button>
+          <div className="cosmicx-import-actions">
+            <button className="cosmicx-btn-ghost" onClick={() => setStep(1)}><ArrowLeft size={15} /> Kembali</button>
             <button
-              className="aivy-btn-primary"
+              className="cosmicx-btn-primary"
               disabled={targetMode === "existing" ? !selectedPlaylistId : !newName.trim()}
               onClick={handleCommit}
             >
@@ -1118,24 +1118,24 @@ export function ImportPage() {
       {step === 3 && (
         <div>
           {committing || (!result && !commitError) ? (
-            <div className="aivy-import-progress-wrap">
+            <div className="cosmicx-import-progress-wrap">
               <StarLoader size={48} />
               <div style={{ marginTop: 14, fontWeight: 600 }}>Mengimpor {resolved ? formatSongCount(resolved.count) : "lagu"}...</div>
               <div className="sub" style={{ fontSize: 12.5, color: "var(--ink-faint)", marginTop: 4 }}>Jangan tutup halaman ini dulu ya.</div>
-              <div className="aivy-import-progress-track"><div className="aivy-import-progress-fill" style={{ width: `${progress}%` }} /></div>
+              <div className="cosmicx-import-progress-track"><div className="cosmicx-import-progress-fill" style={{ width: `${progress}%` }} /></div>
             </div>
           ) : commitError ? (
-            <div className="aivy-import-success">
+            <div className="cosmicx-import-success">
               <div className="icon" style={{ background: "color-mix(in srgb, var(--berry) 18%, transparent)" }}><Youtube size={30} color="var(--berry-strong)" /></div>
               <h2>Import gagal</h2>
               <p>{commitError}</p>
               <div className="actions">
-                <button className="aivy-btn-ghost" onClick={() => setStep(2)}><ArrowLeft size={15} /> Kembali</button>
-                <button className="aivy-btn-primary" onClick={handleCommit}>Coba lagi</button>
+                <button className="cosmicx-btn-ghost" onClick={() => setStep(2)}><ArrowLeft size={15} /> Kembali</button>
+                <button className="cosmicx-btn-primary" onClick={handleCommit}>Coba lagi</button>
               </div>
             </div>
           ) : (
-            <div className="aivy-import-success">
+            <div className="cosmicx-import-success">
               <div className="icon"><Check size={30} color="var(--accent-strong)" /></div>
               <h2>Import selesai</h2>
               <p>
@@ -1143,8 +1143,8 @@ export function ImportPage() {
                 {result.skipped > 0 ? ` (${result.skipped} udah ada sebelumnya)` : ""}.
               </p>
               <div className="actions">
-                <button className="aivy-btn-ghost" onClick={() => navigate("library")}>Selesai</button>
-                <button className="aivy-btn-primary" onClick={() => navigate("playlist", { params: { id: result.playlistId } })}>
+                <button className="cosmicx-btn-ghost" onClick={() => navigate("library")}>Selesai</button>
+                <button className="cosmicx-btn-primary" onClick={() => navigate("playlist", { params: { id: result.playlistId } })}>
                   Buka playlist <ArrowRight size={15} />
                 </button>
               </div>

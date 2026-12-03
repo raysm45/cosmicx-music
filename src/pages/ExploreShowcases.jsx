@@ -153,7 +153,7 @@ function Showcase({ kind, title, sub, children }) {
   return (
     <section ref={ref} className={`xs xsec-${kind}${seen ? " is-in" : ""}${live ? " is-live" : ""}`}>
       <header className="xs-head">
-        <h2 className="aivy-section-title xs-title"><span>{title}</span></h2>
+        <h2 className="cosmicx-section-title xs-title"><span>{title}</span></h2>
         {sub ? <p className="xs-sub">{sub}</p> : null}
       </header>
       {children}

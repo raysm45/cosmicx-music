@@ -291,10 +291,10 @@ export function CategoryPage() {
   }, [essentialRaw, releases]);
   const videos = useMemo(() => (videosRaw === null ? null : uniqueBy(videosRaw, 12)), [videosRaw]);
 
-  useEffect(() => { document.getElementById("aivy-content-scroll")?.scrollTo({ top: 0 }); }, [slug]);
+  useEffect(() => { document.getElementById("cosmicx-content-scroll")?.scrollTo({ top: 0 }); }, [slug]);
 
   return (
-    <div className="aivy-view-enter hp cp" key={slug} style={{ "--cat": cat.color }}>
+    <div className="cosmicx-view-enter hp cp" key={slug} style={{ "--cat": cat.color }}>
       <div className="hp-inner">
         <Hero cat={heroCat} label={label} wait={snap.status === "loading"} slug={slug} lang={lang} fallback={artists?.[0]?.image || featured?.[0]?.cover || releases?.[0]?.cover || null} />
 

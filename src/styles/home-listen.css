@@ -35,8 +35,8 @@
 .hp-playall:hover{ filter: brightness(1.08); transform: translateY(-1px); }
 
 /* ---------- rak ---------- */
-.hp .hp-rail .aivy-hoverrail-track{ gap: 16px; padding: 2px 0 8px; scroll-snap-type: x proximity; }
-.hp .hp-rail .aivy-hoverrail-track > *{ scroll-snap-align: start; }
+.hp .hp-rail .cosmicx-hoverrail-track{ gap: 16px; padding: 2px 0 8px; scroll-snap-type: x proximity; }
+.hp .hp-rail .cosmicx-hoverrail-track > *{ scroll-snap-align: start; }
 .hp-scroll{ display: flex; gap: 16px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-behavior: smooth; }
 .hp-scroll::-webkit-scrollbar{ display: none; }
 .hp-scroll > *{ scroll-snap-align: start; }
@@ -90,7 +90,7 @@
 .hp-big.is-heavy{ background: radial-gradient(90% 65% at 30% 12%, #ffd552 0%, transparent 62%), linear-gradient(165deg, #f2a31a 0%, #e07b12 50%, #9a4f0d 100%); }
 .hp-mix-word{ position: absolute; left: 0; right: 0; top: 33%; z-index: -2; padding: 0 16px; text-align: center; white-space: pre-line; font-size: 46px; font-weight: 500; line-height: 1.06; letter-spacing: -.02em; color: rgba(255,255,255,.88); }
 .hp-mix-svg{ position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
-.hp-big.aivy-skeleton{ cursor: default; border-color: transparent; }
+.hp-big.cosmicx-skeleton{ cursor: default; border-color: transparent; }
 
 /* ---------- moods & genres ---------- */
 .hp-moods{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -121,7 +121,7 @@
   .hp-arrows{ display: none; }
   .hp-card, .hp-grid2 .hp-card{ width: 140px; }
   .hp-grid2{ grid-auto-columns: 140px; gap: 20px 12px; }
-  .hp .hp-rail .aivy-hoverrail-track, .hp-scroll{ gap: 12px; margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; scroll-padding-left: 16px; }
+  .hp .hp-rail .cosmicx-hoverrail-track, .hp-scroll{ gap: 12px; margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; scroll-padding-left: 16px; }
   .hp-big{ width: 208px; height: 276px; }
   .hp-mix-word{ font-size: 38px; }
   .hp-moods{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

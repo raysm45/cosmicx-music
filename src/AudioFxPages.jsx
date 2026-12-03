@@ -46,7 +46,7 @@ function PageHead({ title, onBack, right }) {
   const tt = useTt();
   return (
     <div className="afx-head">
-      <button type="button" className="aivy-icon-btn" onClick={onBack} aria-label={tt("Kembali", "Back")}>
+      <button type="button" className="cosmicx-icon-btn" onClick={onBack} aria-label={tt("Kembali", "Back")}>
         <ChevronLeft size={22} />
       </button>
       <h3 className="afx-title">{title}</h3>
@@ -58,7 +58,7 @@ function PageHead({ title, onBack, right }) {
 function Switch({ checked, onChange, label }) {
   return (
     <span
-      className={`aivy-switch ${checked ? "on" : ""}`} role="switch" aria-checked={checked} aria-label={label} tabIndex={0}
+      className={`cosmicx-switch ${checked ? "on" : ""}`} role="switch" aria-checked={checked} aria-label={label} tabIndex={0}
       onClick={() => onChange(!checked)}
       onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); onChange(!checked); } }}
     >
@@ -105,7 +105,7 @@ export function EqualizerPage({ onBack }) {
         {presets.map(([key, label]) => (
           <button
             key={key} type="button" role="option" aria-selected={current === key}
-            className={`aivy-chip ${current === key ? "active" : ""}`}
+            className={`cosmicx-chip ${current === key ? "active" : ""}`}
             onClick={() => (key === "custom" ? null : commit({ preset: key, bands: [...(EQ_PRESETS[key] || EQ_PRESETS.flat)] }))}
           >
             {label}
@@ -119,7 +119,7 @@ export function EqualizerPage({ onBack }) {
             <div className="afx-band" key={hz}>
               <span className="afx-val font-mono">{fmtPitch(bands[i] ?? 0)}</span>
               <input
-                type="range" className="aivy-eq-slider" min={-12} max={12} step={1}
+                type="range" className="cosmicx-eq-slider" min={-12} max={12} step={1}
                 value={bands[i] ?? 0} onChange={(e) => setBand(i, Number(e.target.value))}
                 aria-label={`${freqLabel(hz)} Hz`} orient="vertical"
               />
@@ -182,7 +182,7 @@ export function TempoPitchPage({ onBack }) {
           {[0.75, 1, 1.25, 1.5].map((v) => (
             <button
               key={v} type="button" disabled={locked}
-              className={`aivy-chip ${Math.abs(tempo - v) < 0.001 ? "active" : ""}`}
+              className={`cosmicx-chip ${Math.abs(tempo - v) < 0.001 ? "active" : ""}`}
               onClick={() => updateSettings({ tempo: v })}
             >
               {v === 1 ? tt("Normal", "Normal") : `${v}\u00d7`}

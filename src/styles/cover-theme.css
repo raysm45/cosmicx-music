@@ -48,20 +48,20 @@
 :root[data-cv-snap]{ transition: none; }
 
 :root[data-cover-theme] .npd,
-:root[data-cover-theme] .aivy-sheet.npx-v2{
+:root[data-cover-theme] .cosmicx-sheet.npx-v2{
   --accent: var(--cv-dk-accent); --accent-strong: var(--cv-dk-strong);
   --accent-ink: var(--cv-dk-ink); --accent-soft: var(--cv-dk-soft);
 }
 
-:root[data-cover-theme] .aivy-scrubber .fill,
-:root[data-cover-theme] .aivy-vol .fill,
-:root[data-cover-theme] .npd .aivy-scrubber .fill,
-:root[data-cover-theme] .npd .npd-volume .aivy-vol .fill,
-:root[data-cover-theme] .aivy-sheet.npx-v2 .aivy-scrubber .fill,
-:root[data-cover-theme] .aivy-sheet.npx-v2 .aivy-scrubber:hover .fill,
-:root[data-cover-theme] .aivy-sheet.npx-v2 .aivy-vol .fill,
-:root[data-cover-theme] .aivy-sheet.npx-v2 .aivy-vol:hover .fill{ background: var(--accent-strong); }
-:root[data-cover-theme] .npd .aivy-scrubber .thumb{ background: var(--accent-strong); }
+:root[data-cover-theme] .cosmicx-scrubber .fill,
+:root[data-cover-theme] .cosmicx-vol .fill,
+:root[data-cover-theme] .npd .cosmicx-scrubber .fill,
+:root[data-cover-theme] .npd .npd-volume .cosmicx-vol .fill,
+:root[data-cover-theme] .cosmicx-sheet.npx-v2 .cosmicx-scrubber .fill,
+:root[data-cover-theme] .cosmicx-sheet.npx-v2 .cosmicx-scrubber:hover .fill,
+:root[data-cover-theme] .cosmicx-sheet.npx-v2 .cosmicx-vol .fill,
+:root[data-cover-theme] .cosmicx-sheet.npx-v2 .cosmicx-vol:hover .fill{ background: var(--accent-strong); }
+:root[data-cover-theme] .npd .cosmicx-scrubber .thumb{ background: var(--accent-strong); }
 
 :root[data-cover-theme] .npd .npd-round:hover,
 :root[data-cover-theme] .npd .npd-round.active,
@@ -72,7 +72,7 @@
 :root[data-cover-theme] .npd .npd-chip.active::after,
 :root[data-cover-theme] .npd .npd-mini.active::after{ background: color-mix(in srgb, var(--accent-strong) 30%, transparent); }
 
-:root[data-cover-theme] .aivy-am-lyrics{ --am-lyrics-highlight-color: var(--accent-strong); }
+:root[data-cover-theme] .cosmicx-am-lyrics{ --am-lyrics-highlight-color: var(--accent-strong); }
 
 :root[data-cover-dyn] body:not(#_){
   background-color: var(--bg);

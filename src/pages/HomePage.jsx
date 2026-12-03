@@ -279,9 +279,9 @@ export function SkelCard({ round = false, count = 1 }) {
     <>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="hp-card" style={{ pointerEvents: "none" }} aria-hidden="true">
-          <div className={`hp-art${round ? " round" : ""}`}><div className="aivy-skeleton" style={{ width: "100%", height: "100%" }} /></div>
-          <div className="aivy-skeleton" style={{ height: 12, width: "66%", borderRadius: 6, margin: round ? "12px auto 0" : "12px 0 0" }} />
-          <div className="aivy-skeleton" style={{ height: 10, width: "42%", borderRadius: 6, margin: round ? "7px auto 0" : "7px 0 0" }} />
+          <div className={`hp-art${round ? " round" : ""}`}><div className="cosmicx-skeleton" style={{ width: "100%", height: "100%" }} /></div>
+          <div className="cosmicx-skeleton" style={{ height: 12, width: "66%", borderRadius: 6, margin: round ? "12px auto 0" : "12px 0 0" }} />
+          <div className="cosmicx-skeleton" style={{ height: 10, width: "42%", borderRadius: 6, margin: round ? "7px auto 0" : "7px 0 0" }} />
         </div>
       ))}
     </>
@@ -289,7 +289,7 @@ export function SkelCard({ round = false, count = 1 }) {
 }
 
 function SkelBig({ count = 3 }) {
-  return <>{Array.from({ length: count }).map((_, i) => <div key={i} className="hp-big aivy-skeleton" aria-hidden="true" />)}</>;
+  return <>{Array.from({ length: count }).map((_, i) => <div key={i} className="hp-big cosmicx-skeleton" aria-hidden="true" />)}</>;
 }
 
 /* ============================== kartu ============================== */
@@ -590,7 +590,7 @@ export function HomePage() {
   const empty = (list) => Array.isArray(list) && list.length === 0;
 
   return (
-    <div className="aivy-view-enter hp">
+    <div className="cosmicx-view-enter hp">
       <div className="hp-inner">
         {/* ---------- sapaan ---------- */}
         <div className="hp-top">
@@ -855,7 +855,7 @@ export function HomePage() {
             />
             <div className="hp-list">
               {top50 === null
-                ? Array.from({ length: 6 }).map((_, i) => <div key={i} className="hp-row" style={{ pointerEvents: "none" }}><span className="aivy-skeleton" style={{ height: 14, width: "40%", borderRadius: 6 }} /></div>)
+                ? Array.from({ length: 6 }).map((_, i) => <div key={i} className="hp-row" style={{ pointerEvents: "none" }}><span className="cosmicx-skeleton" style={{ height: 14, width: "40%", borderRadius: 6 }} /></div>)
                 : top50.map((tr, i) => <Top50Row key={tr.id} track={tr} index={i} list={top50} />)}
             </div>
           </section>

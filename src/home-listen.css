@@ -1,6 +1,6 @@
 /* Home "Listen Now" — semua di-scope ke .ln-home supaya halaman lain tidak terpengaruh. */
 
-.ln-home .aivy-home-inner{ max-width: 1440px; margin: 0 auto; padding-bottom: 24px; }
+.ln-home .cosmicx-home-inner{ max-width: 1440px; margin: 0 auto; padding-bottom: 24px; }
 
 /* ---------- sapaan ---------- */
 .ln-head{ display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px 28px; padding: 20px 0 0; }
@@ -13,39 +13,39 @@
 .ln-sub{ margin: 10px 0 0; max-width: 52ch; font-size: 15px; line-height: 1.5; color: var(--ink-dim); }
 
 /* tab feed jadi kapsul kecil di kanan sapaan */
-.ln-head .aivy-home-tabs{
+.ln-head .cosmicx-home-tabs{
   margin: 0; padding: 3px; gap: 2px; border: 0; max-width: 100%;
   background: var(--bg-elev-2); border-radius: var(--radius-pill);
   overflow-x: auto; scrollbar-width: none;
 }
-.ln-head .aivy-home-tabs::-webkit-scrollbar{ display: none; }
-.ln-head .aivy-home-tabs button{
+.ln-head .cosmicx-home-tabs::-webkit-scrollbar{ display: none; }
+.ln-head .cosmicx-home-tabs button{
   margin: 0; padding: 7px 15px; border: 0; border-radius: var(--radius-pill);
   font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--ink-dim);
 }
-.ln-head .aivy-home-tabs button:hover{ color: var(--ink); }
-.ln-head .aivy-home-tabs button.active{ background: var(--ink); color: var(--bg); }
+.ln-head .cosmicx-home-tabs button:hover{ color: var(--ink); }
+.ln-head .cosmicx-home-tabs button.active{ background: var(--ink); color: var(--bg); }
 
 /* ---------- rak ---------- */
 .ln-home .ln-section{ margin: 46px 0 0; min-width: 0; }
 .ln-home .ln-hero-sec{ margin-top: 26px; }
 .ln-h{ margin: 0 0 14px; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
 
-.ln-home .aivy-hoverrail-track{ gap: 18px; scroll-snap-type: x proximity; }
-.ln-home .aivy-hoverrail-track > *{ scroll-snap-align: start; }
+.ln-home .cosmicx-hoverrail-track{ gap: 18px; scroll-snap-type: x proximity; }
+.ln-home .cosmicx-hoverrail-track > *{ scroll-snap-align: start; }
 
 /* kartu album / lagu / artist: tanpa kotak, sampul yang bicara */
-.ln-home .aivy-card,
-.ln-home .aivy-card.is-compact{ padding: 0; background: transparent; border: 0; border-radius: 0; }
-.ln-home .aivy-card:hover{ background: transparent; border-color: transparent; }
-.ln-home .aivy-card.has-blur{ overflow: visible; }
-.ln-home .aivy-card.has-blur::before,
-.ln-home .aivy-card.has-blur::after{ display: none; }
-.ln-home .aivy-card .art-wrap{ margin-bottom: 10px; border-radius: 12px; }
-.ln-home .aivy-card .art-wrap.round{ border-radius: 50%; }
-.ln-home .aivy-card .title{ font-size: 13.5px; }
-.ln-home .aivy-hoverrail-track > .aivy-card{ width: 172px; }
-.ln-home .ln-rail-artists .aivy-hoverrail-track > .aivy-card{ width: 150px; }
+.ln-home .cosmicx-card,
+.ln-home .cosmicx-card.is-compact{ padding: 0; background: transparent; border: 0; border-radius: 0; }
+.ln-home .cosmicx-card:hover{ background: transparent; border-color: transparent; }
+.ln-home .cosmicx-card.has-blur{ overflow: visible; }
+.ln-home .cosmicx-card.has-blur::before,
+.ln-home .cosmicx-card.has-blur::after{ display: none; }
+.ln-home .cosmicx-card .art-wrap{ margin-bottom: 10px; border-radius: 12px; }
+.ln-home .cosmicx-card .art-wrap.round{ border-radius: 50%; }
+.ln-home .cosmicx-card .title{ font-size: 13.5px; }
+.ln-home .cosmicx-hoverrail-track > .cosmicx-card{ width: 172px; }
+.ln-home .ln-rail-artists .cosmicx-hoverrail-track > .cosmicx-card{ width: 150px; }
 
 /* ---------- kartu besar ---------- */
 .ln-hero{
@@ -77,17 +77,17 @@
 .ln-hero-play svg{ fill: currentColor; }
 .ln-hero:hover .ln-hero-play, .ln-hero:focus-within .ln-hero-play, .ln-hero.is-playing .ln-hero-play{ background: #fff; color: #000; }
 .ln-hero-play:hover{ transform: scale(1.06); }
-.ln-hero.aivy-skeleton{ cursor: default; }
+.ln-hero.cosmicx-skeleton{ cursor: default; }
 
 /* ---------- lagu: kolom 4 baris yang digeser ke samping ---------- */
 .ln-songcol{ width: min(410px, 84vw); display: flex; flex-direction: column; gap: 2px; }
-.ln-home .ln-songcol .aivy-songlist-row{ margin: 0; padding: 7px 8px; gap: 14px; border-radius: 10px; }
-.ln-home .ln-songcol .aivy-songlist-row .cover{ width: 48px; height: 48px; border-radius: 8px; }
-.ln-home .ln-songcol .aivy-songlist-row .t{ font-size: 14px; }
-.ln-home .ln-songcol .aivy-songlist-row .acts{ opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
-.ln-home .ln-songcol .aivy-songlist-row:hover .acts,
-.ln-home .ln-songcol .aivy-songlist-row:focus-within .acts{ opacity: 1; }
-@media (hover: none){ .ln-home .ln-songcol .aivy-songlist-row .acts{ opacity: 1; } }
+.ln-home .ln-songcol .cosmicx-songlist-row{ margin: 0; padding: 7px 8px; gap: 14px; border-radius: 10px; }
+.ln-home .ln-songcol .cosmicx-songlist-row .cover{ width: 48px; height: 48px; border-radius: 8px; }
+.ln-home .ln-songcol .cosmicx-songlist-row .t{ font-size: 14px; }
+.ln-home .ln-songcol .cosmicx-songlist-row .acts{ opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.ln-home .ln-songcol .cosmicx-songlist-row:hover .acts,
+.ln-home .ln-songcol .cosmicx-songlist-row:focus-within .acts{ opacity: 1; }
+@media (hover: none){ .ln-home .ln-songcol .cosmicx-songlist-row .acts{ opacity: 1; } }
 
 /* ---------- listening parties & donasi ---------- */
 .ln-party{ display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px 32px; padding-top: 30px; border-top: 1px solid var(--line); }
@@ -109,8 +109,8 @@
   .ln-home .ln-section{ margin-top: 36px; }
   .ln-home .ln-hero-sec{ margin-top: 20px; }
   .ln-hero{ width: min(76vw, 300px); }
-  .ln-home .aivy-hoverrail-track > .aivy-card{ width: 142px; }
-  .ln-home .ln-rail-artists .aivy-hoverrail-track > .aivy-card{ width: 124px; }
+  .ln-home .cosmicx-hoverrail-track > .cosmicx-card{ width: 142px; }
+  .ln-home .ln-rail-artists .cosmicx-hoverrail-track > .cosmicx-card{ width: 124px; }
   .ln-party-acts{ width: 100%; }
   .ln-end{ padding-top: 48px; }
 }

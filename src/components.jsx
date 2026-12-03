@@ -18,7 +18,7 @@ import {
 } from "./context.jsx";
 import { useRouter, Link } from "./router.jsx";
 import { EqualizerPage, TempoPitchPage, fxSummary } from "./AudioFxPages.jsx";
-import { CoverArt, SmartCover, AnimatedCover, StarMark, StarLoader, AnimatedLogo, prefetchAnimatedArtwork } from "./lib/brand.jsx";
+import { CoverArt, SmartCover, AnimatedCover, StarMark, StarLoader, AnimatedLogo, CosmicxLogo, prefetchAnimatedArtwork } from "./lib/brand.jsx";
 import { peekArtistProfile, loadArtistProfile, loadTrackArtists, menuArtists } from "./lib/artistProfile.js";
 import { replaySeasonYear } from "./lib/replay.js";
 import { formatTime, formatDuration, relativeTime, formatClockTime, clamp, isRelevantArtistMatch, cleanTrackTitleForLyrics } from "./lib/utils.js";
@@ -60,7 +60,7 @@ export function Avatar({ user, className = "", title }) {
   const name = resolveDisplayName(user);
   const showImg = url && !failed;
   return (
-    <span className={`aivy-avatar ${showImg ? "has-img" : ""} ${className}`.trim()} title={title}>
+    <span className={`cosmicx-avatar ${showImg ? "has-img" : ""} ${className}`.trim()} title={title}>
       {showImg
         ? <img src={url} alt={name} referrerPolicy="no-referrer" draggable={false} onError={() => setFailed(true)} />
         : name.slice(0, 1).toUpperCase()}
@@ -85,7 +85,7 @@ function usePanelResize({ width, setWidth, min, max, side }) {
       if (!draggingRef.current) return;
       draggingRef.current = false;
       setIsDragging(false);
-      document.body.classList.remove("aivy-resizing");
+      document.body.classList.remove("cosmicx-resizing");
     }
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
@@ -105,7 +105,7 @@ function usePanelResize({ width, setWidth, min, max, side }) {
     draggingRef.current = true;
     startRef.current = { x: clientX, width };
     setIsDragging(true);
-    document.body.classList.add("aivy-resizing");
+    document.body.classList.add("cosmicx-resizing");
   }, [width]);
 
   return { onDragStart, isDragging };
@@ -183,11 +183,11 @@ export class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="aivy-crash">
+      <div className="cosmicx-crash">
         <StarMark size={40} color="var(--ink-faint)" />
         <div className="title">Ada yang salah di halaman ini</div>
         <div className="sub">Coba muat ulang. Kalau masih kejadian, kabarin ke kami ya.</div>
-        <button className="aivy-btn-primary" onClick={() => { this.setState({ error: null }); window.location.href = "/beranda"; }}>
+        <button className="cosmicx-btn-primary" onClick={() => { this.setState({ error: null }); window.location.href = "/beranda"; }}>
           Kembali ke beranda
         </button>
       </div>
@@ -229,7 +229,7 @@ function WaveformBars({ seed, className }) {
     return out;
   }, [seed]);
   return (
-    <div className={`aivy-waveform ${className || ""}`} aria-hidden="true">
+    <div className={`cosmicx-waveform ${className || ""}`} aria-hidden="true">
       {bars.map((h, i) => <span key={i} style={{ height: `${Math.round(h * 100)}%` }} />)}
     </div>
   );
@@ -279,7 +279,7 @@ export function Scrubber({ getRatio, onSeekRatio, registerFill, registerThumb, c
 
   const showSkeleton = loading && !dragging;
   const cls = [
-    "aivy-scrubber",
+    "cosmicx-scrubber",
     dragging ? "dragging" : "",
     waveformSeed ? "has-waveform" : "",
     showSkeleton ? "is-loading" : "",
@@ -352,8 +352,8 @@ export function VolumeControl({ showEndIcon = false, coneAtZero = false }) {
   }, [effective, setVolume]);
 
   return (
-    <div className={`aivy-vol ${bumping ? "is-bumping" : ""} ${dragging ? "dragging" : ""}`} ref={rootRef}>
-      <button className="aivy-icon-btn sm" onClick={toggleMute} aria-label={muted ? t("unmute") : t("mute")}>{coneAtZero ? <NpxVolLowIcon /> : <VolIcon size={17} />}</button>
+    <div className={`cosmicx-vol ${bumping ? "is-bumping" : ""} ${dragging ? "dragging" : ""}`} ref={rootRef}>
+      <button className="cosmicx-icon-btn sm" onClick={toggleMute} aria-label={muted ? t("unmute") : t("mute")}>{coneAtZero ? <NpxVolLowIcon /> : <VolIcon size={17} />}</button>
       <div
         ref={trackRef} className="track"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); setVolume(ratioFromEvent(e)); }}
@@ -404,13 +404,13 @@ export function useScrubberBindingStatic() {
 
 const NpxElapsed = memo(function NpxElapsed({ loading }) {
   const t = usePlayerTime();
-  return <span className="aivy-time">{loading ? "\u2013\u2013" : formatTime(t)}</span>;
+  return <span className="cosmicx-time">{loading ? "\u2013\u2013" : formatTime(t)}</span>;
 });
 
 const NpxRemaining = memo(function NpxRemaining({ loading, duration }) {
   const t = usePlayerTime();
   const remaining = Math.max(0, (duration || 0) - (t || 0));
-  return <span className="aivy-time right">{loading ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>;
+  return <span className="cosmicx-time right">{loading ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>;
 });
 
 const NpxLyricsTimedLive = memo(function NpxLyricsTimedLive(props) {
@@ -444,7 +444,7 @@ function TrackMenuArtistRow({ artist, onGo }) {
   const image = artist.image || artist.avatar || artist.thumbnail || info?.image || null;
   const target = artist.id || info?.id || (info ? artist.name : null);
   return (
-    <button className="aivy-trackmenu-link" disabled={!target} onClick={() => onGo(target)}>
+    <button className="cosmicx-trackmenu-link" disabled={!target} onClick={() => onGo(target)}>
       <span className="thumb round">
         {image && <SmartCover src={image} seed={String(artist.id || artist.name)} size={64} radius={999} style={{ width: "100%", height: "100%" }} />}
       </span>
@@ -467,12 +467,12 @@ function TrackMenuSheet({ menu, onClose }) {
   const run = (fn) => () => { onClose(); fn && fn(); };
 
   return createPortal(
-    <div className="aivy-trackmenu-backdrop" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onContextMenu={(e) => { e.preventDefault(); if (e.target === e.currentTarget) onClose(); }}>
-      <div className="aivy-trackmenu" role="dialog" aria-label={track.title}>
-        <div className="aivy-trackmenu-head">
+    <div className="cosmicx-trackmenu-backdrop" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onContextMenu={(e) => { e.preventDefault(); if (e.target === e.currentTarget) onClose(); }}>
+      <div className="cosmicx-trackmenu" role="dialog" aria-label={track.title}>
+        <div className="cosmicx-trackmenu-head">
           <span className="cover"><SmartCover src={track.cover} seed={track.id + track.title} size={96} radius={6} style={{ width: "100%", height: "100%" }} /></span>
           <div className="txt">
-            <div className="t">{track.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}{track.title}</div>
+            <div className="t">{track.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}{track.title}</div>
             <div className="a">{artistName || "\u2014"}</div>
           </div>
           <button className={`like ${isLiked ? "on" : ""}`} onClick={() => toggleLike(track)} aria-label={t("like")}>
@@ -480,36 +480,36 @@ function TrackMenuSheet({ menu, onClose }) {
           </button>
         </div>
 
-        <div className="aivy-trackmenu-list">
-          <button className="aivy-trackmenu-item" onClick={run(() => playSingle(track))}>
+        <div className="cosmicx-trackmenu-list">
+          <button className="cosmicx-trackmenu-item" onClick={run(() => playSingle(track))}>
             <Play size={20} fill="currentColor" /><span>{t("menuPlayNow")}</span>
           </button>
-          <button className="aivy-trackmenu-item" onClick={run(() => playNextInQueue(track))}>
+          <button className="cosmicx-trackmenu-item" onClick={run(() => playNextInQueue(track))}>
             <ListMusic size={20} /><span>{t("menuPlayNext")}</span>
           </button>
-          <button className="aivy-trackmenu-item" onClick={run(() => addToQueueEnd(track))}>
+          <button className="cosmicx-trackmenu-item" onClick={run(() => addToQueueEnd(track))}>
             <ListPlus size={20} /><span>{t("menuAddQueue")}</span>
           </button>
-          <button className="aivy-trackmenu-item" onClick={run(() => openAddToPlaylist(track))}>
+          <button className="cosmicx-trackmenu-item" onClick={run(() => openAddToPlaylist(track))}>
             <ListPlus size={20} /><span>{t("menuAddPlaylist")}</span><ChevronRight size={18} className="chev" />
           </button>
-          <button className="aivy-trackmenu-item" onClick={run(() => { shareTrack(track, pushToast, t); })}>
+          <button className="cosmicx-trackmenu-item" onClick={run(() => { shareTrack(track, pushToast, t); })}>
             <Share2 size={20} /><span>{t("menuShareSong")}</span>
           </button>
-          <button className="aivy-trackmenu-item" onClick={run(() => { navigator.clipboard?.writeText(buildShareUrl(track)); pushToast(t("linkCopied")); })}>
+          <button className="cosmicx-trackmenu-item" onClick={run(() => { navigator.clipboard?.writeText(buildShareUrl(track)); pushToast(t("linkCopied")); })}>
             <Copy size={20} /><span>{t("menuCopyLink")}</span>
           </button>
           {removeItem && (
-            <button className="aivy-trackmenu-item danger" onClick={run(removeItem.onSelect)}>
+            <button className="cosmicx-trackmenu-item danger" onClick={run(removeItem.onSelect)}>
               <X size={20} /><span>{removeItem.label}</span>
             </button>
           )}
         </div>
 
         {(albumTitle || allArtists.length > 0) && (
-          <div className="aivy-trackmenu-foot">
+          <div className="cosmicx-trackmenu-foot">
             {albumTitle && (
-              <button className="aivy-trackmenu-link" disabled={!track.album?.id} onClick={run(() => navigate("album", { params: { id: track.album.id } }))}>
+              <button className="cosmicx-trackmenu-link" disabled={!track.album?.id} onClick={run(() => navigate("album", { params: { id: track.album.id } }))}>
                 <span className="thumb"><SmartCover src={track.cover} seed={track.id + track.title} size={64} radius={4} style={{ width: "100%", height: "100%" }} /></span>
                 <span className="txt"><small>{t("albumLabel")}</small><b>{albumTitle}</b></span>
               </button>
@@ -528,19 +528,19 @@ function MenuSheet({ menu, onClose }) {
   const sheet = menu.items.sheet;
   const run = (fn) => () => { onClose(); fn && fn(); };
   return createPortal(
-    <div className="aivy-trackmenu-backdrop" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onContextMenu={(e) => { e.preventDefault(); if (e.target === e.currentTarget) onClose(); }}>
-      <div className="aivy-trackmenu" role="dialog" aria-label={sheet.title}>
-        <div className="aivy-trackmenu-head">
+    <div className="cosmicx-trackmenu-backdrop" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onContextMenu={(e) => { e.preventDefault(); if (e.target === e.currentTarget) onClose(); }}>
+      <div className="cosmicx-trackmenu" role="dialog" aria-label={sheet.title}>
+        <div className="cosmicx-trackmenu-head">
           <span className="cover"><SmartCover src={sheet.cover} seed={sheet.seed || sheet.title} size={96} radius={6} style={{ width: "100%", height: "100%" }} /></span>
           <div className="txt">
             <div className="t">{sheet.title}</div>
             {sheet.subtitle ? <div className="a">{sheet.subtitle}</div> : null}
           </div>
         </div>
-        <div className="aivy-trackmenu-list">
+        <div className="cosmicx-trackmenu-list">
           {menu.items.map((item, i) => (
-            item.divider ? <div key={i} className="aivy-trackmenu-divider" /> : (
-              <button key={i} className={`aivy-trackmenu-item ${item.danger ? "danger" : ""}`} disabled={item.disabled} onClick={run(item.onSelect)}>
+            item.divider ? <div key={i} className="cosmicx-trackmenu-divider" /> : (
+              <button key={i} className={`cosmicx-trackmenu-item ${item.danger ? "danger" : ""}`} disabled={item.disabled} onClick={run(item.onSelect)}>
                 {item.icon}<span>{item.label}</span>
               </button>
             )
@@ -576,10 +576,10 @@ export function GlobalContextMenu() {
   const top = Math.min(contextMenu.y, window.innerHeight - contextMenu.items.length * 38 - 16);
 
   return (
-    <div ref={menuRef} className="aivy-ctxmenu" style={{ top, left, width: menuW }}>
+    <div ref={menuRef} className="cosmicx-ctxmenu" style={{ top, left, width: menuW }}>
       {contextMenu.items.map((item, i) => (
-        item.divider ? <div key={i} className="aivy-ctxmenu-divider" /> : (
-          <button key={i} className="aivy-menu-item" onClick={() => { item.onSelect?.(); closeContextMenu(); }} disabled={item.disabled}>
+        item.divider ? <div key={i} className="cosmicx-ctxmenu-divider" /> : (
+          <button key={i} className="cosmicx-menu-item" onClick={() => { item.onSelect?.(); closeContextMenu(); }} disabled={item.disabled}>
             {item.icon}<span>{item.label}</span>
           </button>
         )
@@ -673,23 +673,23 @@ export function CustomSelect({ value, options, onChange, placeholder, className 
   }, [rect, options.length]);
 
   return (
-    <div className={`aivy-cselect ${className}`}>
+    <div className={`cosmicx-cselect ${className}`}>
       <button
         type="button"
         ref={triggerRef}
-        className={`aivy-cselect-trigger ${open ? "is-open" : ""} ${disabled ? "is-disabled" : ""}`}
+        className={`cosmicx-cselect-trigger ${open ? "is-open" : ""} ${disabled ? "is-disabled" : ""}`}
         onClick={toggle}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-disabled={disabled || undefined}
       >
-        <span className="aivy-cselect-value">{selected ? selected.label : (placeholder || "")}</span>
-        <ChevronDown size={15} className="aivy-cselect-chevron" />
+        <span className="cosmicx-cselect-value">{selected ? selected.label : (placeholder || "")}</span>
+        <ChevronDown size={15} className="cosmicx-cselect-chevron" />
       </button>
       {showMenu && createPortal(
         <div
           ref={menuRef}
-          className={`aivy-cselect-menu ${closing ? "is-closing" : "is-opening"}`}
+          className={`cosmicx-cselect-menu ${closing ? "is-closing" : "is-opening"}`}
           style={menuStyle}
           role="listbox"
         >
@@ -698,12 +698,12 @@ export function CustomSelect({ value, options, onChange, placeholder, className 
               key={o.value}
               role="option"
               aria-selected={o.value === value}
-              className={`aivy-cselect-option ${o.value === value ? "is-selected" : ""} ${i === highlight ? "is-highlighted" : ""}`}
+              className={`cosmicx-cselect-option ${o.value === value ? "is-selected" : ""} ${i === highlight ? "is-highlighted" : ""}`}
               onMouseEnter={() => setHighlight(i)}
               onClick={() => { onChange(o.value); doClose(); triggerRef.current?.focus(); }}
             >
               <span>{o.label}</span>
-              {o.value === value && <Check size={14} className="aivy-cselect-check" />}
+              {o.value === value && <Check size={14} className="cosmicx-cselect-check" />}
             </div>
           ))}
         </div>,
@@ -715,18 +715,18 @@ export function CustomSelect({ value, options, onChange, placeholder, className 
 
 export function Checkbox({ checked, onChange, label, disabled = false, className = "" }) {
   return (
-    <label className={`aivy-checkbox ${checked ? "is-checked" : ""} ${disabled ? "is-disabled" : ""} ${className}`}>
+    <label className={`cosmicx-checkbox ${checked ? "is-checked" : ""} ${disabled ? "is-disabled" : ""} ${className}`}>
       <button
         type="button"
-        className="aivy-checkbox-box"
+        className="cosmicx-checkbox-box"
         role="checkbox"
         aria-checked={checked}
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
       >
-        <Check size={13} className="aivy-checkbox-mark" />
+        <Check size={13} className="cosmicx-checkbox-mark" />
       </button>
-      {label && <span className="aivy-checkbox-label">{label}</span>}
+      {label && <span className="cosmicx-checkbox-label">{label}</span>}
     </label>
   );
 }
@@ -796,7 +796,7 @@ export function TrackRow({ track, index, list, showIndex = true, showThumb = tru
   const items = useTrackMenuItems(track, { onRemove, removeLabel });
   // Di layar HP judul diberi satu baris penuh; badge Explicit + kualitas pindah ke baris artis (pola Spotify).
   const compact = useIsMobile(600);
-  const explicitBadge = track.explicit ? <span className="aivy-explicit-badge" title="Explicit" aria-label="Explicit">E</span> : null;
+  const explicitBadge = track.explicit ? <span className="cosmicx-explicit-badge" title="Explicit" aria-label="Explicit">E</span> : null;
 
   const handlePlay = () => {
     if (isCurrent) { togglePlay(); return; }
@@ -808,7 +808,7 @@ export function TrackRow({ track, index, list, showIndex = true, showThumb = tru
   const handleContext = (e) => { e.preventDefault(); openContextMenu(e.clientX, e.clientY, items); };
 
   return (
-    <div className={`aivy-row ${isCurrent ? "is-current" : ""} ${showThumb ? "" : "is-no-thumb"}`} onContextMenu={handleContext} onPointerEnter={() => { loadTrackArtists(track); }}>
+    <div className={`cosmicx-row ${isCurrent ? "is-current" : ""} ${showThumb ? "" : "is-no-thumb"}`} onContextMenu={handleContext} onPointerEnter={() => { loadTrackArtists(track); }}>
       {showIndex && (
         <div className="idx" onClick={showThumb ? undefined : handlePlay}>
           <span className="num">{index + 1}</span>
@@ -854,8 +854,8 @@ export function TrackRow({ track, index, list, showIndex = true, showThumb = tru
       )}
       <div className="right">
         <div className={`row-actions ${isLiked ? "liked" : ""}`}>
-          <button className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`} onClick={() => toggleLike(track)} aria-label={t("like")}><Heart size={15} fill={isLiked ? "currentColor" : "none"} /></button>
-          <button className="aivy-icon-btn sm" onClick={handleContext} aria-label={t("menuMore")}><MoreHorizontal size={15} /></button>
+          <button className={`cosmicx-icon-btn sm ${isLiked ? "active" : ""}`} onClick={() => toggleLike(track)} aria-label={t("like")}><Heart size={15} fill={isLiked ? "currentColor" : "none"} /></button>
+          <button className="cosmicx-icon-btn sm" onClick={handleContext} aria-label={t("menuMore")}><MoreHorizontal size={15} /></button>
         </div>
         <span className="dur font-mono">{formatDuration(track.duration)}</span>
       </div>
@@ -894,14 +894,14 @@ function CardTrackBase({ track, list }) {
     }
   };
   return (
-    <div className={`aivy-card ${blur.className}`} style={blur.style} onContextMenu={(e) => { e.preventDefault(); openContextMenu(e.clientX, e.clientY, items); }}>
+    <div className={`cosmicx-card ${blur.className}`} style={blur.style} onContextMenu={(e) => { e.preventDefault(); openContextMenu(e.clientX, e.clientY, items); }}>
       <div className="art-wrap">
         <SmartCover src={track.cover} seed={track.id + track.title} size={140} radius={8} style={{ width: "100%", height: "auto", aspectRatio: "1 / 1" }} />
-        <button className="aivy-card-play" onClick={handlePlay} aria-label="Putar">{isCurrent && isPlaying ? <Pause size={16} /> : <Play size={16} />}</button>
+        <button className="cosmicx-card-play" onClick={handlePlay} aria-label="Putar">{isCurrent && isPlaying ? <Pause size={16} /> : <Play size={16} />}</button>
       </div>
       <MarqueeText
         as="div" className="title" text={track.title}
-        prefix={track.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+        prefix={track.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
           snug
       />
       <div className="sub">{track.artist?.name}</div>
@@ -1027,15 +1027,15 @@ export function MarqueeText({ text, className = "", as: Tag = "span", prefix = n
   const animate = (isMobile || always) && overflow;
 
   return (
-    <Tag className={`aivy-marquee-row ${snug ? "is-snug " : ""}${className}`} onClick={onClick} style={style}>
+    <Tag className={`cosmicx-marquee-row ${snug ? "is-snug " : ""}${className}`} onClick={onClick} style={style}>
       {prefix}
-      <span ref={wrapRef} className="aivy-marquee">
+      <span ref={wrapRef} className="cosmicx-marquee">
         <span
-          className={`aivy-marquee-track ${animate ? "is-animating" : ""} ${always ? "is-always" : ""}`}
+          className={`cosmicx-marquee-track ${animate ? "is-animating" : ""} ${always ? "is-always" : ""}`}
           style={animate ? { animationDuration: `${duration}s` } : undefined}
         >
-          <span ref={segRef} className="aivy-marquee-seg">{text}</span>
-          {animate && <span className="aivy-marquee-seg" aria-hidden="true">{text}</span>}
+          <span ref={segRef} className="cosmicx-marquee-seg">{text}</span>
+          {animate && <span className="cosmicx-marquee-seg" aria-hidden="true">{text}</span>}
         </span>
       </span>
       {suffix}
@@ -1056,13 +1056,13 @@ function CardAlbumBase({ album }) {
     if (full?.tracks?.length) playList(full.tracks, 0);
   };
   return (
-    <div className={`aivy-card ${compact ? "is-compact" : ""} ${blur.className}`} onClick={() => navigate("album", { params: { id: album.id } })} style={{ cursor: "pointer", ...blur.style }}>
+    <div className={`cosmicx-card ${compact ? "is-compact" : ""} ${blur.className}`} onClick={() => navigate("album", { params: { id: album.id } })} style={{ cursor: "pointer", ...blur.style }}>
       <div className="art-wrap">
         <SmartCover src={album.cover} seed={"album" + album.id + album.title} size={compact ? 96 : 220} radius={compact ? 6 : 8} style={{ width: "100%", height: "auto", aspectRatio: "1 / 1" }} />
-        <button className="aivy-card-play" onClick={handlePlay} aria-label="Putar album"><Play size={compact ? 13 : 16} /></button>
+        <button className="cosmicx-card-play" onClick={handlePlay} aria-label="Putar album"><Play size={compact ? 13 : 16} /></button>
       </div>
       <div className="title">
-        {album.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+        {album.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
         {album.title}
       </div>
       {!compact && <div className="sub">{album.artist?.name || album.artistLine || ""}{album.releaseDate ? ` \u00b7 ${String(album.releaseDate).slice(0, 4)}` : ""}</div>}
@@ -1079,7 +1079,7 @@ function CardArtistBase({ artist }) {
   const blur = thumbBlur(artist.image);
   if (compact) {
     return (
-      <div className={`aivy-card aivy-card-artist is-compact is-row ${blur.className}`} onClick={() => navigate("artist", { params: { id: artist.id } })} style={{ cursor: "pointer", ...blur.style }}>
+      <div className={`cosmicx-card cosmicx-card-artist is-compact is-row ${blur.className}`} onClick={() => navigate("artist", { params: { id: artist.id } })} style={{ cursor: "pointer", ...blur.style }}>
         <div className="art-wrap round">
           <SmartCover src={artist.image} seed={"artist" + artist.id + artist.name} size={44} radius={999} style={{ width: 44, height: 44, borderRadius: "50%" }} />
         </div>
@@ -1091,7 +1091,7 @@ function CardArtistBase({ artist }) {
     );
   }
   return (
-    <div className={`aivy-card ${blur.className}`} onClick={() => navigate("artist", { params: { id: artist.id } })} style={{ cursor: "pointer", ...blur.style }}>
+    <div className={`cosmicx-card ${blur.className}`} onClick={() => navigate("artist", { params: { id: artist.id } })} style={{ cursor: "pointer", ...blur.style }}>
       <div className="art-wrap round">
         <SmartCover src={artist.image} seed={"artist" + artist.id + artist.name} size={180} radius={999} style={{ width: "100%", height: "100%", aspectRatio: "1 / 1", borderRadius: "50%" }} />
       </div>
@@ -1132,20 +1132,20 @@ export function HoverRail({ children, className = "", step = 0.86 }) {
   };
 
   return (
-    <div className={`aivy-hoverrail ${className}`}>
+    <div className={`cosmicx-hoverrail ${className}`}>
       <button
         type="button"
-        className="aivy-hoverrail-btn prev"
+        className="cosmicx-hoverrail-btn prev"
         onClick={() => scrollBy(-1)}
         disabled={edge.start}
         aria-label="Sebelumnya"
       >
         <ChevronLeft size={20} />
       </button>
-      <div className="aivy-hoverrail-track" ref={ref}>{children}</div>
+      <div className="cosmicx-hoverrail-track" ref={ref}>{children}</div>
       <button
         type="button"
-        className="aivy-hoverrail-btn next"
+        className="cosmicx-hoverrail-btn next"
         onClick={() => scrollBy(1)}
         disabled={edge.end}
         aria-label="Berikutnya"
@@ -1160,8 +1160,8 @@ export function ToastHost({ isMobile }) {
   const { toasts } = useUI();
   if (!toasts.length) return null;
   return (
-    <div className={`aivy-toast-host ${isMobile ? "is-mobile" : ""}`}>
-      {toasts.map((t) => <div key={t.id} className="aivy-toast">{t.message}</div>)}
+    <div className={`cosmicx-toast-host ${isMobile ? "is-mobile" : ""}`}>
+      {toasts.map((t) => <div key={t.id} className="cosmicx-toast">{t.message}</div>)}
     </div>
   );
 }
@@ -1333,7 +1333,7 @@ function AddToPlaylistSheet({ targets, onClose }) {
           </div>
         )}
 
-        <div className="sp-atp-list aivy-scroll">
+        <div className="sp-atp-list cosmicx-scroll">
           {creating ? (
             <div className="sp-atp-create">
               <span className="sp-plcover sp-atp-plus" style={{ width: 48, height: 48, borderRadius: 6 }}><Plus size={22} /></span>
@@ -1391,14 +1391,14 @@ export function ConfirmDialog(
   const { t } = useUI();
   if (!open) return null;
   return (
-    <div className="aivy-modal-backdrop" onClick={onCancel}>
-      <div className="aivy-modal aivy-confirm-modal" onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true">
-        <div className="aivy-confirm-icon"><AlertTriangle size={22} color="var(--berry)" /></div>
-        <div className="aivy-modal-title">{title}</div>
-        {message && <p className="aivy-confirm-msg">{message}</p>}
-        <div className="aivy-confirm-actions">
-          <button className="aivy-btn-ghost" onClick={onCancel}>{cancelLabel || t("cancel")}</button>
-          <button className={`aivy-btn-primary ${danger ? "danger" : ""}`} onClick={onConfirm}>{confirmLabel || t("confirmDeleteDefault")}</button>
+    <div className="cosmicx-modal-backdrop" onClick={onCancel}>
+      <div className="cosmicx-modal cosmicx-confirm-modal" onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true">
+        <div className="cosmicx-confirm-icon"><AlertTriangle size={22} color="var(--berry)" /></div>
+        <div className="cosmicx-modal-title">{title}</div>
+        {message && <p className="cosmicx-confirm-msg">{message}</p>}
+        <div className="cosmicx-confirm-actions">
+          <button className="cosmicx-btn-ghost" onClick={onCancel}>{cancelLabel || t("cancel")}</button>
+          <button className={`cosmicx-btn-primary ${danger ? "danger" : ""}`} onClick={onConfirm}>{confirmLabel || t("confirmDeleteDefault")}</button>
         </div>
       </div>
     </div>
@@ -1407,11 +1407,11 @@ export function ConfirmDialog(
 
 export function SkeletonTrackRow() {
   return (
-    <div className="aivy-skel-row">
-      <div className="aivy-skel-thumb aivy-skeleton" />
-      <div className="aivy-skel-lines">
-        <div className="aivy-skel-line w60 aivy-skeleton" />
-        <div className="aivy-skel-line w35 aivy-skeleton" />
+    <div className="cosmicx-skel-row">
+      <div className="cosmicx-skel-thumb cosmicx-skeleton" />
+      <div className="cosmicx-skel-lines">
+        <div className="cosmicx-skel-line w60 cosmicx-skeleton" />
+        <div className="cosmicx-skel-line w35 cosmicx-skeleton" />
       </div>
     </div>
   );
@@ -1422,18 +1422,18 @@ export function SkeletonList({ count = 8 }) {
 
 export function SkeletonHeroPage({ round = false, rows = 6 }) {
   return (
-    <div className="aivy-view-enter aivy-skel-hero-page">
-      <div className="aivy-hero">
-        <div className={`aivy-skel-hero-art aivy-skeleton ${round ? "round" : ""}`} />
-        <div className="aivy-hero-meta" style={{ flex: 1, minWidth: 0 }}>
-          <div className="aivy-skel-line w35 aivy-skeleton" style={{ height: 12, marginBottom: 14 }} />
-          <div className="aivy-skel-line aivy-skeleton" style={{ height: 30, width: "70%", marginBottom: 10 }} />
-          <div className="aivy-skel-line w35 aivy-skeleton" style={{ height: 12 }} />
+    <div className="cosmicx-view-enter cosmicx-skel-hero-page">
+      <div className="cosmicx-hero">
+        <div className={`cosmicx-skel-hero-art cosmicx-skeleton ${round ? "round" : ""}`} />
+        <div className="cosmicx-hero-meta" style={{ flex: 1, minWidth: 0 }}>
+          <div className="cosmicx-skel-line w35 cosmicx-skeleton" style={{ height: 12, marginBottom: 14 }} />
+          <div className="cosmicx-skel-line cosmicx-skeleton" style={{ height: 30, width: "70%", marginBottom: 10 }} />
+          <div className="cosmicx-skel-line w35 cosmicx-skeleton" style={{ height: 12 }} />
         </div>
       </div>
-      <div className="aivy-hero-actions">
-        <div className="aivy-skeleton" style={{ width: 52, height: 52, borderRadius: "50%" }} />
-        <div className="aivy-skeleton" style={{ width: 90, height: 36, borderRadius: "var(--radius-pill, 999px)" }} />
+      <div className="cosmicx-hero-actions">
+        <div className="cosmicx-skeleton" style={{ width: 52, height: 52, borderRadius: "50%" }} />
+        <div className="cosmicx-skeleton" style={{ width: 90, height: 36, borderRadius: "var(--radius-pill, 999px)" }} />
       </div>
       <SkeletonList count={rows} />
     </div>
@@ -1453,14 +1453,14 @@ export function TransportButtons({ big = false, minimal = false, variant = "defa
   const handleNext = () => { next(false); setPulse("next"); };
   const clearPulse = () => setPulse(null);
   return (
-    <div className="aivy-transport-btns">
-      {!minimal && <button className={`aivy-icon-btn ${shuffle ? "active" : ""}`} onClick={toggleShuffle} aria-label={t("shuffle")} aria-pressed={shuffle} disabled={!!room}><Shuffle size={big ? 18 : 16} /></button>}
-      <button className={`aivy-icon-btn skip-prev ${pulse === "prev" ? "is-pulsing" : ""}`} onClick={handlePrev} onAnimationEnd={clearPulse} disabled={!currentTrack || controlLocked} aria-label={t("previous")}><PrevIcon size={big ? 22 : 18} fill="currentColor" /></button>
-      <button className="aivy-play-btn" onClick={togglePlay} disabled={!currentTrack || controlLocked} aria-label={isPlaying ? t("pause") : t("play")}>
+    <div className="cosmicx-transport-btns">
+      {!minimal && <button className={`cosmicx-icon-btn ${shuffle ? "active" : ""}`} onClick={toggleShuffle} aria-label={t("shuffle")} aria-pressed={shuffle} disabled={!!room || !currentTrack}><Shuffle size={big ? 18 : 16} /></button>}
+      <button className={`cosmicx-icon-btn skip-prev ${pulse === "prev" ? "is-pulsing" : ""}`} onClick={handlePrev} onAnimationEnd={clearPulse} disabled={!currentTrack || controlLocked} aria-label={t("previous")}><PrevIcon size={big ? 22 : 18} fill="currentColor" /></button>
+      <button className="cosmicx-play-btn" onClick={togglePlay} disabled={!currentTrack || controlLocked} aria-label={isPlaying ? t("pause") : t("play")}>
         {isPlaying ? <Pause size={big ? 24 : 16} fill="currentColor" /> : <Play size={big ? 24 : 16} fill="currentColor" />}
       </button>
-      <button className={`aivy-icon-btn skip-next ${pulse === "next" ? "is-pulsing" : ""}`} onClick={handleNext} onAnimationEnd={clearPulse} disabled={!currentTrack || controlLocked} aria-label={t("next")}><NextIcon size={big ? 22 : 18} fill="currentColor" /></button>
-      {!minimal && <button className={`aivy-icon-btn ${repeat !== "off" ? "active" : ""}`} onClick={cycleRepeat} aria-label={t("repeat")} aria-pressed={repeat !== "off"} disabled={!!room}><RepeatIcon size={big ? 18 : 16} /></button>}
+      <button className={`cosmicx-icon-btn skip-next ${pulse === "next" ? "is-pulsing" : ""}`} onClick={handleNext} onAnimationEnd={clearPulse} disabled={!currentTrack || controlLocked} aria-label={t("next")}><NextIcon size={big ? 22 : 18} fill="currentColor" /></button>
+      {!minimal && <button className={`cosmicx-icon-btn ${repeat !== "off" ? "active" : ""}`} onClick={cycleRepeat} aria-label={t("repeat")} aria-pressed={repeat !== "off"} disabled={!!room || !currentTrack}><RepeatIcon size={big ? 18 : 16} /></button>}
     </div>
   );
 }
@@ -1530,7 +1530,7 @@ function PlayerMoreMenu({ track }) {
   return (
     <>
       <button
-        ref={btnRef} type="button" className={`aivy-icon-btn sm am-more-btn ${open ? "is-open" : ""}`}
+        ref={btnRef} type="button" className={`cosmicx-icon-btn sm am-more-btn ${open ? "is-open" : ""}`}
         onClick={toggle} disabled={!track}
         aria-haspopup="menu" aria-expanded={open}
         aria-label={t("moreOptions", "More options")} title={t("moreOptions", "More options")}
@@ -1570,7 +1570,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
   const openFull = onOpenFullscreen || onOpenNowPlaying;
   const handleDisplayClick = (e) => {
     if (!currentTrack || !openFull) return;
-    if (e.target.closest("button, a, .aivy-scrubber-row, .meta .a")) return;
+    if (e.target.closest("button, a, .cosmicx-scrubber-row, .meta .a")) return;
     openFull();
   };
   const albumTitle = currentTrack ? (currentTrack.album?.title || currentTrack.albumTitle || "") : "";
@@ -1603,18 +1603,18 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
   }, [refract, settings.liquidGlass]);
 
   return (
-    <div ref={barRef} className={`aivy-player ${isPlaying ? "is-playing" : ""} ${lg === "ready" ? "lg-ready" : ""}`}>
+    <div ref={barRef} className={`cosmicx-player ${isPlaying ? "is-playing" : ""} ${lg === "ready" ? "lg-ready" : ""}`}>
       {refract && <LiquidGlassDefs ids={LG_PLAYER_IDS} />}
       <GlassLayers />
-      <div className="aivy-player-transport">
+      <div className="cosmicx-player-transport">
         <TransportButtons />
       </div>
-      <div className={`aivy-player-display am-display ${currentTrack ? "is-clickable" : ""}`} onClick={handleDisplayClick}>
-        <div className="now am-info">
+      <div className={`cosmicx-player-display am-display ${currentTrack ? "is-clickable" : ""}`} onClick={handleDisplayClick}>
+        <div className={`now am-info ${currentTrack ? "" : "is-empty"}`}>
           {currentTrack ? (
             <>
               <span
-                className={`aivy-player-cover ${settings.cdCoverSpin ? "cd-spin" : ""} ${settings.noRoundCover ? "no-round" : ""}`}
+                className={`cosmicx-player-cover ${settings.cdCoverSpin ? "cd-spin" : ""} ${settings.noRoundCover ? "no-round" : ""}`}
                 role="button" tabIndex={0} aria-label={settings.language === "en" ? "Open now playing" : "Buka sedang diputar"}
                 onKeyDown={(e) => { if (e.key === "Enter") openFull?.(); }}
               >
@@ -1623,7 +1623,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
               <div className="meta">
                 <MarqueeText
                   as="span" className="t" text={currentTrack.title} always
-                  prefix={currentTrack.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+                  prefix={currentTrack.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
                 />
                 <MarqueeText
                   as="span" className="a" text={artistLine} always
@@ -1633,26 +1633,25 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
               {isPreviewClip && <span className="am-preview">{t("playerPreviewBadge", "Preview")}</span>}
             </>
           ) : (
-            <>
-              <div className="aivy-player-cover-empty">
-                <StarMark size={18} color="var(--ink-faint)" />
-              </div>
-              <span className="placeholder">{t("nothingPlaying")}</span>
-            </>
+            <CosmicxLogo size={22} color="currentColor" className="cosmicx-player-empty-logo" />
           )}
         </div>
-        <PlayerMoreMenu track={currentTrack} />
-        <span className="am-time left font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(currentTime)}</span>
-        <span className="am-time right font-mono">{loadingAudio ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
-        <div className="aivy-scrubber-row">
-          <Scrubber
-            getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} loading={loadingAudio}
-            waveformSeed={settings.waveformSeekbar && currentTrack ? String(currentTrack.id || currentTrack.title || "") : null}
-          />
-        </div>
+        {currentTrack && (
+          <>
+            <PlayerMoreMenu track={currentTrack} />
+            <span className="am-time left font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(currentTime)}</span>
+            <span className="am-time right font-mono">{loadingAudio ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
+            <div className="cosmicx-scrubber-row">
+              <Scrubber
+                getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} loading={loadingAudio}
+                waveformSeed={settings.waveformSeekbar ? String(currentTrack.id || currentTrack.title || "") : null}
+              />
+            </div>
+          </>
+        )}
       </div>
-      <div className="aivy-player-right">
-        <button className={`aivy-icon-btn sm ${mobileQueueOpen ? "active" : ""}`} onClick={handleQueueClick} aria-label={t("lyricsQueueBtn")} aria-pressed={mobileQueueOpen} title={t("lyricsQueueBtn")}><ListMusic size={17} /></button>
+      <div className="cosmicx-player-right">
+        <button className={`cosmicx-icon-btn sm ${mobileQueueOpen ? "active" : ""}`} onClick={handleQueueClick} aria-label={t("lyricsQueueBtn")} aria-pressed={mobileQueueOpen} title={t("lyricsQueueBtn")}><ListMusic size={17} /></button>
         <VolumeControl />
       </div>
     </div>
@@ -1696,7 +1695,7 @@ export function MiniPlayer({ onExpand }) {
       </span>
       <div key={`m-${currentTrack.id}`} className="sp-mini-meta">
         <div className="t-row">
-          {currentTrack.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+          {currentTrack.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
           <span className="t">{currentTrack.title}</span>
         </div>
         <span className="a">{currentTrack.artist?.name}</span>
@@ -1716,7 +1715,7 @@ export function MiniPlayer({ onExpand }) {
           onPointerDown={(e) => e.stopPropagation()}
           aria-label={isPlaying ? t("pause") : t("play")}
         >
-          <span key={isPlaying ? "pause" : "play"} className="aivy-swap-icon">
+          <span key={isPlaying ? "pause" : "play"} className="cosmicx-swap-icon">
             {isPlaying ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}
           </span>
         </button>
@@ -1739,17 +1738,17 @@ export function MobileNowPlayingIconRow({ lyricsActive, onToggleLyrics, lyricsDi
   const { shuffle, toggleShuffle, repeat, cycleRepeat, room } = usePlayer();
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
   const handleAirplay = () => pushToast(t("airplayUnavailable", "Output perangkat tidak tersedia di browser"));
-  const airplayBtn = <button className="aivy-icon-btn" onClick={handleAirplay} aria-label="AirPlay"><Airplay size={18} /></button>;
+  const airplayBtn = <button className="cosmicx-icon-btn" onClick={handleAirplay} aria-label="AirPlay"><Airplay size={18} /></button>;
   const modePill = (
-    <div className="aivy-sheet-pill">
-      <button className={`aivy-icon-btn ${shuffle ? "active" : ""}`} onClick={toggleShuffle} aria-label={t("shuffle")} aria-pressed={shuffle} disabled={!!room}><Shuffle size={18} /></button>
-      <button className={`aivy-icon-btn ${repeat !== "off" ? "active" : ""}`} onClick={cycleRepeat} aria-label={t("repeat")} aria-pressed={repeat !== "off"} disabled={!!room}><RepeatIcon size={18} /></button>
+    <div className="cosmicx-sheet-pill">
+      <button className={`cosmicx-icon-btn ${shuffle ? "active" : ""}`} onClick={toggleShuffle} aria-label={t("shuffle")} aria-pressed={shuffle} disabled={!!room}><Shuffle size={18} /></button>
+      <button className={`cosmicx-icon-btn ${repeat !== "off" ? "active" : ""}`} onClick={cycleRepeat} aria-label={t("repeat")} aria-pressed={repeat !== "off"} disabled={!!room}><RepeatIcon size={18} /></button>
     </div>
   );
   return (
-    <div className="aivy-sheet-icon-row">
+    <div className="cosmicx-sheet-icon-row">
       <button
-        className={`aivy-icon-btn ${lyricsActive ? "active" : ""}`}
+        className={`cosmicx-icon-btn ${lyricsActive ? "active" : ""}`}
         onClick={onToggleLyrics}
         disabled={lyricsDisabled}
         aria-label={t("lyrics")}
@@ -1758,7 +1757,7 @@ export function MobileNowPlayingIconRow({ lyricsActive, onToggleLyrics, lyricsDi
         <MessageSquareQuote size={18} />
       </button>
       {pill ? modePill : airplayBtn}
-      <button className="aivy-icon-btn" onClick={onOpenQueue} aria-label={t("openQueue")}><ListMusic size={18} /></button>
+      <button className="cosmicx-icon-btn" onClick={onOpenQueue} aria-label={t("openQueue")}><ListMusic size={18} /></button>
     </div>
   );
 }
@@ -2074,7 +2073,7 @@ export function VisualizerCanvas({ style, mode = "solid", sensitivity = 60, brig
     return () => { cancelAnimationFrame(rafRef.current); ro.disconnect(); };
   }, [style, mode, sensitivity, brightness, preset, getAnalyser, isPlaying, running]);
 
-  return <canvas ref={canvasRef} className={`aivy-visualizer-canvas ${mode}`} style={{ height }} />;
+  return <canvas ref={canvasRef} className={`cosmicx-visualizer-canvas ${mode}`} style={{ height }} />;
 }
 
 export function NowPlayingVisualizer({ running = true }) {
@@ -2189,7 +2188,7 @@ const NPX_FALLBACK_LANGS = [
 function useNpxLyricsInfo(enabled, trackKey) {
   const [info, setInfo] = useState({ line: "", source: "", has: false, roman: false, trans: false, lang: "en" });
   const read = useCallback(() => {
-    const el = typeof document !== "undefined" ? document.getElementById("aivy-am-lyrics-mobile") : null;
+    const el = typeof document !== "undefined" ? document.getElementById("cosmicx-am-lyrics-mobile") : null;
     if (!el) return null;
     let line = "";
     try {
@@ -2245,7 +2244,7 @@ function useNpxLyricLines(enabled, trackKey) {
     setLines([]);
     if (!enabled) return undefined;
     const getRaw = () => {
-      const el = typeof document !== "undefined" ? document.getElementById("aivy-am-lyrics-mobile") : null;
+      const el = typeof document !== "undefined" ? document.getElementById("cosmicx-am-lyrics-mobile") : null;
       return el && Array.isArray(el.lyrics) ? el.lyrics : null;
     };
     const stale = trackChanged ? getRaw() : null;
@@ -2572,7 +2571,7 @@ function NpxQueueView({ active, currentTrack, onCollapse }) {
 
   return (
     <div className={`npx-queue ${active ? "is-active" : ""}`} aria-hidden={!active}>
-      <div className="npx-q-scroll aivy-scroll" ref={scRef} onScroll={onScroll}>
+      <div className="npx-q-scroll cosmicx-scroll" ref={scRef} onScroll={onScroll}>
         <div className="npx-q-label first">{t("npQueueNow")}</div>
         {currentTrack && (
           <NpxQueueRow track={currentTrack} current onRemove={() => next(false)} />
@@ -2644,7 +2643,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
   const qualityInfo = qualityDialogInfo(techFormat, formatLabel, settings.language === "en" ? "en" : "id");
   const openAudioSettings = () => {
     setQualityOpen(false);
-    try { window.sessionStorage.setItem("aivy.settingsTab", "audio"); } catch {}
+    try { window.sessionStorage.setItem("cosmicx.settingsTab", "audio"); } catch {}
     onClose();
     navigate("settings");
   };
@@ -2793,7 +2792,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
     if (!lyricsMode) return;
     // ensure lyrics pane gets focus on active line ASAP after opening
     const t = setTimeout(() => {
-      const el = document.getElementById("aivy-am-lyrics-mobile");
+      const el = document.getElementById("cosmicx-am-lyrics-mobile");
       if (el && typeof el.resumeAutoScroll === "function") {
         try { el.resumeAutoScroll(); } catch {}
       }
@@ -2826,7 +2825,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
     if (lyricsOpen) toggleLyrics();
   };
   const toggleLyricsLayer = (kind) => {
-    const el = document.getElementById("aivy-am-lyrics-mobile");
+    const el = document.getElementById("cosmicx-am-lyrics-mobile");
     if (!el) return;
     try {
       const fn = kind === "roman" ? el.toggleRomanization : el.toggleTranslation;
@@ -2840,7 +2839,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
   }, []);
   const currentLangLabel = (lyricsLangs.find((l) => l.code === lyricsInfo.lang) || lyricsLangs[0] || { label: "" }).label;
   const pickLyricsLang = (code) => {
-    const el = document.getElementById("aivy-am-lyrics-mobile");
+    const el = document.getElementById("cosmicx-am-lyrics-mobile");
     setLangMenuOpen(false);
     if (!el || typeof el.changeTranslationLang !== "function") return;
     try {
@@ -2857,7 +2856,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
   })();
 
   const scrollToActiveLyric = () => {
-    const el = document.getElementById("aivy-am-lyrics-mobile");
+    const el = document.getElementById("cosmicx-am-lyrics-mobile");
     if (!el) return;
     if (typeof el.resumeAutoScroll === "function") {
       el.resumeAutoScroll();
@@ -2872,7 +2871,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
     let tries = 0;
 
     const attach = () => {
-      const el = document.getElementById("aivy-am-lyrics-mobile");
+      const el = document.getElementById("cosmicx-am-lyrics-mobile");
       const container = el?.lyricsContainer;
       if (!container) {
         if (tries++ < 12) retryTimer = setTimeout(attach, 180);
@@ -2909,7 +2908,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
   const showSheetVisualizer = !!settings.visualizerEnabled && settings.visualizerMode === "solid";
   const showCoverVisualizer = !!settings.visualizerEnabled && settings.visualizerMode === "blended";
   const sheetVisualizer = useMemo(() => (
-    showSheetVisualizer ? <div className="aivy-sheet-visualizer" aria-hidden="true"><NowPlayingVisualizer running={open} /></div> : null
+    showSheetVisualizer ? <div className="cosmicx-sheet-visualizer" aria-hidden="true"><NowPlayingVisualizer running={open} /></div> : null
   ), [showSheetVisualizer, open]);
   const coverVisualizer = useMemo(() => (
     showCoverVisualizer ? <div className="npx-cover-visualizer" aria-hidden="true"><NowPlayingVisualizer running={open} /></div> : null
@@ -2917,22 +2916,22 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
 
   return (
     <>
-      <div ref={backdropRef} className={`aivy-sheet-backdrop ${open ? "open" : ""}`} onClick={handleGrabberTap} />
-      <div ref={sheetRef} className={`aivy-sheet npx-v2 ${open ? "open" : ""} mode-${mode} ${lyricsMode ? "mode-lyrics" : ""} ${isPlaying ? "is-playing" : ""} ${uiHidden ? "is-ui-hidden" : ""} ${qCollapsed ? "is-qcollapsed" : ""} ${lyricsMode && lyrCtrlOpen ? "is-lyr-ctrl-open" : ""} ${opening ? "is-opening" : ""}`} aria-hidden={!open}>
+      <div ref={backdropRef} className={`cosmicx-sheet-backdrop ${open ? "open" : ""}`} onClick={handleGrabberTap} />
+      <div ref={sheetRef} className={`cosmicx-sheet npx-v2 ${open ? "open" : ""} mode-${mode} ${lyricsMode ? "mode-lyrics" : ""} ${isPlaying ? "is-playing" : ""} ${uiHidden ? "is-ui-hidden" : ""} ${qCollapsed ? "is-qcollapsed" : ""} ${lyricsMode && lyrCtrlOpen ? "is-lyr-ctrl-open" : ""} ${opening ? "is-opening" : ""}`} aria-hidden={!open}>
         {currentTrack && meshEnabled && (
           <MeshGradient palette={meshPalette} active={open} still={reduceMotion} />
         )}
         {sheetVisualizer}
         <div
-          className="aivy-sheet-grabber-row"
+          className="cosmicx-sheet-grabber-row"
           onPointerDown={swipeDown.onPointerDown} onPointerMove={swipeDown.onPointerMove}
           onPointerUp={swipeDown.onPointerUp} onPointerCancel={swipeDown.onPointerCancel}
         >
-          <button className="aivy-sheet-grabber" onClick={handleGrabberTap} aria-label={t("close")} />
+          <button className="cosmicx-sheet-grabber" onClick={handleGrabberTap} aria-label={t("close")} />
           {playingFrom && <div className="npx-playfrom">{playingFrom}</div>}
         </div>
         {currentTrack && (
-          <div ref={bodyScrollRef} className="aivy-sheet-body npx-body">
+          <div ref={bodyScrollRef} className="cosmicx-sheet-body npx-body">
             <div
               className={`npx-hero ${compact ? "is-compact" : ""}`}
               onPointerDown={swipeDown.onPointerDown} onPointerMove={swipeDown.onPointerMove}
@@ -2954,7 +2953,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
                 <div className="npx-titles" ref={metaRef}>
                   <MarqueeText
                     as="div" className="t" text={currentTrack.title}
-                    prefix={currentTrack.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+                    prefix={currentTrack.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
                     suffix={isPreviewClip ? <span className="badge">{t("preview30")}</span> : null}
                   />
                   <div
@@ -2965,10 +2964,10 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
                   </div>
                 </div>
                 <div className="npx-actions" ref={actionsRef}>
-                  <button className={`aivy-icon-btn ${isLiked ? "active" : ""}`} onClick={() => toggleLike(currentTrack)} aria-label={t("like")} aria-pressed={!!isLiked}><NpxHeartIcon filled={!!isLiked} /></button>
-                  <button className="aivy-icon-btn" onClick={handleMore} aria-label={t("menuMore")}><NpxMoreIcon /></button>
+                  <button className={`cosmicx-icon-btn ${isLiked ? "active" : ""}`} onClick={() => toggleLike(currentTrack)} aria-label={t("like")} aria-pressed={!!isLiked}><NpxHeartIcon filled={!!isLiked} /></button>
+                  <button className="cosmicx-icon-btn" onClick={handleMore} aria-label={t("menuMore")}><NpxMoreIcon /></button>
                   {currentTrack.source !== "local" && (
-                    <button className="aivy-icon-btn npx-dl-btn" onClick={() => openDownload(currentTrack)} aria-label={t("menuDownload")} title={t("menuDownload")}><Download aria-hidden="true" /></button>
+                    <button className="cosmicx-icon-btn npx-dl-btn" onClick={() => openDownload(currentTrack)} aria-label={t("menuDownload")} title={t("menuDownload")}><Download aria-hidden="true" /></button>
                   )}
                 </div>
               </div>
@@ -2981,7 +2980,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
                 <>
                   <NpxLyricsTimed
                     active={lyricsMode}
-                    id="aivy-am-lyrics-mobile"
+                    id="cosmicx-am-lyrics-mobile"
                     track={currentTrack}
                     onSeek={seekTo}
                     highlightColor="#f5f5f5"
@@ -2990,7 +2989,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
                     hideChrome
                   />
                   {lyricsUnsynced && (
-                    <button type="button" className="aivy-lyr2-pill" onClick={scrollToActiveLyric}>
+                    <button type="button" className="cosmicx-lyr2-pill" onClick={scrollToActiveLyric}>
                       {t("syncLyrics")}
                     </button>
                   )}
@@ -3034,7 +3033,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
               {mode !== "player" && (
                 <NpxSnippetRow mode={mode} info={lyricsInfo} hintKey={hintTick} lyricsDisabled={lyricsDisabled} onOpenLyrics={handleLyricsToggle} onOpenProviders={() => setProvidersOpen(true)} />
               )}
-              <div className="aivy-scrubber-row">
+              <div className="cosmicx-scrubber-row">
                 <NpxElapsed loading={loadingAudio} />
                 <Scrubber
                   getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} loading={loadingAudio}
@@ -3214,20 +3213,20 @@ export function TrackOptionsSheet({ open, track, formatLabel, onClose, onOpenDet
 
   return (
     <>
-      <div className={`aivy-sheet-backdrop over-sheet ${open ? "open" : ""}`} onClick={onClose} />
-      <div ref={sheetRef} className={`aivy-actionsheet aivy-optsheet ${open ? "open" : ""}`} aria-hidden={!open}>
-        <div className="aivy-actionsheet-grabber" onClick={onClose} />
+      <div className={`cosmicx-sheet-backdrop over-sheet ${open ? "open" : ""}`} onClick={onClose} />
+      <div ref={sheetRef} className={`cosmicx-actionsheet cosmicx-optsheet ${open ? "open" : ""}`} aria-hidden={!open}>
+        <div className="cosmicx-actionsheet-grabber" onClick={onClose} />
 
         {page === "eq" && <EqualizerPage onBack={() => setPage("main")} />}
         {page === "tempo" && <TempoPitchPage onBack={() => setPage("main")} />}
         {page === "main" && (<>
-        <div className="aivy-optsheet-track">
+        <div className="cosmicx-optsheet-track">
           <SmartCover src={track.cover} seed={track.id + track.title} size={44} radius={8} style={{ width: 44, height: 44 }} />
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="aivy-optsheet-eyebrow">{t("nowPlaying")}</div>
+            <div className="cosmicx-optsheet-eyebrow">{t("nowPlaying")}</div>
             <MarqueeText
               as="div" className="t" text={track.title}
-              prefix={track.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+              prefix={track.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
               suffix={formatLabel ? <span className="badge badge-opus">{formatLabel}</span> : null}
               snug
             />
@@ -3235,14 +3234,14 @@ export function TrackOptionsSheet({ open, track, formatLabel, onClose, onOpenDet
           </div>
         </div>
 
-        <div className="aivy-optsheet-volume">
+        <div className="cosmicx-optsheet-volume">
           <div className="row-label"><span>{t("volume")}</span><span>{volumePct}%</span></div>
           <VolumeControl showEndIcon />
         </div>
 
-        <div className="aivy-optsheet-grid">
+        <div className="cosmicx-optsheet-grid">
           {gridItems.map((item) => (
-            <button key={item.key} type="button" className="aivy-optsheet-gridbtn" onClick={item.onSelect}>
+            <button key={item.key} type="button" className="cosmicx-optsheet-gridbtn" onClick={item.onSelect}>
               <span className="ic">{item.icon}</span>
               <span className="lbl">{item.label}</span>
             </button>
@@ -3250,28 +3249,28 @@ export function TrackOptionsSheet({ open, track, formatLabel, onClose, onOpenDet
         </div>
 
         {navItems.length > 0 && (
-          <div className="aivy-optsheet-list">
+          <div className="cosmicx-optsheet-list">
             {navItems.map((item) => (
               <button
                 key={item.key} type="button"
-                className={`aivy-optsheet-listrow ${item.busy ? "is-busy" : ""}`}
+                className={`cosmicx-optsheet-listrow ${item.busy ? "is-busy" : ""}`}
                 onClick={item.onSelect} disabled={item.busy}
               >
                 {item.icon}<span>{item.label}</span>
-                {item.busy && <span className="aivy-actionsheet-spinner" aria-hidden="true"><StarLoader size={20} color="currentColor" /></span>}
+                {item.busy && <span className="cosmicx-actionsheet-spinner" aria-hidden="true"><StarLoader size={20} color="currentColor" /></span>}
               </button>
             ))}
           </div>
         )}
 
-        <div className="aivy-optsheet-list">
+        <div className="cosmicx-optsheet-list">
           {infoItems.map((item) => (
             <button
               key={item.key} type="button"
-              className="aivy-optsheet-listrow" onClick={item.onSelect} disabled={item.disabled}
+              className="cosmicx-optsheet-listrow" onClick={item.onSelect} disabled={item.disabled}
             >
               {item.icon}<span>{item.label}</span>
-              {item.meta ? <span className="aivy-optsheet-badge is-on">{item.meta}</span> : null}
+              {item.meta ? <span className="cosmicx-optsheet-badge is-on">{item.meta}</span> : null}
             </button>
           ))}
         </div>
@@ -3296,30 +3295,30 @@ function TrackDetailInfoTab({ track }) {
 
   return (
     <>
-      <div className="aivy-detailsheet-list">
+      <div className="cosmicx-detailsheet-list">
         {rows.filter((r) => r.value).map((r, i) => (
-          <div key={i} className="aivy-detailsheet-row">
+          <div key={i} className="cosmicx-detailsheet-row">
             <div style={{ minWidth: 0 }}>
               <div className="lbl">{r.label}</div>
               <div className="val">{r.value}</div>
             </div>
-            <button className="aivy-icon-btn sm" onClick={() => copy(r.value)} aria-label={t("copiedToClipboard")}><Copy size={15} /></button>
+            <button className="cosmicx-icon-btn sm" onClick={() => copy(r.value)} aria-label={t("copiedToClipboard")}><Copy size={15} /></button>
           </div>
         ))}
       </div>
 
-      <div className="aivy-detailsheet-credits">
-        <div className="aivy-detailsheet-subhead-row">
-          <div className="aivy-detailsheet-subhead">{t("descriptionLabel")}</div>
+      <div className="cosmicx-detailsheet-credits">
+        <div className="cosmicx-detailsheet-subhead-row">
+          <div className="cosmicx-detailsheet-subhead">{t("descriptionLabel")}</div>
           {description && (
-            <button className="aivy-icon-btn sm" onClick={() => copy(description)} aria-label={t("copyLabel")}>
+            <button className="cosmicx-icon-btn sm" onClick={() => copy(description)} aria-label={t("copyLabel")}>
               <Copy size={15} />
             </button>
           )}
         </div>
-        {description && <div className="aivy-detailsheet-description">{description}</div>}
-        {!description && loading && <div className="aivy-detailsheet-description-loading">{t("loading")}</div>}
-        {!description && !loading && <div className="aivy-detailsheet-description-empty">{t("descriptionUnavailable")}</div>}
+        {description && <div className="cosmicx-detailsheet-description">{description}</div>}
+        {!description && loading && <div className="cosmicx-detailsheet-description-loading">{t("loading")}</div>}
+        {!description && !loading && <div className="cosmicx-detailsheet-description-empty">{t("descriptionUnavailable")}</div>}
       </div>
     </>
   );
@@ -3423,9 +3422,9 @@ export function QualityPill({ track, fallbackLabel = null, className = "", onCli
     </>
   );
   if (onClick) {
-    return <button type="button" className={`aivy-quality ${kind} ${className}`} title={title} aria-label={title} aria-haspopup="dialog" onClick={onClick}>{inner}</button>;
+    return <button type="button" className={`cosmicx-quality ${kind} ${className}`} title={title} aria-label={title} aria-haspopup="dialog" onClick={onClick}>{inner}</button>;
   }
-  return <span className={`aivy-quality ${kind} ${className}`} title={title}>{inner}</span>;
+  return <span className={`cosmicx-quality ${kind} ${className}`} title={title}>{inner}</span>;
 }
 
 function TrackDetailTechnicalTab({ track, isPreviewClip }) {
@@ -3477,14 +3476,14 @@ function TrackDetailTechnicalTab({ track, isPreviewClip }) {
   ];
 
   return (
-    <div className="aivy-detailsheet-list">
+    <div className="cosmicx-detailsheet-list">
       {rows.map((r, i) => (
-        <div key={i} className="aivy-detailsheet-row">
+        <div key={i} className="cosmicx-detailsheet-row">
           <div style={{ minWidth: 0 }}>
             <div className="lbl">{r.label}</div>
             <div className="val">{r.value}</div>
           </div>
-          <button className="aivy-icon-btn sm" onClick={() => copy(r.value)} aria-label={t("copiedToClipboard")}><Copy size={15} /></button>
+          <button className="cosmicx-icon-btn sm" onClick={() => copy(r.value)} aria-label={t("copiedToClipboard")}><Copy size={15} /></button>
         </div>
       ))}
     </div>
@@ -3513,27 +3512,27 @@ export function TrackDetailSheet({ open, track, isPreviewClip, onClose }) {
 
   return (
     <>
-      <div className={`aivy-sheet-backdrop over-sheet ${open ? "open" : ""}`} onClick={onClose} />
-      <div ref={sheetRef} className={`aivy-detailsheet ${open ? "open" : ""}`} aria-hidden={!open}>
+      <div className={`cosmicx-sheet-backdrop over-sheet ${open ? "open" : ""}`} onClick={onClose} />
+      <div ref={sheetRef} className={`cosmicx-detailsheet ${open ? "open" : ""}`} aria-hidden={!open}>
         <div
-          className="aivy-detailsheet-grabber" onClick={onClose}
+          className="cosmicx-detailsheet-grabber" onClick={onClose}
           onPointerDown={swipeDown.onPointerDown} onPointerMove={swipeDown.onPointerMove}
           onPointerUp={swipeDown.onPointerUp} onPointerCancel={swipeDown.onPointerCancel}
         />
-        <div className="aivy-detailsheet-body aivy-scroll">
-          <div className="aivy-detailsheet-head">
+        <div className="cosmicx-detailsheet-body cosmicx-scroll">
+          <div className="cosmicx-detailsheet-head">
             <SmartCover src={track.cover} seed={track.id + track.title} size={52} radius={10} style={{ width: 52, height: 52 }} />
             <div style={{ minWidth: 0 }}>
               <div className="eyebrow">{t("npDetail")}</div>
               <MarqueeText
                 as="div" className="ttl" text={track.title}
-                prefix={track.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+                prefix={track.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
               />
               <div className="sub" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{track.artist?.name || "\u2014"}</div>
             </div>
           </div>
 
-          <div className="aivy-detailsheet-tabs">
+          <div className="cosmicx-detailsheet-tabs">
             <button className={tab === "info" ? "active" : ""} onClick={() => setTab("info")}>{t("detailTabInfo")}</button>
             <button className={tab === "technical" ? "active" : ""} onClick={() => setTab("technical")}>{t("detailTabTechnical")}</button>
           </div>
@@ -3564,25 +3563,25 @@ export function AlwaysOnDisplay({ open, track, onClose, animated = false, reduce
   const mm = String(now.getMinutes()).padStart(2, "0");
 
   return (
-    <div className={`aivy-aod ${open ? "open" : ""}`} aria-hidden={!open} onClick={onClose}>
-      <div className="aivy-aod-clock">{hh}<span className="colon">:</span>{mm}</div>
-      <div className="aivy-aod-track">
+    <div className={`cosmicx-aod ${open ? "open" : ""}`} aria-hidden={!open} onClick={onClose}>
+      <div className="cosmicx-aod-clock">{hh}<span className="colon">:</span>{mm}</div>
+      <div className="cosmicx-aod-track">
         <AnimatedCover
           src={track.cover} seed={track.id + track.title} size={28} radius={6} style={{ width: 28, height: 28 }}
           song={track.title} artist={track.artist?.name}
           animated={animated && open} reduceMotion={reduceMotion} reloadToken={reloadToken}
           active={isPlaying}
         />
-        <div className="aivy-aod-meta">
+        <div className="cosmicx-aod-meta">
           <MarqueeText
             as="div" className="t" text={track.title}
-            prefix={track.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+            prefix={track.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
           />
           <div className="a">{track.artist?.name || "\u2014"}</div>
         </div>
-        <span className={`aivy-aod-dot ${isPlaying ? "is-playing" : ""}`} aria-hidden="true" />
+        <span className={`cosmicx-aod-dot ${isPlaying ? "is-playing" : ""}`} aria-hidden="true" />
       </div>
-      <div className="aivy-aod-hint">{t("aodTapToExit")}</div>
+      <div className="cosmicx-aod-hint">{t("aodTapToExit")}</div>
     </div>
   );
 }
@@ -3594,22 +3593,22 @@ export function QueueSheet({ open, onClose }) {
   const swipeDown = useVerticalSwipe({ active: open, direction: "down", onTrigger: onClose, dragRef: sheetRef });
   return (
     <>
-      <div className={`aivy-sheet-backdrop ${open ? "open" : ""}`} onClick={onClose} />
-      <div ref={sheetRef} className={`aivy-sheet aivy-queue-sheet ${open ? "open" : ""}`} aria-hidden={!open}>
+      <div className={`cosmicx-sheet-backdrop ${open ? "open" : ""}`} onClick={onClose} />
+      <div ref={sheetRef} className={`cosmicx-sheet cosmicx-queue-sheet ${open ? "open" : ""}`} aria-hidden={!open}>
         <div
-          className="aivy-sheet-head"
+          className="cosmicx-sheet-head"
           onPointerDown={swipeDown.onPointerDown} onPointerMove={swipeDown.onPointerMove}
           onPointerUp={swipeDown.onPointerUp} onPointerCancel={swipeDown.onPointerCancel}
         >
-          <button className="aivy-icon-btn" onClick={onClose} aria-label={t("close")}><ChevronDown size={22} /></button>
+          <button className="cosmicx-icon-btn" onClick={onClose} aria-label={t("close")}><ChevronDown size={22} /></button>
           <span className="eyebrow">{t("tabQueue")}</span>
           <span style={{ width: 38 }} />
         </div>
-        <div className="aivy-queue-tabs">
+        <div className="cosmicx-queue-tabs">
           <button className={tab === "queue" ? "active" : ""} onClick={() => setTab("queue")}>{t("tabQueue")}</button>
           <button className={tab === "played" ? "active" : ""} onClick={() => setTab("played")}>{t("playedLabel")}</button>
         </div>
-        <div className="aivy-sheet-body aivy-scroll aivy-queue-sheet-body">
+        <div className="cosmicx-sheet-body cosmicx-scroll cosmicx-queue-sheet-body">
           {tab === "queue" ? <QueueBody /> : <QueueHistoryBody />}
         </div>
       </div>
@@ -3633,54 +3632,54 @@ export function RightPanel() {
 
   const resizeHandle = (
     <div
-      className={`aivy-resize-handle left ${isDragging ? "active" : ""}`}
+      className={`cosmicx-resize-handle left ${isDragging ? "active" : ""}`}
       onMouseDown={onDragStart}
       onTouchStart={onDragStart}
     >
-      <span className="aivy-resize-grip"><GripVertical size={12} /></span>
+      <span className="cosmicx-resize-grip"><GripVertical size={12} /></span>
     </div>
   );
   const bodyContent = sidebarLyricsOpen ? (
     <>
-      <div className="aivy-rightpanel-tabs">
+      <div className="cosmicx-rightpanel-tabs">
         <button
-          className="aivy-panel-icon-btn"
+          className="cosmicx-panel-icon-btn"
           onClick={toggleRightPanelCollapsed}
           aria-label={t("collapsePanel", "Tutup panel")}
           title={t("collapsePanel", "Tutup panel")}
         >
           <PanelRight size={18} />
         </button>
-        <span className="aivy-rightpanel-title">{t("lyrics")}</span>
-        <button className="aivy-icon-btn sm" onClick={closeSidebarLyrics} aria-label={t("close")}><X size={16} /></button>
+        <span className="cosmicx-rightpanel-title">{t("lyrics")}</span>
+        <button className="cosmicx-icon-btn sm" onClick={closeSidebarLyrics} aria-label={t("close")}><X size={16} /></button>
       </div>
-      <div className="aivy-rightpanel-body is-lyrics">
+      <div className="cosmicx-rightpanel-body is-lyrics">
         <SidebarLyricsPanel />
       </div>
     </>
   ) : sidebarQueueOpen ? (
     <>
-      <div className="aivy-rightpanel-tabs">
+      <div className="cosmicx-rightpanel-tabs">
         <button
-          className="aivy-panel-icon-btn"
+          className="cosmicx-panel-icon-btn"
           onClick={toggleRightPanelCollapsed}
           aria-label={t("collapsePanel", "Tutup panel")}
           title={t("collapsePanel", "Tutup panel")}
         >
           <PanelRight size={18} />
         </button>
-        <span className="aivy-rightpanel-title">{t("lyricsQueueBtn")}</span>
-        <button className="aivy-icon-btn sm" onClick={closeSidebarQueue} aria-label={t("close")}><X size={16} /></button>
+        <span className="cosmicx-rightpanel-title">{t("lyricsQueueBtn")}</span>
+        <button className="cosmicx-icon-btn sm" onClick={closeSidebarQueue} aria-label={t("close")}><X size={16} /></button>
       </div>
-      <div className="aivy-rightpanel-body aivy-scroll">
+      <div className="cosmicx-rightpanel-body cosmicx-scroll">
         <SidebarQueuePanel />
       </div>
     </>
   ) : (
     <>
-      <div className="aivy-rightpanel-tabs">
+      <div className="cosmicx-rightpanel-tabs">
         <button
-          className="aivy-panel-icon-btn"
+          className="cosmicx-panel-icon-btn"
           onClick={toggleRightPanelCollapsed}
           aria-label={t("collapsePanel", "Tutup panel")}
           title={t("collapsePanel", "Tutup panel")}
@@ -3690,12 +3689,12 @@ export function RightPanel() {
         {!room && tab === "now" && <RightPanelSourceLabel />}
         {room && (
           <>
-            <button className={`aivy-rightpanel-tab-icon ${tab === "now" ? "active" : ""}`} onClick={() => setTab("now")} aria-label={t("tabNowPlaying")} title={t("tabNowPlaying")}><Music2 size={15} /></button>
+            <button className={`cosmicx-rightpanel-tab-icon ${tab === "now" ? "active" : ""}`} onClick={() => setTab("now")} aria-label={t("tabNowPlaying")} title={t("tabNowPlaying")}><Music2 size={15} /></button>
             <button className={tab === "room" ? "active" : ""} onClick={() => setTab("room")}>{t("tabRoom")}</button>
           </>
         )}
       </div>
-      <div className="aivy-rightpanel-body aivy-scroll">
+      <div className="cosmicx-rightpanel-body cosmicx-scroll">
         {tab === "now" && <NowPlayingPane />}
         {tab === "room" && room && <RoomPane />}
       </div>
@@ -3704,10 +3703,10 @@ export function RightPanel() {
 
   if (rightPanelCollapsed) {
     return (
-      <aside className="aivy-rightpanel aivy-rightpanel-collapsed">
+      <aside className="cosmicx-rightpanel cosmicx-rightpanel-collapsed">
         <button
           type="button"
-          className="aivy-rightpanel-rail"
+          className="cosmicx-rightpanel-rail"
           onClick={toggleRightPanelCollapsed}
           onMouseEnter={() => setRightPanelPeek(true)}
           onMouseLeave={() => setRightPanelPeek(false)}
@@ -3716,11 +3715,11 @@ export function RightPanel() {
           aria-label={t("expandPanel", "Buka panel")}
           title={t("expandPanel", "Buka panel")}
         >
-          <span className="aivy-rightpanel-rail-peek-wrap">
-            <span className="aivy-rightpanel-rail-peek" style={{ width: rightPanelWidth }}>{bodyContent}</span>
+          <span className="cosmicx-rightpanel-rail-peek-wrap">
+            <span className="cosmicx-rightpanel-rail-peek" style={{ width: rightPanelWidth }}>{bodyContent}</span>
           </span>
-          <span className="aivy-rightpanel-rail-arrow-wrap">
-            <span className="aivy-rightpanel-rail-arrow">
+          <span className="cosmicx-rightpanel-rail-arrow-wrap">
+            <span className="cosmicx-rightpanel-rail-arrow">
               <ChevronRight size={16} className="arrow-idle" />
               <ChevronLeft size={16} className="arrow-hover" />
             </span>
@@ -3731,7 +3730,7 @@ export function RightPanel() {
   }
 
   return (
-    <aside className="aivy-rightpanel">
+    <aside className="cosmicx-rightpanel">
       {bodyContent}
       {resizeHandle}
     </aside>
@@ -3743,7 +3742,7 @@ function PlayingFromLabel() {
   const { t } = useUI();
   if (playSource?.type !== "library" || !playSource.label) return null;
   return (
-    <div className="aivy-nowplaying-source">
+    <div className="cosmicx-nowplaying-source">
       <Library size={12} />
       <span>{t("playingFromLabel")} <strong>{playSource.label}</strong></span>
     </div>
@@ -3753,7 +3752,7 @@ function RightPanelSourceLabel() {
   const { playSource } = usePlayer();
   if (playSource?.type !== "library" || !playSource.label) return null;
   return (
-    <span className="aivy-rightpanel-source">
+    <span className="cosmicx-rightpanel-source">
       <Library size={12} />
       <span>{playSource.label}</span>
     </span>
@@ -3808,30 +3807,30 @@ export function AboutArtistSection({ track, onNavigate, glass = false }) {
   const artBg = artist.banner || artist.image;
 
   return (
-    <div className={`aivy-nowplaying-about ${glass ? "is-glass" : ""}`}>
+    <div className={`cosmicx-nowplaying-about ${glass ? "is-glass" : ""}`}>
       {glass && artBg && (
-        <div className="aivy-nowplaying-about-glassbg" aria-hidden="true">
+        <div className="cosmicx-nowplaying-about-glassbg" aria-hidden="true">
           <SmartCover src={artBg} seed={"glassbg" + (artist.id || artist.name)} size={120} radius={0} style={{ width: "100%", height: "100%" }} />
         </div>
       )}
-      <button type="button" className="aivy-nowplaying-about-banner" onClick={goToArtist} aria-label={artist.name}>
+      <button type="button" className="cosmicx-nowplaying-about-banner" onClick={goToArtist} aria-label={artist.name}>
         {artBg && (
           <SmartCover src={artBg} seed={"banner" + (artist.id || artist.name)} size={480} radius={0} style={{ width: "100%", height: "100%" }} />
         )}
-        <div className="aivy-nowplaying-about-banner-fade" />
-        <span className="aivy-nowplaying-about-eyebrow">{t("aboutArtistLabel")}</span>
+        <div className="cosmicx-nowplaying-about-banner-fade" />
+        <span className="cosmicx-nowplaying-about-eyebrow">{t("aboutArtistLabel")}</span>
       </button>
-      <div className="aivy-nowplaying-about-body">
-        <button type="button" className="aivy-nowplaying-about-name" onClick={goToArtist}>{artist.name}</button>
-        <div className="aivy-nowplaying-about-row">
+      <div className="cosmicx-nowplaying-about-body">
+        <button type="button" className="cosmicx-nowplaying-about-name" onClick={goToArtist}>{artist.name}</button>
+        <div className="cosmicx-nowplaying-about-row">
           {artist.listeners != null && (
-            <span className="aivy-nowplaying-about-listeners">{artist.listeners.toLocaleString(settings.language === "en" ? "en-US" : "id-ID")} {t("listenersMonthly")}</span>
+            <span className="cosmicx-nowplaying-about-listeners">{artist.listeners.toLocaleString(settings.language === "en" ? "en-US" : "id-ID")} {t("listenersMonthly")}</span>
           )}
-          <button type="button" className={following ? "aivy-chip active" : "aivy-btn-ghost sm"} onClick={handleFollow}>
+          <button type="button" className={following ? "cosmicx-chip active" : "cosmicx-btn-ghost sm"} onClick={handleFollow}>
             {following ? <><Check size={13} /> {t("following")}</> : t("follow")}
           </button>
         </div>
-        {artist.bio && <p className="aivy-nowplaying-about-bio">{artist.bio}</p>}
+        {artist.bio && <p className="cosmicx-nowplaying-about-bio">{artist.bio}</p>}
       </div>
     </div>
   );
@@ -3880,7 +3879,7 @@ function useTrackDescription(track) {
 
   return useMemo(() => {
     const raw = track?.description || fetchedDescription || null;
-    const description = raw ? raw.replace(/YouTube/gi, "aivy") : null;
+    const description = raw ? raw.replace(/YouTube/gi, "cosmicx") : null;
     return {
       hasAnything: !!description,
       loading,
@@ -3900,15 +3899,15 @@ function CreditsCard({ track, glass = false }) {
     : description;
 
   return (
-    <div className={`aivy-credits-card ${glass ? "is-glass" : ""}`}>
-      <div className="aivy-credits-card-head">
-        <span className="aivy-credits-card-title">{t("descriptionLabel")}</span>
-        <button type="button" className="aivy-credits-showall" onClick={() => openCredits(track)}>{t("showAllLabel")}</button>
+    <div className={`cosmicx-credits-card ${glass ? "is-glass" : ""}`}>
+      <div className="cosmicx-credits-card-head">
+        <span className="cosmicx-credits-card-title">{t("descriptionLabel")}</span>
+        <button type="button" className="cosmicx-credits-showall" onClick={() => openCredits(track)}>{t("showAllLabel")}</button>
       </div>
-      <div className="aivy-credits-card-list">
+      <div className="cosmicx-credits-card-list">
         {preview
-          ? <div className="aivy-credits-card-description">{preview}</div>
-          : <div className="aivy-credits-card-description aivy-credits-card-description--loading">{t("loading")}</div>}
+          ? <div className="cosmicx-credits-card-description">{preview}</div>
+          : <div className="cosmicx-credits-card-description cosmicx-credits-card-description--loading">{t("loading")}</div>}
       </div>
     </div>
   );
@@ -3925,21 +3924,21 @@ export function CreditsModal() {
   };
 
   return (
-    <div className="aivy-modal-backdrop" onClick={closeCredits}>
-      <div className="aivy-modal aivy-credits-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="aivy-modal-head">
-          <div className="aivy-modal-title">{t("descriptionLabel")}</div>
-          <button className="aivy-icon-btn sm" onClick={closeCredits} aria-label={t("close")}><X size={17} /></button>
+    <div className="cosmicx-modal-backdrop" onClick={closeCredits}>
+      <div className="cosmicx-modal cosmicx-credits-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="cosmicx-modal-head">
+          <div className="cosmicx-modal-title">{t("descriptionLabel")}</div>
+          <button className="cosmicx-icon-btn sm" onClick={closeCredits} aria-label={t("close")}><X size={17} /></button>
         </div>
-        <div className="aivy-credits-modal-body aivy-scroll">
-          <div className="aivy-credits-modal-song">{title}</div>
+        <div className="cosmicx-credits-modal-body cosmicx-scroll">
+          <div className="cosmicx-credits-modal-song">{title}</div>
 
-          {description && <div className="aivy-credits-modal-description">{description}</div>}
-          {!description && loading && <div className="aivy-credits-modal-description aivy-credits-modal-description--loading">{t("loading")}</div>}
-          {!description && !loading && <div className="aivy-credits-modal-description aivy-credits-modal-description--empty">{t("descriptionUnavailable")}</div>}
+          {description && <div className="cosmicx-credits-modal-description">{description}</div>}
+          {!description && loading && <div className="cosmicx-credits-modal-description cosmicx-credits-modal-description--loading">{t("loading")}</div>}
+          {!description && !loading && <div className="cosmicx-credits-modal-description cosmicx-credits-modal-description--empty">{t("descriptionUnavailable")}</div>}
 
           {description && (
-            <button type="button" className="aivy-credits-copy-btn" onClick={copy}>
+            <button type="button" className="cosmicx-credits-copy-btn" onClick={copy}>
               <Copy size={14} /> {t("copyLabel")}
             </button>
           )}
@@ -3963,15 +3962,15 @@ function NextUpPreview({ compact }) {
   };
 
   return (
-    <div className={`aivy-nextup ${compact ? "compact" : ""}`}>
-      <button type="button" className="aivy-nextup-row" onClick={handleClick}>
-        <div className="aivy-nextup-label eyebrow">
+    <div className={`cosmicx-nextup ${compact ? "compact" : ""}`}>
+      <button type="button" className="cosmicx-nextup-row" onClick={handleClick}>
+        <div className="cosmicx-nextup-label eyebrow">
           {isFromQueue ? <ListMusic size={12} /> : <Radio size={12} />}
           <span>{isFromQueue ? t("nextInQueueLabel") : t("nextRecommendationLabel")}</span>
         </div>
-        <div className="aivy-nextup-row-main">
+        <div className="cosmicx-nextup-row-main">
           <QueueTrackMeta track={track} />
-          <ChevronRight size={16} className="aivy-nextup-chevron" />
+          <ChevronRight size={16} className="cosmicx-nextup-chevron" />
         </div>
       </button>
     </div>
@@ -3980,14 +3979,14 @@ function NextUpPreview({ compact }) {
 
 export function QueueTrackMeta({ track }) {
   return (
-    <div className="aivy-queue-meta">
+    <div className="cosmicx-queue-meta">
       <SmartCover src={track.cover} seed={track.id + track.title} size={44} radius={6} style={{ width: 44, height: 44 }} />
       <div className="txt">
         <MarqueeText
           as="span"
           className="t"
           text={track.title}
-          prefix={track.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+          prefix={track.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
         />
         <span className="a">{track.artist?.name || "\u2014"}</span>
       </div>
@@ -4000,11 +3999,11 @@ function QueueNowPlayingRow({ track }) {
   const { t } = useUI();
   const isLiked = liked.has(String(track.videoId || track.id));
   return (
-    <div className="aivy-queue-row is-current">
-      <span className="aivy-queue-eq"><EqBars playing={isPlaying} /></span>
+    <div className="cosmicx-queue-row is-current">
+      <span className="cosmicx-queue-eq"><EqBars playing={isPlaying} /></span>
       <QueueTrackMeta track={track} />
-      <div className="aivy-queue-row-actions">
-        <button className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`} onClick={() => toggleLike(track)} aria-label={t("like")}>
+      <div className="cosmicx-queue-row-actions">
+        <button className={`cosmicx-icon-btn sm ${isLiked ? "active" : ""}`} onClick={() => toggleLike(track)} aria-label={t("like")}>
           <Heart size={14} fill={isLiked ? "currentColor" : "none"} />
         </button>
       </div>
@@ -4017,10 +4016,10 @@ function QueueHistoryRow({ track, onSelect }) {
   const { t } = useUI();
   const isLiked = liked.has(String(track.videoId || track.id));
   return (
-    <div className="aivy-queue-row is-history" onClick={onSelect}>
+    <div className="cosmicx-queue-row is-history" onClick={onSelect}>
       <QueueTrackMeta track={track} />
-      <div className="aivy-queue-row-actions">
-        <button className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`} onClick={(e) => { e.stopPropagation(); toggleLike(track); }} aria-label={t("like")}>
+      <div className="cosmicx-queue-row-actions">
+        <button className={`cosmicx-icon-btn sm ${isLiked ? "active" : ""}`} onClick={(e) => { e.stopPropagation(); toggleLike(track); }} aria-label={t("like")}>
           <Heart size={14} fill={isLiked ? "currentColor" : "none"} />
         </button>
       </div>
@@ -4047,7 +4046,7 @@ export function QueueUpNextList({ items }) {
 
   const handlePointerDown = (e, index) => {
     e.currentTarget.setPointerCapture(e.pointerId);
-    const row = e.currentTarget.closest(".aivy-queue-row");
+    const row = e.currentTarget.closest(".cosmicx-queue-row");
     dragMeta.current.startY = e.clientY;
     dragMeta.current.rowHeight = row?.getBoundingClientRect().height || 60;
     setDragIndex(index);
@@ -4063,7 +4062,7 @@ export function QueueUpNextList({ items }) {
   };
 
   return (
-    <div className="aivy-queue-list">
+    <div className="cosmicx-queue-list">
       {items.map((tr, i) => {
         const isDragging = dragIndex === i;
         let offsetPct = 0;
@@ -4078,9 +4077,9 @@ export function QueueUpNextList({ items }) {
             ? { transform: `translateY(${offsetPct}%)` }
             : undefined;
         return (
-          <div key={`${tr.id}-${i}`} className={`aivy-queue-row is-upnext ${isDragging ? "is-dragging" : ""}`} style={style}>
+          <div key={`${tr.id}-${i}`} className={`cosmicx-queue-row is-upnext ${isDragging ? "is-dragging" : ""}`} style={style}>
             <button
-              className="aivy-queue-handle"
+              className="cosmicx-queue-handle"
               onPointerDown={(e) => handlePointerDown(e, i)}
               onPointerMove={handlePointerMove}
               onPointerUp={() => endDrag(true)}
@@ -4089,14 +4088,14 @@ export function QueueUpNextList({ items }) {
             >
               <GripVertical size={15} />
             </button>
-            <div className="aivy-queue-clickzone" onClick={() => selectQueuePosition(posInOrder + 1 + i)}>
+            <div className="cosmicx-queue-clickzone" onClick={() => selectQueuePosition(posInOrder + 1 + i)}>
               <QueueTrackMeta track={tr} />
             </div>
-            <div className="aivy-queue-row-actions">
-              <button className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`} onClick={() => toggleLike(tr)} aria-label={t("like")}>
+            <div className="cosmicx-queue-row-actions">
+              <button className={`cosmicx-icon-btn sm ${isLiked ? "active" : ""}`} onClick={() => toggleLike(tr)} aria-label={t("like")}>
                 <Heart size={14} fill={isLiked ? "currentColor" : "none"} />
               </button>
-              <button className="aivy-icon-btn sm" onClick={() => removeFromQueue(i)} aria-label={t("removeFromQueue")}>
+              <button className="cosmicx-icon-btn sm" onClick={() => removeFromQueue(i)} aria-label={t("removeFromQueue")}>
                 <X size={14} />
               </button>
             </div>
@@ -4112,13 +4111,13 @@ function QueueSuggestedRow({ track, onAdd }) {
   const { t } = useUI();
   const isLiked = liked.has(String(track.videoId || track.id));
   return (
-    <div className="aivy-queue-row is-suggested">
+    <div className="cosmicx-queue-row is-suggested">
       <QueueTrackMeta track={track} />
-      <div className="aivy-queue-row-actions">
-        <button className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`} onClick={() => toggleLike(track)} aria-label={t("like")}>
+      <div className="cosmicx-queue-row-actions">
+        <button className={`cosmicx-icon-btn sm ${isLiked ? "active" : ""}`} onClick={() => toggleLike(track)} aria-label={t("like")}>
           <Heart size={14} fill={isLiked ? "currentColor" : "none"} />
         </button>
-        <button className="aivy-icon-btn sm" onClick={onAdd} aria-label={t("menuAddQueue")}>
+        <button className="cosmicx-icon-btn sm" onClick={onAdd} aria-label={t("menuAddQueue")}>
           <Plus size={14} />
         </button>
       </div>
@@ -4131,41 +4130,41 @@ export function QueueBody() {
   const { t } = useUI();
 
   if (!currentTrack) {
-    return <div className="aivy-empty"><StarMark size={34} color="var(--ink-faint)" /><div className="title">{t("queueEmpty")}</div><div className="sub">{t("queueEmptySub")}</div></div>;
+    return <div className="cosmicx-empty"><StarMark size={34} color="var(--ink-faint)" /><div className="title">{t("queueEmpty")}</div><div className="sub">{t("queueEmptySub")}</div></div>;
   }
 
   return (
     <>
-      <div className="aivy-queue-section">
-        <div className="aivy-drawer-sub eyebrow">{t("nowPlaying")}</div>
-        <div className="aivy-queue-card aivy-queue-now-card">
+      <div className="cosmicx-queue-section">
+        <div className="cosmicx-drawer-sub eyebrow">{t("nowPlaying")}</div>
+        <div className="cosmicx-queue-card cosmicx-queue-now-card">
           <QueueNowPlayingRow track={currentTrack} />
         </div>
       </div>
 
-      <div className="aivy-queue-section">
-        <div className="aivy-drawer-sub eyebrow aivy-queue-upnext-head">
+      <div className="cosmicx-queue-section">
+        <div className="cosmicx-drawer-sub eyebrow cosmicx-queue-upnext-head">
           <span>{t("upNextLabel")}{upNext.length > 0 ? ` \u00b7 ${upNext.length}` : ""}</span>
           {upNext.length > 0 && (
-            <button className="aivy-queue-clear" onClick={clearUpNext}><Trash2 size={12} /> {t("clearQueue")}</button>
+            <button className="cosmicx-queue-clear" onClick={clearUpNext}><Trash2 size={12} /> {t("clearQueue")}</button>
           )}
         </div>
         {upNext.length > 0 ? (
-          <div className="aivy-queue-card">
+          <div className="cosmicx-queue-card">
             <QueueUpNextList items={upNext} />
           </div>
         ) : (
-          <div className="aivy-queue-empty-hint">{t("queueUpNextEmpty")}</div>
+          <div className="cosmicx-queue-empty-hint">{t("queueUpNextEmpty")}</div>
         )}
       </div>
 
       {!room && suggestedQueue.length > 0 && (
-        <div className="aivy-queue-section">
-          <div className="aivy-drawer-sub eyebrow aivy-queue-suggested-head">
+        <div className="cosmicx-queue-section">
+          <div className="cosmicx-drawer-sub eyebrow cosmicx-queue-suggested-head">
             <Radio size={12} /><span>{t("suggestedSongsLabel")}</span>
           </div>
-          <div className="aivy-queue-suggested-hint">{t("suggestedSongsHint")}</div>
-          <div className="aivy-queue-card aivy-queue-suggested-card">
+          <div className="cosmicx-queue-suggested-hint">{t("suggestedSongsHint")}</div>
+          <div className="cosmicx-queue-card cosmicx-queue-suggested-card">
             <QueueSuggestedRow track={suggestedQueue[0]} onAdd={() => promoteSuggestion(suggestedQueue[0])} />
           </div>
         </div>
@@ -4180,12 +4179,12 @@ export function QueueHistoryBody() {
   const recent = history.slice().reverse();
 
   if (recent.length === 0) {
-    return <div className="aivy-empty"><StarMark size={34} color="var(--ink-faint)" /><div className="title">{t("playedLabel")}</div><div className="sub">{t("noRecentlyPlayed")}</div></div>;
+    return <div className="cosmicx-empty"><StarMark size={34} color="var(--ink-faint)" /><div className="title">{t("playedLabel")}</div><div className="sub">{t("noRecentlyPlayed")}</div></div>;
   }
 
   return (
-    <div className="aivy-queue-section">
-      <div className="aivy-queue-card aivy-queue-history-card">
+    <div className="cosmicx-queue-section">
+      <div className="cosmicx-queue-card cosmicx-queue-history-card">
         {recent.map((tr, i) => (
           <QueueHistoryRow key={`h-${tr.id}-${i}`} track={tr} onSelect={() => selectQueuePosition(history.length - 1 - i)} />
         ))}
@@ -4213,7 +4212,7 @@ function AmQueueRow({ track, index, handlers, dragging, style, onPlay, onRemove,
         <span className="am-q-meta">
           <span className="am-q-title">
             <span className="am-q-title-text">{track.title}</span>
-            {track.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+            {track.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
           </span>
           <span className="am-q-artist">{track.artist?.name || "\u2014"}</span>
         </span>
@@ -4294,7 +4293,7 @@ export function AmQueuePanel({ open, onClose }) {
         </div>
       </div>
 
-      <div className="am-queue-body aivy-scroll">
+      <div className="am-queue-body cosmicx-scroll">
         {!currentTrack && !showHistory ? (
           <div className="am-queue-empty">{t("queueEmpty")}</div>
         ) : showHistory ? (
@@ -4338,9 +4337,9 @@ function NowPlayingPane() {
   const { name: routeName } = useRouter();
   const isArtistView = routeName === "artist";
   const reduceMotion = !!settings.reducedMotion || (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  if (!currentTrack) return <div className="aivy-empty"><StarMark size={34} color="var(--ink-faint)" /><div className="title">{t("nothingPlaying")}</div></div>;
+  if (!currentTrack) return <div className="cosmicx-empty"><StarMark size={34} color="var(--ink-faint)" /><div className="title">{t("nothingPlaying")}</div></div>;
   return (
-    <div className="aivy-nowplaying-pane">
+    <div className="cosmicx-nowplaying-pane">
       <AnimatedCover
         src={currentTrack.cover} seed={currentTrack.id + currentTrack.title} size={240} radius={16}
         style={{ width: "100%", height: "auto", aspectRatio: "1 / 1" }}
@@ -4352,7 +4351,7 @@ function NowPlayingPane() {
         as="div"
         className="t"
         text={currentTrack.title}
-        prefix={currentTrack.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+        prefix={currentTrack.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
         always
       />
       <MarqueeText as="div" className="a" text={currentTrack.artist?.name || ""} always />
@@ -4425,16 +4424,16 @@ export function RoomChat() {
   };
 
   return (
-    <div className="aivy-room-chat">
-      <div className="aivy-chat-messages aivy-scroll" ref={listRef}>
+    <div className="cosmicx-room-chat">
+      <div className="cosmicx-chat-messages cosmicx-scroll" ref={listRef}>
         {chatMessages.length === 0 ? (
-          <div className="aivy-chat-empty">{t("roomChatEmpty")}</div>
+          <div className="cosmicx-chat-empty">{t("roomChatEmpty")}</div>
         ) : (
           chatMessages.map((m) => {
             const own = authUser && m.userId === authUser.id;
             if (m.type === "emoji") {
               return (
-                <div key={m.id} className={`aivy-chat-msg ${own ? "own" : ""}`}>
+                <div key={m.id} className={`cosmicx-chat-msg ${own ? "own" : ""}`}>
                   {!own && <Avatar user={m} />}
                   <div className="bubble emoji-bubble"><span className="emoji">{m.emoji}</span></div>
                 </div>
@@ -4444,7 +4443,7 @@ export function RoomChat() {
               const queued = inQueue(m.song?.videoId);
               const sender = m.username ? ` · @${m.username}` : "";
               return (
-                <div key={m.id} className={`aivy-chat-msg ${own ? "own" : ""}`}>
+                <div key={m.id} className={`cosmicx-chat-msg ${own ? "own" : ""}`}>
                   {!own && <Avatar user={m} />}
                   <div className="song-wrap">
                     <button type="button" className={`bubble song-bubble ${queued ? "queued" : ""}`} onClick={() => handleSongTap(m)}>
@@ -4453,7 +4452,7 @@ export function RoomChat() {
                       </span>
                       <span className="meta">
                         <span className="t">
-                          {m.song?.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+                          {m.song?.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
                           {m.song?.title}
                         </span>
                         <span className="a">{m.song?.artist || "\u2014"}{sender}</span>
@@ -4472,7 +4471,7 @@ export function RoomChat() {
               );
             }
             return (
-              <div key={m.id} className={`aivy-chat-msg ${own ? "own" : ""}`}>
+              <div key={m.id} className={`cosmicx-chat-msg ${own ? "own" : ""}`}>
                 {!own && <Avatar user={m} />}
                 <div className="bubble">
                   {!own && <span className="who">{m.username}</span>}
@@ -4486,8 +4485,8 @@ export function RoomChat() {
       </div>
 
       {songPanelOpen && (
-        <div className="aivy-song-panel">
-          <div className="aivy-song-panel-search">
+        <div className="cosmicx-song-panel">
+          <div className="cosmicx-song-panel-search">
             <Search size={15} />
             <input
               autoFocus
@@ -4498,11 +4497,11 @@ export function RoomChat() {
             />
           </div>
           {songResults.map((r) => (
-            <button key={r.videoId} type="button" className="aivy-song-panel-row" onClick={() => sendSong(r)}>
+            <button key={r.videoId} type="button" className="cosmicx-song-panel-row" onClick={() => sendSong(r)}>
               <SmartCover src={r.thumbnail} seed={r.videoId} size={72} radius={5} style={{ width: 36, height: 36 }} />
               <span className="meta">
                 <span className="t">
-                  {r.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+                  {r.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
                   {r.title}
                 </span>
                 <span className="a">{r.artist}</span>
@@ -4514,16 +4513,16 @@ export function RoomChat() {
       )}
 
       {emojiOpen && (
-        <div className="aivy-emoji-pop">
+        <div className="cosmicx-emoji-pop">
           {CHAT_EMOJIS.map((e) => (
             <button key={e} type="button" onClick={() => { sendChatMessage("", { emoji: e }); setEmojiOpen(false); }}>{e}</button>
           ))}
         </div>
       )}
 
-      <div className="aivy-chat-input-row">
+      <div className="cosmicx-chat-input-row">
         <button
-          className={`aivy-icon-btn ${songPanelOpen ? "active" : ""}`}
+          className={`cosmicx-icon-btn ${songPanelOpen ? "active" : ""}`}
           onClick={() => { setSongPanelOpen((v) => !v); setEmojiOpen(false); }}
           aria-label={t("sendSong")}
           title={t("sendSong")}
@@ -4531,21 +4530,21 @@ export function RoomChat() {
           <Music2 size={16} />
         </button>
         <button
-          className={`aivy-icon-btn ${emojiOpen ? "active" : ""}`}
+          className={`cosmicx-icon-btn ${emojiOpen ? "active" : ""}`}
           onClick={() => { setEmojiOpen((v) => !v); setSongPanelOpen(false); }}
           aria-label="Emoji"
         >
           <Smile size={16} />
         </button>
         <input
-          className="aivy-input aivy-chat-input"
+          className="cosmicx-input cosmicx-chat-input"
           placeholder={t("chatPlaceholder")}
           value={draft}
           maxLength={500}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleSend(); } }}
         />
-        <button className="aivy-icon-btn" onClick={handleSend} disabled={!draft.trim()} aria-label={t("send")}>
+        <button className="cosmicx-icon-btn" onClick={handleSend} disabled={!draft.trim()} aria-label={t("send")}>
           <Send size={16} />
         </button>
       </div>
@@ -4559,25 +4558,25 @@ function RoomPane() {
   const { t } = useUI();
   if (!room) return null;
   return (
-    <div className="aivy-room-pane">
-      <div className="aivy-room-pane-head">
+    <div className="cosmicx-room-pane">
+      <div className="cosmicx-room-pane-head">
         <div>
           <div className="t">{room.name}</div>
           <div className="eyebrow">{room.isPublic ? <><Globe size={11} /> {t("public")}</> : <><Lock size={11} /> {t("private")}</>}{` \u00b7 ${t("createdAt")} ${relativeTime(room.createdAt)}`}</div>
         </div>
-        <button className="aivy-btn-ghost" onClick={() => { leaveRoom(); navigate("roomLobby"); }}>{t("leave")}</button>
+        <button className="cosmicx-btn-ghost" onClick={() => { leaveRoom(); navigate("roomLobby"); }}>{t("leave")}</button>
       </div>
-      <div className="aivy-drawer-sub eyebrow">{t("listeningNow")} ({room.members?.length || 0})</div>
-      <div className="aivy-room-members">
+      <div className="cosmicx-drawer-sub eyebrow">{t("listeningNow")} ({room.members?.length || 0})</div>
+      <div className="cosmicx-room-members">
         {room.members?.map((m) => (
-          <div key={m.id} className="aivy-room-member">
+          <div key={m.id} className="cosmicx-room-member">
             <Avatar user={m} />
             <span className="name">{m.username}</span>
             {m.isHost && <Crown size={13} color="var(--gold, var(--berry))" />}
           </div>
         ))}
       </div>
-      {room.hostOnlyControl && <div className="aivy-room-note" style={{ marginTop: 14 }}>{t("hostOnlyNotice")}</div>}
+      {room.hostOnlyControl && <div className="cosmicx-room-note" style={{ marginTop: 14 }}>{t("hostOnlyNotice")}</div>}
     </div>
   );
 }
@@ -4648,7 +4647,7 @@ export function Sidebar() {
 
   useEffect(() => {
     if (!settings.donationReminders) return undefined;
-    const KEY = "aivy_last_donation_nudge";
+    const KEY = "cosmicx_last_donation_nudge";
     const DAY = 24 * 60 * 60 * 1000;
     const last = Number(localStorage.getItem(KEY) || 0);
     if (Date.now() - last < 3 * DAY) return undefined;
@@ -4736,7 +4735,7 @@ export function Sidebar() {
 
   if (sidebarCollapsed) {
     return (
-      <aside className="aivy-sidebar sp-side is-rail">
+      <aside className="cosmicx-sidebar sp-side is-rail">
         <div className="sp-panel sp-nav-panel">
           <nav className="sp-nav">
             {topNav.map(({ route, labelKey, icon: Icon }) => (
@@ -4751,7 +4750,7 @@ export function Sidebar() {
             <button className="sp-icon-btn" onClick={toggleSidebarCollapsed} title={tt("Buka sidebar", "Expand sidebar")} aria-label={tt("Buka sidebar", "Expand sidebar")}><PanelLeft size={20} /></button>
             <button className="sp-icon-btn" onClick={startCreate} title={t("createPlaylist")} aria-label={t("createPlaylist")}><Plus size={20} /></button>
           </div>
-          <div className="sp-lib-list aivy-scroll">
+          <div className="sp-lib-list cosmicx-scroll">
             {items.map((it) => (
               <Link key={it.key} to={it.to} params={it.params} className={`sp-lib-row is-rail ${it.active ? "active" : ""}`} title={it.title} aria-label={it.title}>
                 {renderCover(it, 44)}
@@ -4773,7 +4772,7 @@ export function Sidebar() {
   const noResults = !visible.length && !creating && !showCreateCard;
 
   return (
-    <aside className="aivy-sidebar sp-side">
+    <aside className="cosmicx-sidebar sp-side">
       <div className="sp-panel sp-nav-panel">
         <Link to="home" className="sp-brand"><AnimatedLogo size={32} className="mark" /><span className="word font-display">cosmicx</span></Link>
         <nav className="sp-nav">
@@ -4820,7 +4819,7 @@ export function Sidebar() {
           </button>
         </div>
 
-        <div className="sp-lib-list aivy-scroll">
+        <div className="sp-lib-list cosmicx-scroll">
           {creating && (
             <div className="sp-lib-row sp-lib-create">
               <span className="sp-plcover sp-atp-plus" style={{ width: 48, height: 48, borderRadius: 6 }}><Plus size={22} /></span>
@@ -4873,11 +4872,11 @@ export function Sidebar() {
       </div>
 
       <div
-        className={`aivy-resize-handle right ${isDragging ? "active" : ""}`}
+        className={`cosmicx-resize-handle right ${isDragging ? "active" : ""}`}
         onMouseDown={onDragStart}
         onTouchStart={onDragStart}
       >
-        <span className="aivy-resize-grip"><GripVertical size={12} /></span>
+        <span className="cosmicx-resize-grip"><GripVertical size={12} /></span>
       </div>
     </aside>
   );
@@ -4893,9 +4892,9 @@ export function GlassLayers() {
 }
 
 const LG_SURFACES = [
-  [".aivy-tabbar", "lg-tabs"],
-  [".aivy-mini-player", "lg-mini"],
-  [".aivy-dock-search", "lg-search"],
+  [".cosmicx-tabbar", "lg-tabs"],
+  [".cosmicx-mini-player", "lg-mini"],
+  [".cosmicx-dock-search", "lg-search"],
 ];
 const LG_DOCK_IDS = LG_SURFACES.map(([, id]) => id);
 const LG_PLAYER_IDS = ["lg-player"];
@@ -4938,7 +4937,7 @@ export function TopBar({ isMobile }) {
   const { authUser, login, t } = useUI();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const el = document.getElementById("aivy-content-scroll");
+    const el = document.getElementById("cosmicx-content-scroll");
     if (!el) return undefined;
     setScrolled(el.scrollTop > 4);
     const onScroll = () => setScrolled(el.scrollTop > 4);
@@ -4961,7 +4960,7 @@ export function TopBar({ isMobile }) {
           <button className="sp-topbar-btn" onClick={back} aria-label={t("previous")}><ArrowLeft size={22} /></button>
         )}
         <span className="sp-topbar-title font-display">{titleMap[name] ?? ""}</span>
-        <div className="aivy-topbar-spacer" />
+        <div className="cosmicx-topbar-spacer" />
         {authUser
           ? (name !== "settings" && <Link to="settings" className="sp-topbar-btn" aria-label={t("navSettings")} title={t("navSettings")}><SettingsIcon size={21} /></Link>)
           : <button className="sp-pill-btn primary" onClick={login}>{t("navLogin")}</button>}
@@ -4970,22 +4969,22 @@ export function TopBar({ isMobile }) {
   }
 
   return (
-    <div className={`aivy-topbar ${scrolled ? "scrolled" : ""}`}>
+    <div className={`cosmicx-topbar ${scrolled ? "scrolled" : ""}`}>
       <div className="navbtns">
-        <button className="aivy-navbtn" onClick={back} aria-label={t("previous")}><ChevronLeft size={16} /></button>
-        <button className="aivy-navbtn" onClick={() => window.history.forward()} aria-label={t("next")}><ChevronRight size={16} /></button>
+        <button className="cosmicx-navbtn" onClick={back} aria-label={t("previous")}><ChevronLeft size={16} /></button>
+        <button className="cosmicx-navbtn" onClick={() => window.history.forward()} aria-label={t("next")}><ChevronRight size={16} /></button>
       </div>
-      <div className="aivy-topbar-spacer" />
+      <div className="cosmicx-topbar-spacer" />
     </div>
   );
 }
 
 export function ViewLoading() {
-  return <div className="aivy-empty" style={{ paddingTop: 90 }}><StarLoader size={56} /></div>;
+  return <div className="cosmicx-empty" style={{ paddingTop: 90 }}><StarLoader size={56} /></div>;
 }
 export function ViewNotFound({ label }) {
   const { t } = useUI();
-  return <div className="aivy-empty" style={{ paddingTop: 90 }}><StarMark size={40} color="var(--ink-faint)" /><div className="title">{label} {t("notFoundLabel")}</div></div>;
+  return <div className="cosmicx-empty" style={{ paddingTop: 90 }}><StarMark size={40} color="var(--ink-faint)" /><div className="title">{label} {t("notFoundLabel")}</div></div>;
 }
 
 export const LYRICS_FONT_ORDER = ["sm", "md", "lg", "xl", "max"];
@@ -5154,7 +5153,7 @@ export function AppleLyricsPane({ track, currentTime, onSeek, highlightColor, fo
   return (
     <am-lyrics
       ref={elRef}
-      class="aivy-am-lyrics"
+      class="cosmicx-am-lyrics"
       id={id || undefined}
       style={style}
       data-lite={lite ? "" : undefined}
@@ -5225,29 +5224,29 @@ function SidebarQueuePanel() {
   const recent = history.slice().reverse();
   return (
     <>
-      <div className="aivy-sq-subtabs">
+      <div className="cosmicx-sq-subtabs">
         <button className={subTab === "queue" ? "active" : ""} onClick={() => setSubTab("queue")}>{t("tabQueue")}</button>
         <button className={subTab === "recent" ? "active" : ""} onClick={() => setSubTab("recent")}>{t("recentlyPlayedLabel")}</button>
       </div>
       {subTab === "queue" ? (
         <>
-          <div className="aivy-drawer-sub eyebrow">{t("nowPlaying")}</div>
-          {currentTrack ? <QueueNowPlayingRow track={currentTrack} /> : <div className="aivy-queue-empty-hint">{t("nothingPlaying")}</div>}
-          <div className="aivy-drawer-sub eyebrow aivy-queue-upnext-head">
+          <div className="cosmicx-drawer-sub eyebrow">{t("nowPlaying")}</div>
+          {currentTrack ? <QueueNowPlayingRow track={currentTrack} /> : <div className="cosmicx-queue-empty-hint">{t("nothingPlaying")}</div>}
+          <div className="cosmicx-drawer-sub eyebrow cosmicx-queue-upnext-head">
             <span>{t("upNextLabel")}</span>
-            {upNext.length > 0 && <button className="aivy-queue-clear" onClick={clearUpNext}><Trash2 size={12} /> {t("clearQueue")}</button>}
+            {upNext.length > 0 && <button className="cosmicx-queue-clear" onClick={clearUpNext}><Trash2 size={12} /> {t("clearQueue")}</button>}
           </div>
-          {upNext.length > 0 ? <QueueUpNextList items={upNext} /> : <div className="aivy-queue-empty-hint">{t("queueUpNextEmpty")}</div>}
+          {upNext.length > 0 ? <QueueUpNextList items={upNext} /> : <div className="cosmicx-queue-empty-hint">{t("queueUpNextEmpty")}</div>}
         </>
       ) : (
         <>
-          <div className="aivy-drawer-sub eyebrow">{t("recentlyPlayedLabel")}</div>
+          <div className="cosmicx-drawer-sub eyebrow">{t("recentlyPlayedLabel")}</div>
           {recent.length > 0 ? (
             recent.map((tr, i) => (
               <QueueHistoryRow key={`h-${tr.id}-${i}`} track={tr} onSelect={() => selectQueuePosition(history.length - 1 - i)} />
             ))
           ) : (
-            <div className="aivy-queue-empty-hint">{t("noRecentlyPlayed")}</div>
+            <div className="cosmicx-queue-empty-hint">{t("noRecentlyPlayed")}</div>
           )}
         </>
       )}
@@ -5256,7 +5255,7 @@ function SidebarQueuePanel() {
 }
 
 const SIDE_LYRICS_STEP = { sm: "sm", md: "sm", lg: "md", xl: "lg", max: "xl" };
-const SIDE_LYRICS_ID = "aivy-am-lyrics-sidebar";
+const SIDE_LYRICS_ID = "cosmicx-am-lyrics-sidebar";
 
 function SidebarLyricsPanel() {
   const { currentTrack, seekTo } = usePlayer();
@@ -5296,22 +5295,22 @@ function SidebarLyricsPanel() {
   };
 
   if (!currentTrack) {
-    return <div className="aivy-empty"><StarMark size={34} color="var(--ink-faint)" /><div className="title">{t("nothingPlaying")}</div></div>;
+    return <div className="cosmicx-empty"><StarMark size={34} color="var(--ink-faint)" /><div className="title">{t("nothingPlaying")}</div></div>;
   }
 
   return (
-    <div className="aivy-sidelyrics">
-      <div className="aivy-sidelyrics-head">
+    <div className="cosmicx-sidelyrics">
+      <div className="cosmicx-sidelyrics-head">
         <MarqueeText
           as="div"
           className="t"
           text={currentTrack.title}
-          prefix={currentTrack.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+          prefix={currentTrack.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
           always
         />
         <MarqueeText as="div" className="a" text={currentTrack.artist?.name || ""} always />
       </div>
-      <div className="aivy-sidelyrics-body">
+      <div className="cosmicx-sidelyrics-body">
         <AppleLyricsPane
           id={SIDE_LYRICS_ID}
           track={currentTrack}
@@ -5321,7 +5320,7 @@ function SidebarLyricsPanel() {
           fontSize={fontSize}
         />
         {unsynced && (
-          <button type="button" className="aivy-lyr2-pill" onClick={resumeSync}>
+          <button type="button" className="cosmicx-lyr2-pill" onClick={resumeSync}>
             {t("syncLyrics")}
           </button>
         )}
@@ -5361,11 +5360,11 @@ export function LyricsOverlay() {
 
   useEffect(() => {
     if (!lyricsOpen || isMobile) return;
-    const scrollEl = document.getElementById("aivy-content-scroll");
+    const scrollEl = document.getElementById("cosmicx-content-scroll");
     const prevOverflow = scrollEl ? scrollEl.style.overflow : "";
     if (scrollEl) scrollEl.style.overflow = "hidden";
 
-    const ALLOWED_SCROLL_SELECTOR = ".aivy-lyrics-body, .aivy-lyrics-plain, .aivy-lyrics-side, .aivy-am-lyrics";
+    const ALLOWED_SCROLL_SELECTOR = ".cosmicx-lyrics-body, .cosmicx-lyrics-plain, .cosmicx-lyrics-side, .cosmicx-am-lyrics";
     const onTouchMove = (e) => {
       if (e.target.closest(ALLOWED_SCROLL_SELECTOR)) return;
       e.preventDefault();
@@ -5379,7 +5378,7 @@ export function LyricsOverlay() {
   }, [lyricsOpen, isMobile]);
 
   const scrollToActiveLyric = () => {
-    const el = document.getElementById("aivy-am-lyrics-desktop");
+    const el = document.getElementById("cosmicx-am-lyrics-desktop");
     if (!el) return;
     if (typeof el.resumeAutoScroll === "function") {
       el.resumeAutoScroll();
@@ -5394,7 +5393,7 @@ export function LyricsOverlay() {
     let tries = 0;
 
     const attach = () => {
-      const el = document.getElementById("aivy-am-lyrics-desktop");
+      const el = document.getElementById("cosmicx-am-lyrics-desktop");
       const container = el?.lyricsContainer;
       if (!container) {
         if (tries++ < 25) retryTimer = setTimeout(attach, 200);
@@ -5456,27 +5455,27 @@ export function LyricsOverlay() {
   if (isMobile) return null;
 
   return (
-    <div className={`aivy-lyrics-overlay ${lyricsOpen ? "open" : ""}`}>
+    <div className={`cosmicx-lyrics-overlay ${lyricsOpen ? "open" : ""}`}>
       {currentTrack?.cover && (
-        <div className="aivy-lyrics-backdrop" style={{ backgroundImage: `url(${currentTrack.cover})` }} />
+        <div className="cosmicx-lyrics-backdrop" style={{ backgroundImage: `url(${currentTrack.cover})` }} />
       )}
-      <div className="aivy-lyrics-scrim" />
+      <div className="cosmicx-lyrics-scrim" />
 
-      <div className="aivy-lyrics-float">
-        <button className="aivy-lyrics-fbtn primary" onClick={closeLyrics} aria-label={t("close")}><X size={19} /></button>
-        <button className="aivy-lyrics-fbtn aivy-lyrics-fbtn-dup" onClick={() => setShareOpen((v) => !v)} disabled={!currentTrack} aria-label={t("share")}>
+      <div className="cosmicx-lyrics-float">
+        <button className="cosmicx-lyrics-fbtn primary" onClick={closeLyrics} aria-label={t("close")}><X size={19} /></button>
+        <button className="cosmicx-lyrics-fbtn cosmicx-lyrics-fbtn-dup" onClick={() => setShareOpen((v) => !v)} disabled={!currentTrack} aria-label={t("share")}>
           <Share2 size={16} />
         </button>
-        <button className="aivy-lyrics-fbtn aivy-fontsize-btn" onClick={cycleFontSize} disabled={!currentTrack} aria-label={t("fontSize")} title={`${t("fontSize")}: ${fontSize.toUpperCase()}`}>
+        <button className="cosmicx-lyrics-fbtn cosmicx-fontsize-btn" onClick={cycleFontSize} disabled={!currentTrack} aria-label={t("fontSize")} title={`${t("fontSize")}: ${fontSize.toUpperCase()}`}>
           <Type size={16} />
-          <span className="aivy-fontsize-tag">{fontSize}</span>
+          <span className="cosmicx-fontsize-tag">{fontSize}</span>
         </button>
       </div>
 
       {currentTrack && (
-        <div className="aivy-lyrics-main">
-          <div className="aivy-lyrics-side">
-            <div className="aivy-lyrics-track">
+        <div className="cosmicx-lyrics-main">
+          <div className="cosmicx-lyrics-side">
+            <div className="cosmicx-lyrics-track">
               <div className="cover">
                 <AnimatedCover
                   src={currentTrack.cover} seed={currentTrack.id + currentTrack.title} size={320} radius={6}
@@ -5490,23 +5489,23 @@ export function LyricsOverlay() {
                 <div className="meta">
                   <MarqueeText
                     as="div" className="t" text={currentTrack.title}
-                    prefix={currentTrack.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+                    prefix={currentTrack.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
                     suffix={isPreviewClip ? <span className="badge">{t("preview30")}</span> : null}
                   />
                   <div className="a">{currentTrack.artist?.name}</div>
                 </div>
-                <div className="aivy-lyrics-actions">
-                  <button className={`aivy-icon-btn ${isLiked ? "active" : ""}`} onClick={() => currentTrack && toggleLike(currentTrack)} aria-label={t("like")}>
+                <div className="cosmicx-lyrics-actions">
+                  <button className={`cosmicx-icon-btn ${isLiked ? "active" : ""}`} onClick={() => currentTrack && toggleLike(currentTrack)} aria-label={t("like")}>
                     <Star size={17} fill={isLiked ? "currentColor" : "none"} />
                   </button>
-                  <button className="aivy-icon-btn" onClick={handleLyricsMore} aria-label={t("more")}><MoreHorizontal size={17} /></button>
+                  <button className="cosmicx-icon-btn" onClick={handleLyricsMore} aria-label={t("more")}><MoreHorizontal size={17} /></button>
                 </div>
               </div>
             </div>
 
-            <div className="aivy-lyrics-side-scroll">
+            <div className="cosmicx-lyrics-side-scroll">
               {shareOpen && (
-                <div className="aivy-lyrics-share">
+                <div className="cosmicx-lyrics-share">
                   <div className="cover-mini">
                     <SmartCover src={currentTrack.cover} seed={currentTrack.id + currentTrack.title} size={72} radius={8} style={{ width: "100%", height: "100%" }} />
                   </div>
@@ -5517,16 +5516,16 @@ export function LyricsOverlay() {
               )}
 
               {nextTrack && (
-                <div className="aivy-lyrics-next">
+                <div className="cosmicx-lyrics-next">
                   <span className="label">{t("upNextLabel")}</span>
                   <span className="name">{nextTrack.title} &middot; {nextTrack.artist?.name}</span>
                 </div>
               )}
 
-              <div className={`aivy-lyrics-scrubwrap ${singMode ? "is-singing" : ""}`}>
+              <div className={`cosmicx-lyrics-scrubwrap ${singMode ? "is-singing" : ""}`}>
                 <button
                   type="button"
-                  className={`aivy-sing-btn ${singMode ? "active" : ""}`}
+                  className={`cosmicx-sing-btn ${singMode ? "active" : ""}`}
                   onClick={() => setSingMode((v) => !v)}
                   aria-pressed={singMode}
                   aria-label={t("singToggle", "Sing")}
@@ -5535,10 +5534,10 @@ export function LyricsOverlay() {
                   <Mic size={14} />
                   <span>{t("singLabel", "Sing")}</span>
                 </button>
-                <div className="aivy-lyrics-scrubber-row">
-                  <span className="aivy-time font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(scrubTime)}</span>
+                <div className="cosmicx-lyrics-scrubber-row">
+                  <span className="cosmicx-time font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(scrubTime)}</span>
                   <Scrubber getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} loading={loadingAudio} />
-                  <span className="aivy-time right font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(scrubDuration)}</span>
+                  <span className="cosmicx-time right font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(scrubDuration)}</span>
                 </div>
               </div>
 
@@ -5550,9 +5549,9 @@ export function LyricsOverlay() {
             </div>
           </div>
 
-          <div className="aivy-lyrics-body-wrap" style={{ "--lyrics-fs": LYRICS_FONT_SIZES[fontSize] }}>
+          <div className="cosmicx-lyrics-body-wrap" style={{ "--lyrics-fs": LYRICS_FONT_SIZES[fontSize] }}>
             <AppleLyricsPane
-              id="aivy-am-lyrics-desktop"
+              id="cosmicx-am-lyrics-desktop"
               track={currentTrack}
               currentTime={currentTime}
               onSeek={seekTo}
@@ -5560,7 +5559,7 @@ export function LyricsOverlay() {
               fontSize={fontSize}
             />
             {lyricsUnsynced && (
-              <button type="button" className="aivy-lyr2-pill" onClick={scrollToActiveLyric}>
+              <button type="button" className="cosmicx-lyr2-pill" onClick={scrollToActiveLyric}>
                 {t("syncLyrics")}
               </button>
             )}
@@ -5569,7 +5568,7 @@ export function LyricsOverlay() {
       )}
 
       {!currentTrack && (
-        <div className="aivy-empty" style={{ position: "relative", zIndex: 1 }}><StarMark size={34} color="var(--ink-faint)" /><div className="title">{t("nothingPlaying")}</div></div>
+        <div className="cosmicx-empty" style={{ position: "relative", zIndex: 1 }}><StarMark size={34} color="var(--ink-faint)" /><div className="title">{t("nothingPlaying")}</div></div>
       )}
     </div>
   );
@@ -5623,10 +5622,10 @@ export function MusicVideoView({ video, onClose, onAudioPlay }) {
       }
     };
     window.addEventListener("keydown", onKey);
-    document.body.classList.add("aivy-video-open");
+    document.body.classList.add("cosmicx-video-open");
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.classList.remove("aivy-video-open");
+      document.body.classList.remove("cosmicx-video-open");
     };
   }, [video, onClose]);
   useEffect(() => {
@@ -5697,7 +5696,7 @@ export function MusicVideoView({ video, onClose, onAudioPlay }) {
           hls.on(HlsClass.Events.MANIFEST_PARSED, () => { if (!cancelled) tryPlay(); });
           hls.on(HlsClass.Events.ERROR, (_e, data) => {
             if (!data?.fatal || cancelled) return;
-            console.error("[aivy-mv] hls.js fatal:", data.details);
+            console.error("[cosmicx-mv] hls.js fatal:", data.details);
             setStatus("error");
             setErrorMsg(t("videoUnavailable"));
           });
@@ -5754,18 +5753,18 @@ export function MusicVideoView({ video, onClose, onAudioPlay }) {
   const poster = video.cover || video.thumbnail || null;
 
   return (
-    <div className="aivy-mv-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={video.title || t("musicVideos")}>
-      <div className="aivy-mv-card" onClick={(e) => e.stopPropagation()}>
-        <div className="aivy-mv-top">
-          <span className="aivy-mv-badge"><Film size={15} /> {t("musicVideos")}</span>
-          <button className="aivy-mv-close" onClick={onClose} aria-label={t("close")}><X size={22} /></button>
+    <div className="cosmicx-mv-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={video.title || t("musicVideos")}>
+      <div className="cosmicx-mv-card" onClick={(e) => e.stopPropagation()}>
+        <div className="cosmicx-mv-top">
+          <span className="cosmicx-mv-badge"><Film size={15} /> {t("musicVideos")}</span>
+          <button className="cosmicx-mv-close" onClick={onClose} aria-label={t("close")}><X size={22} /></button>
         </div>
-        <div className="aivy-mv-stage" ref={stageRef} onMouseMove={pokeControls} onTouchStart={pokeControls}>
+        <div className="cosmicx-mv-stage" ref={stageRef} onMouseMove={pokeControls} onTouchStart={pokeControls}>
           {vId ? (
             <>
               <video
                 ref={videoRef}
-                className="aivy-mv-video"
+                className="cosmicx-mv-video"
                 poster={poster || undefined}
                 playsInline
                 preload="auto"
@@ -5778,21 +5777,21 @@ export function MusicVideoView({ video, onClose, onAudioPlay }) {
                 onEnded={() => markPlaying(false)}
               />
               {status === "loading" && (
-                <div className="aivy-mv-loading">
+                <div className="cosmicx-mv-loading">
                   <StarLoader size={52} color="#fff" />
                   <span>{t("loadingVideo")}</span>
                 </div>
               )}
               {status === "error" && (
-                <div className="aivy-mv-error">
+                <div className="cosmicx-mv-error">
                   {poster ? <img src={poster} alt="" /> : null}
-                  <span className="aivy-mv-error-msg">{errorMsg || t("videoUnavailable")}</span>
-                  <div className="aivy-mv-error-acts">
-                    <button type="button" className="aivy-mv-retry" onClick={reload}>
+                  <span className="cosmicx-mv-error-msg">{errorMsg || t("videoUnavailable")}</span>
+                  <div className="cosmicx-mv-error-acts">
+                    <button type="button" className="cosmicx-mv-retry" onClick={reload}>
                       <RefreshCw size={14} /> {t("retry")}
                     </button>
                     {onAudioPlay ? (
-                      <button type="button" className="aivy-mv-audio-inline" onClick={onAudioPlay}>
+                      <button type="button" className="cosmicx-mv-audio-inline" onClick={onAudioPlay}>
                         <Music2 size={14} /> {t("playAudio")}
                       </button>
                     ) : null}
@@ -5800,18 +5799,18 @@ export function MusicVideoView({ video, onClose, onAudioPlay }) {
                 </div>
               )}
               {status === "ready" && !playing && (
-                <button type="button" className="aivy-mv-big-play" onClick={togglePlay} aria-label={t("play")}>
+                <button type="button" className="cosmicx-mv-big-play" onClick={togglePlay} aria-label={t("play")}>
                   <Play size={34} fill="currentColor" style={{ marginLeft: 4 }} />
                 </button>
               )}
               {status === "ready" && (
-                <div className={`aivy-mv-controls${controlsHidden ? " is-hidden" : ""}`} onClick={(e) => e.stopPropagation()}>
-                  <button type="button" className="aivy-mv-cbtn" onClick={togglePlay} aria-label={playing ? t("pause") : t("play")}>
+                <div className={`cosmicx-mv-controls${controlsHidden ? " is-hidden" : ""}`} onClick={(e) => e.stopPropagation()}>
+                  <button type="button" className="cosmicx-mv-cbtn" onClick={togglePlay} aria-label={playing ? t("pause") : t("play")}>
                     {playing ? <Pause size={18} /> : <Play size={18} fill="currentColor" />}
                   </button>
-                  <span className="aivy-mv-time">{formatTime(currentTime)} <em>/</em> {formatTime(duration)}</span>
+                  <span className="cosmicx-mv-time">{formatTime(currentTime)} <em>/</em> {formatTime(duration)}</span>
                   <input
-                    className="aivy-mv-seek"
+                    className="cosmicx-mv-seek"
                     type="range"
                     min={0}
                     max={duration > 0 ? Math.floor(duration * 10) / 10 : 0}
@@ -5821,31 +5820,31 @@ export function MusicVideoView({ video, onClose, onAudioPlay }) {
                     disabled={!duration}
                     aria-label={t("play")}
                   />
-                  <button type="button" className="aivy-mv-cbtn" onClick={toggleMute} aria-label={muted ? t("unmute") : t("mute")}>
+                  <button type="button" className="cosmicx-mv-cbtn" onClick={toggleMute} aria-label={muted ? t("unmute") : t("mute")}>
                     {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
                   </button>
-                  <button type="button" className="aivy-mv-cbtn" onClick={toggleFullscreen} aria-label={fullscreen ? t("exitFullscreen") : t("fullscreen")}>
+                  <button type="button" className="cosmicx-mv-cbtn" onClick={toggleFullscreen} aria-label={fullscreen ? t("exitFullscreen") : t("fullscreen")}>
                     {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
                   </button>
                 </div>
               )}
             </>
           ) : (
-            <div className="aivy-mv-na">
+            <div className="cosmicx-mv-na">
               {poster ? <img src={poster} alt="" /> : null}
               <span>{t("videoUnavailable")}</span>
             </div>
           )}
         </div>
-        <div className="aivy-mv-info">
-          <div className="aivy-mv-titles">
-            <div className="aivy-mv-title">{video.title || t("unknownTitle")}</div>
-            {artistName ? <div className="aivy-mv-artist">{artistName}</div> : null}
-            {meta ? <div className="aivy-mv-meta">{meta}</div> : null}
+        <div className="cosmicx-mv-info">
+          <div className="cosmicx-mv-titles">
+            <div className="cosmicx-mv-title">{video.title || t("unknownTitle")}</div>
+            {artistName ? <div className="cosmicx-mv-artist">{artistName}</div> : null}
+            {meta ? <div className="cosmicx-mv-meta">{meta}</div> : null}
           </div>
-          <div className="aivy-mv-acts">
+          <div className="cosmicx-mv-acts">
             {onAudioPlay ? (
-              <button type="button" className="aivy-mv-audio-btn" onClick={onAudioPlay}>
+              <button type="button" className="cosmicx-mv-audio-btn" onClick={onAudioPlay}>
                 <Music2 size={16} /> {t("playAudio")}
               </button>
             ) : null}

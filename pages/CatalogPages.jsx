@@ -88,7 +88,7 @@ function AmSongRow({ track, index, list }) {
 
   return (
     <div
-      className={`aivy-am-song ${isCurrent ? "is-current" : ""}`}
+      className={`cosmicx-am-song ${isCurrent ? "is-current" : ""}`}
       onClick={play}
       onContextMenu={openMenu}
       role="button"
@@ -102,7 +102,7 @@ function AmSongRow({ track, index, list }) {
       <span className="meta">
         <MarqueeText
           as="span" className="t" text={track.title}
-          prefix={track.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+          prefix={track.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
         />
         {sub && <span className="s">{sub}</span>}
       </span>
@@ -112,7 +112,7 @@ function AmSongRow({ track, index, list }) {
 }
 function AmTile({ cover, seed, title, sub, explicit = false, onClick, onPlay, variant = "square" }) {
   return (
-    <div className={`aivy-am-tile is-${variant}`} onClick={onClick} role={onClick ? "button" : undefined} tabIndex={onClick ? 0 : undefined}
+    <div className={`cosmicx-am-tile is-${variant}`} onClick={onClick} role={onClick ? "button" : undefined} tabIndex={onClick ? 0 : undefined}
       onKeyDown={(e) => { if (onClick && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onClick(); } }}>
       <div className="art">
         <SmartCover src={cover} seed={seed} size={280} radius={0} style={{ width: "100%", height: "100%" }} />
@@ -123,7 +123,7 @@ function AmTile({ cover, seed, title, sub, explicit = false, onClick, onPlay, va
         )}
       </div>
       <div className="t">
-        {explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+        {explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
         {title}
       </div>
       {sub ? <div className="s">{sub}</div> : null}
@@ -132,9 +132,9 @@ function AmTile({ cover, seed, title, sub, explicit = false, onClick, onPlay, va
 }
 
 function AmSectionHead({ title, onClick }) {
-  if (!onClick) return <div className="aivy-am-head"><h2>{title}</h2></div>;
+  if (!onClick) return <div className="cosmicx-am-head"><h2>{title}</h2></div>;
   return (
-    <button className="aivy-am-head is-link" onClick={onClick}>
+    <button className="cosmicx-am-head is-link" onClick={onClick}>
       <h2>{title}</h2><ChevronRight size={18} />
     </button>
   );
@@ -198,7 +198,7 @@ export function ArtistPage() {
     setHeroArtwork(null);
     setHeroInfo(null);
     setLogoBroken(false);
-    document.getElementById("aivy-content-scroll")?.scrollTo({ top: 0 });
+    document.getElementById("cosmicx-content-scroll")?.scrollTo({ top: 0 });
     Api.artist(params.id).then((res) => {
       if (!alive) return;
       setArtist(res);
@@ -288,8 +288,8 @@ export function ArtistPage() {
     } catch {}
   }, [playList]);
 
-  if (loading) return <div className="aivy-am-fallback"><SkeletonHeroPage round rows={5} /></div>;
-  if (!artist) return <div className="aivy-am-fallback"><ViewNotFound label={t("artistLabel")} /></div>;
+  if (loading) return <div className="cosmicx-am-fallback"><SkeletonHeroPage round rows={5} /></div>;
+  if (!artist) return <div className="cosmicx-am-fallback"><ViewNotFound label={t("artistLabel")} /></div>;
 
   const songs = topTracks.slice(0, TOP_SONGS_LIMIT);
   const showHeroVideo = heroVideoUrl && !videoBroken;
@@ -298,8 +298,8 @@ export function ArtistPage() {
   const hasAbout = !!(artist.bio || artist.tags?.length || artist.listeners || artist.audience);
 
   return (
-    <div ref={pageRef} className="aivy-view-enter aivy-am-page">
-      <div ref={mediaRef} className="aivy-am-media" aria-hidden="true">
+    <div ref={pageRef} className="cosmicx-view-enter cosmicx-am-page">
+      <div ref={mediaRef} className="cosmicx-am-media" aria-hidden="true">
         {showHeroVideo ? (
           <video
             ref={heroVideoRef}
@@ -316,25 +316,25 @@ export function ArtistPage() {
         ) : (
           <SmartCover src={posterImg} seed={"artist-bg" + artist.id + artist.name} size={1600} radius={0} style={{ width: "100%", height: "100%" }} />
         )}
-        <div className="aivy-am-media-blur"><i /><i /><i /><i /></div>
-        <div className="aivy-am-media-scrim" />
+        <div className="cosmicx-am-media-blur"><i /><i /><i /><i /></div>
+        <div className="cosmicx-am-media-scrim" />
       </div>
 
-      <header ref={heroRef} className="aivy-am-hero">
-        <div className="aivy-am-hero-inner">
+      <header ref={heroRef} className="cosmicx-am-hero">
+        <div className="cosmicx-am-hero-inner">
           {showLogo ? (
             <img
-              className="aivy-artist-title-logo"
+              className="cosmicx-artist-title-logo"
               src={heroLogoUrl}
               alt={artist.name}
               onError={() => setLogoBroken(true)}
             />
           ) : (
-            <h1 className="aivy-am-name">{artist.name}</h1>
+            <h1 className="cosmicx-am-name">{artist.name}</h1>
           )}
-          <div className="aivy-am-actions">
+          <div className="cosmicx-am-actions">
             <button
-              className="aivy-am-ghost"
+              className="cosmicx-am-ghost"
               onClick={() => setAboutOpen(true)}
               disabled={!hasAbout}
               aria-label={t("aboutArtist")}
@@ -343,7 +343,7 @@ export function ArtistPage() {
               <Info size={18} />
             </button>
             <button
-              className="aivy-am-cta"
+              className="cosmicx-am-cta"
               onClick={() => songs.length && playList(songs, 0)}
               aria-label={t("playAll")}
               title={t("playAll")}
@@ -351,7 +351,7 @@ export function ArtistPage() {
               <Play size={25} fill="currentColor" />
             </button>
             <button
-              className={`aivy-am-ghost ${favorite ? "active" : ""}`}
+              className={`cosmicx-am-ghost ${favorite ? "active" : ""}`}
               onClick={() => toggleFollowArtist(artist)}
               aria-pressed={favorite}
               aria-label={t("favorite")}
@@ -363,13 +363,13 @@ export function ArtistPage() {
         </div>
       </header>
 
-      <div className="aivy-am-body">
-        <div className="aivy-am-body-inner">
-          <div className={`aivy-am-topgrid ${latest ? "" : "is-single"}`}>
+      <div className="cosmicx-am-body">
+        <div className="cosmicx-am-body-inner">
+          <div className={`cosmicx-am-topgrid ${latest ? "" : "is-single"}`}>
             {latest && (
-              <section className="aivy-am-block">
+              <section className="cosmicx-am-block">
                 <AmSectionHead title={t("latestRelease")} />
-                <div className="aivy-am-latest" onClick={() => navigate("album", { params: { id: latest.id } })} role="button" tabIndex={0}
+                <div className="cosmicx-am-latest" onClick={() => navigate("album", { params: { id: latest.id } })} role="button" tabIndex={0}
                   onKeyDown={(e) => { if (e.key === "Enter") navigate("album", { params: { id: latest.id } }); }}>
                   <div className="art">
                     <SmartCover src={latest.cover} seed={"album" + latest.id + latest.title} size={320} radius={0} style={{ width: "100%", height: "100%" }} />
@@ -382,7 +382,7 @@ export function ArtistPage() {
                       <div className="date">{formatReleaseDate(latest.releaseDate, settings.language)}</div>
                     )}
                     <div className="title">
-                      {latest.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+                      {latest.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
                       {latest.title}
                     </div>
                     <div className="sub">
@@ -395,9 +395,9 @@ export function ArtistPage() {
             )}
 
             {songs.length > 0 && (
-              <section className="aivy-am-block">
+              <section className="cosmicx-am-block">
                 <AmSectionHead title={t("topSongs")} />
-                <div className="aivy-am-songgrid">
+                <div className="cosmicx-am-songgrid">
                   {songs.map((tr, i) => <AmSongRow key={tr.id} track={tr} index={i} list={songs} />)}
                 </div>
               </section>
@@ -405,7 +405,7 @@ export function ArtistPage() {
           </div>
 
           {musicVideos.length > 0 && (
-            <section className="aivy-am-block">
+            <section className="cosmicx-am-block">
               <AmSectionHead title={t("musicVideos")} />
               <HoverRail>
                 {musicVideos.map((v) => (
@@ -426,7 +426,7 @@ export function ArtistPage() {
           )}
 
           {otherReleases.length > 0 && (
-            <section className="aivy-am-block">
+            <section className="cosmicx-am-block">
               <AmSectionHead title={t("singlesEps")} />
               <HoverRail>
                 {otherReleases.map((a) => (
@@ -446,7 +446,7 @@ export function ArtistPage() {
           )}
 
           {playlists.length > 0 && (
-            <section className="aivy-am-block">
+            <section className="cosmicx-am-block">
               <AmSectionHead title={t("artistPlaylists")} />
               <HoverRail>
                 {playlists.map((p) => (
@@ -464,7 +464,7 @@ export function ArtistPage() {
           )}
 
           {artist.relatedArtists?.length > 0 && (
-            <section className="aivy-am-block">
+            <section className="cosmicx-am-block">
               <AmSectionHead title={t("similarArtists")} />
               <HoverRail>
                 {artist.relatedArtists.map((a) => (
@@ -485,8 +485,8 @@ export function ArtistPage() {
       </div>
 
       {aboutOpen && (
-        <div className="aivy-am-about-backdrop" onClick={() => setAboutOpen(false)} role="presentation">
-          <div className="aivy-am-about aivy-scroll" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t("aboutArtist")}>
+        <div className="cosmicx-am-about-backdrop" onClick={() => setAboutOpen(false)} role="presentation">
+          <div className="cosmicx-am-about cosmicx-scroll" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t("aboutArtist")}>
             <button className="close" onClick={() => setAboutOpen(false)} aria-label={t("close")}><X size={17} /></button>
             <div className="eyebrow">{t("artistLabel")}</div>
             <h3>{artist.name}</h3>
@@ -498,8 +498,8 @@ export function ArtistPage() {
               <div className="listeners">{artist.audience}</div>
             ) : null}
             {artist.tags?.length > 0 && (
-              <div className="aivy-tagrow" style={{ padding: "12px 0 0" }}>
-                {artist.tags.map((tag) => <span key={tag} className="aivy-chip">{tag}</span>)}
+              <div className="cosmicx-tagrow" style={{ padding: "12px 0 0" }}>
+                {artist.tags.map((tag) => <span key={tag} className="cosmicx-chip">{tag}</span>)}
               </div>
             )}
             {artist.bio && <p>{artist.bio}</p>}
@@ -532,7 +532,7 @@ export function AlbumPage() {
     let alive = true;
     setLoading(true);
     setArtColor(null);
-    document.getElementById("aivy-content-scroll")?.scrollTo({ top: 0 });
+    document.getElementById("cosmicx-content-scroll")?.scrollTo({ top: 0 });
     Api.album(params.id).then((res) => { if (alive) { setAlbum(res); setLoading(false); } }).catch(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [params.id]);
@@ -577,20 +577,20 @@ export function AlbumPage() {
   const { mediaRef, pageRef, heroRef } = useImmersiveHero({ ready: !!album, tint });
   const reduceMotion = !!settings.reducedMotion || (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-  if (loading) return <div className="aivy-am-fallback"><SkeletonHeroPage rows={7} /></div>;
-  if (!album) return <div className="aivy-am-fallback"><ViewNotFound label={t("albumLabel")} /></div>;
+  if (loading) return <div className="cosmicx-am-fallback"><SkeletonHeroPage rows={7} /></div>;
+  if (!album) return <div className="cosmicx-am-fallback"><ViewNotFound label={t("albumLabel")} /></div>;
   const albumSaved = savedAlbumIds.has(String(album.id));
   const isAlbumExplicit = !!(album.explicit || album?.tracks?.some((tr) => tr?.explicit));
 
   return (
-    <div ref={pageRef} className="aivy-view-enter aivy-am-page is-cover-page">
+    <div ref={pageRef} className="cosmicx-view-enter cosmicx-am-page is-cover-page">
       <ImmersiveHero
         mediaRef={mediaRef}
         heroRef={heroRef}
         coverStyle
         media={(
           <>
-            <div className="aivy-am-cover-bg" aria-hidden="true">
+            <div className="cosmicx-am-cover-bg" aria-hidden="true">
               <SmartCover src={albumCover} seed={"album-bg" + album.id + album.title} size={800} radius={0} style={{ width: "100%", height: "100%" }} />
             </div>
             <AnimatedCover
@@ -602,12 +602,12 @@ export function AlbumPage() {
           </>
         )}
       >
-        <div className="aivy-am-kicker">{albumKindLabel(album, t)}</div>
-        <h1 className="aivy-am-name">
-          {isAlbumExplicit && <span className="aivy-explicit-badge is-hero" title="Explicit">E</span>}
+        <div className="cosmicx-am-kicker">{albumKindLabel(album, t)}</div>
+        <h1 className="cosmicx-am-name">
+          {isAlbumExplicit && <span className="cosmicx-explicit-badge is-hero" title="Explicit">E</span>}
           {album.title}
         </h1>
-        <div className="aivy-am-sub">
+        <div className="cosmicx-am-sub">
           {album.artist?.name && (
             <span
               className={album.artist.id ? "is-link" : undefined}
@@ -617,15 +617,15 @@ export function AlbumPage() {
           {album.releaseDate ? <span>{String(album.releaseDate).slice(0, 4)}</span> : null}
           <span>{`${albumTracks.length} ${t("trackCountLabel")}, ${totalMin} ${t("minutesLabel")}`}</span>
         </div>
-        <div className="aivy-am-actions">
-          <button className={`aivy-am-ghost ${localShuffle ? "active" : ""}`} onClick={() => setLocalShuffle((v) => !v)} aria-label={t("shuffle")} aria-pressed={localShuffle} title={t("shuffle")}><Shuffle size={18} /></button>
-          <button className="aivy-am-cta" onClick={() => playList(albumTracks, 0, null, localShuffle)} aria-label={t("playAlbum")} title={t("playAlbum")}><Play size={25} fill="currentColor" /></button>
-          <button className={`aivy-am-ghost ${albumSaved ? "active" : ""}`} onClick={() => toggleSaveAlbum(album)} aria-label={albumSaved ? t("removeAlbumBtn") : t("saveAlbumBtn")} aria-pressed={albumSaved} title={albumSaved ? t("removeAlbumBtn") : t("saveAlbumBtn")}><Heart size={18} fill={albumSaved ? "currentColor" : "none"} /></button>
+        <div className="cosmicx-am-actions">
+          <button className={`cosmicx-am-ghost ${localShuffle ? "active" : ""}`} onClick={() => setLocalShuffle((v) => !v)} aria-label={t("shuffle")} aria-pressed={localShuffle} title={t("shuffle")}><Shuffle size={18} /></button>
+          <button className="cosmicx-am-cta" onClick={() => playList(albumTracks, 0, null, localShuffle)} aria-label={t("playAlbum")} title={t("playAlbum")}><Play size={25} fill="currentColor" /></button>
+          <button className={`cosmicx-am-ghost ${albumSaved ? "active" : ""}`} onClick={() => toggleSaveAlbum(album)} aria-label={albumSaved ? t("removeAlbumBtn") : t("saveAlbumBtn")} aria-pressed={albumSaved} title={albumSaved ? t("removeAlbumBtn") : t("saveAlbumBtn")}><Heart size={18} fill={albumSaved ? "currentColor" : "none"} /></button>
         </div>
       </ImmersiveHero>
 
-      <div className="aivy-am-body is-tracklist">
-        <div className="aivy-am-body-inner">
+      <div className="cosmicx-am-body is-tracklist">
+        <div className="cosmicx-am-body-inner">
           <FlipList
             items={displayTracks}
             getKey={(tr) => tr.id}

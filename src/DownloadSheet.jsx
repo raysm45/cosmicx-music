@@ -9,8 +9,8 @@ import { useUI } from "./context.jsx";
 import { SmartCover } from "./lib/brand.jsx";
 import "./styles/download-sheet.css";
 
-const OPEN_EVENT = "aivy:download-track";
-const LAST_KEY = "aivy.download.format";
+const OPEN_EVENT = "cosmicx:download-track";
+const LAST_KEY = "cosmicx.download.format";
 
 export function openDownload(track) {
   if (typeof window === "undefined" || !track) return;
@@ -109,22 +109,22 @@ export function DownloadSheetHost() {
   };
 
   return createPortal(
-    <div className={`aivy-dl-layer ${shown ? "shown" : ""}`} role="presentation">
-      <div className="aivy-dl-backdrop" onClick={close} />
-      <div className="aivy-dl-sheet" role="dialog" aria-modal="true" aria-label={tx("Unduh lagu", "Download song")}>
-        <div className="aivy-dl-grip" aria-hidden="true" />
-        <div className="aivy-dl-head">
-          <div className="aivy-dl-cover">
+    <div className={`cosmicx-dl-layer ${shown ? "shown" : ""}`} role="presentation">
+      <div className="cosmicx-dl-backdrop" onClick={close} />
+      <div className="cosmicx-dl-sheet" role="dialog" aria-modal="true" aria-label={tx("Unduh lagu", "Download song")}>
+        <div className="cosmicx-dl-grip" aria-hidden="true" />
+        <div className="cosmicx-dl-head">
+          <div className="cosmicx-dl-cover">
             <SmartCover src={track.cover || track.thumbnail} seed={String(track.id || track.title || "")} size={88} radius={8} />
           </div>
-          <div className="aivy-dl-meta">
-            <div className="aivy-dl-title">{tx("Unduh lagu", "Download song")}</div>
-            <div className="aivy-dl-track">{track.title}{artistName ? ` \u00b7 ${artistName}` : ""}</div>
+          <div className="cosmicx-dl-meta">
+            <div className="cosmicx-dl-title">{tx("Unduh lagu", "Download song")}</div>
+            <div className="cosmicx-dl-track">{track.title}{artistName ? ` \u00b7 ${artistName}` : ""}</div>
           </div>
-          <button type="button" className="aivy-dl-x" onClick={close} aria-label={tx("Tutup", "Close")}><X size={18} /></button>
+          <button type="button" className="cosmicx-dl-x" onClick={close} aria-label={tx("Tutup", "Close")}><X size={18} /></button>
         </div>
 
-        <div className="aivy-dl-list">
+        <div className="cosmicx-dl-list">
           {DOWNLOAD_OPTIONS.map((opt) => {
             const loading = busy === opt.id;
             const Icon = opt.Icon;
@@ -135,20 +135,20 @@ export function DownloadSheetHost() {
             return (
               <button
                 key={opt.id} type="button" disabled={!!busy && !loading}
-                className={`aivy-dl-row ${last === opt.id ? "is-last" : ""}`}
+                className={`cosmicx-dl-row ${last === opt.id ? "is-last" : ""}`}
                 onClick={() => pick(opt)}
               >
-                <span className="aivy-dl-ico"><Icon size={19} /></span>
-                <span className="aivy-dl-txt">
+                <span className="cosmicx-dl-ico"><Icon size={19} /></span>
+                <span className="cosmicx-dl-txt">
                   <span className="t">
                     {en ? opt.title[1] : opt.title[0]}
                     {showLossless && <LosslessBadge tier={rq?.tier === "hires" ? "hires" : "lossless"} size="md" onDark />}
-                    {badge && <span className="aivy-dl-badge">{badge}</span>}
+                    {badge && <span className="cosmicx-dl-badge">{badge}</span>}
                   </span>
                   <span className="s">{en ? opt.sub[1] : opt.sub[0]}</span>
                 </span>
-                <span className="aivy-dl-end">
-                  {loading ? <span className="aivy-dl-spin" aria-hidden="true" /> : last === opt.id ? <Check size={18} /> : <Download size={17} />}
+                <span className="cosmicx-dl-end">
+                  {loading ? <span className="cosmicx-dl-spin" aria-hidden="true" /> : last === opt.id ? <Check size={18} /> : <Download size={17} />}
                 </span>
               </button>
             );

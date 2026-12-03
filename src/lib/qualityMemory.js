@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Api } from "./api.js";
 import { unifyAudioInfoFields, isAudioInfoSettled, getPreferredAudioFormat } from "./audioFormat.js";
 
-const STORE_KEY = "aivy.quality.v1";
+const STORE_KEY = "cosmicx.quality.v1";
 const MAX_ENTRIES = 1500;
 const BAD_STATUS = new Set(["invalid", "not-cached", "preparing", "running"]);
 const CONFIRM_DELAYS_MS = [0, 1200, 2200, 3500];
@@ -88,7 +88,7 @@ export function getRememberedQuality(track) {
 // ───────────────────────── Dolby Atmos ─────────────────────────
 // Atmos disimpan TERPISAH dari ingatan lossless: ada-tidaknya master Atmos tidak ada hubungannya dengan
 // apakah stream FLAC-nya jatuh ke fallback. Hanya fakta positif yang disimpan (key -> timestamp).
-const ATMOS_KEY = "aivy.atmos.v1";
+const ATMOS_KEY = "cosmicx.atmos.v1";
 const ATMOS_MAX = 3000;
 let atmosMem = null; // Map<key, ts>
 let atmosTimer = null;

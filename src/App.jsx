@@ -75,9 +75,9 @@ function AppFluidBackdrop({ track, paused }) {
   if (!snap.cover) return null;
   const reduce = !!settings.reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches || isLowEndDevice();
   return (
-    <div className="aivy-app-fluid" aria-hidden="true">
+    <div className="cosmicx-app-fluid" aria-hidden="true">
       <FluidBackground src={snap.cover} active={!paused} playing={isPlaying} still={reduce} />
-      <div className="aivy-app-fluid-scrim" />
+      <div className="cosmicx-app-fluid-scrim" />
     </div>
   );
 }
@@ -142,7 +142,7 @@ function AppInner() {
 
   useEffect(() => {
     if (!settings.interceptBackToCloseModals) return undefined;
-    if (anyModalOpen) window.history.pushState({ aivyModal: true }, "");
+    if (anyModalOpen) window.history.pushState({ cosmicxModal: true }, "");
   }, [anyModalOpen, settings.interceptBackToCloseModals]);
 
   useEffect(() => {
@@ -152,8 +152,8 @@ function AppInner() {
     return () => window.removeEventListener("popstate", onPop);
   }, [settings.interceptBackToCloseModals]);
 
-  if (name === "donate") return <Suspense fallback={<div className="aivy-boot"><ViewLoading /></div>}><DonatePage /></Suspense>;
-  if (!authChecked) return <div className="aivy-boot"><ViewLoading /></div>;
+  if (name === "donate") return <Suspense fallback={<div className="cosmicx-boot"><ViewLoading /></div>}><DonatePage /></Suspense>;
+  if (!authChecked) return <div className="cosmicx-boot"><ViewLoading /></div>;
   if (name === "landing") return <LandingPage />;
   if (name === "login")
     return <LoginPage />;
@@ -173,12 +173,12 @@ function AppInner() {
   };
 
   return (
-    <div className={`aivy-shell ${isMobile ? "is-mobile" : ""} ${showAppFluid ? "has-app-fluid" : ""} ${queuePanelOpen ? "has-queue-panel" : ""}`} style={shellStyle}>
+    <div className={`cosmicx-shell ${isMobile ? "is-mobile" : ""} ${showAppFluid ? "has-app-fluid" : ""} ${queuePanelOpen ? "has-queue-panel" : ""}`} style={shellStyle}>
       {showAppFluid && <AppFluidBackdrop track={currentTrack} paused={fullPlayerOpen} />}
       {!isMobile && <Sidebar />}
-      <main className="aivy-main">
+      <main className="cosmicx-main">
         {!isImmersiveShorts && name !== "search" && <TopBar isMobile={isMobile} />}
-        <div id="aivy-content-scroll" className={`aivy-content aivy-scroll ${isMobile ? "is-mobile" : ""} ${name === "shorts" ? "no-pad" : ""} ${FULL_BLEED_ROUTES.has(name) ? "home-full" : ""}`}
+        <div id="cosmicx-content-scroll" className={`cosmicx-content cosmicx-scroll ${isMobile ? "is-mobile" : ""} ${name === "shorts" ? "no-pad" : ""} ${FULL_BLEED_ROUTES.has(name) ? "home-full" : ""}`}
           style={{ paddingBottom: name === "shorts" ? 0 : (isMobile ? (currentTrack ? "calc(var(--sp-tab-h) + var(--sp-mini-h) + var(--sp-mini-gap) + var(--safe-b) + 24px)" : "calc(var(--sp-tab-h) + var(--safe-b) + 24px)") : (currentTrack ? 98 : 24)) }}>
           <ErrorBoundary key={name + JSON.stringify(params)}>
             <Suspense fallback={<ViewLoading />}><Page /></Suspense>

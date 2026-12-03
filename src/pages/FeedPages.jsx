@@ -18,7 +18,7 @@ export function FeedTabs({ active }) {
   const { t, settings } = useUI();
   const tabs = FEED_TABS.filter((tab) => !tab.settingKey || settings[tab.settingKey] !== false);
   return (
-    <div className="aivy-home-tabs">
+    <div className="cosmicx-home-tabs">
       {tabs.map((tab) => (
         <button
           key={tab.route}
@@ -91,17 +91,17 @@ function makeFeedFetcher(name, params, legacyArgs) {
 
 function FeedHead({ title, subtitle, note, onRefresh }) {
   return (
-    <div className="aivy-feed-head">
-      <div className="aivy-section-head" style={{ alignItems: "center" }}>
+    <div className="cosmicx-feed-head">
+      <div className="cosmicx-section-head" style={{ alignItems: "center" }}>
         <h1>{title}</h1>
         {onRefresh && (
-          <button className="aivy-icon-btn bare" onClick={onRefresh} aria-label="Refresh" title="Refresh">
+          <button className="cosmicx-icon-btn bare" onClick={onRefresh} aria-label="Refresh" title="Refresh">
             <RefreshCw size={16} />
           </button>
         )}
       </div>
       {subtitle && <p>{subtitle}</p>}
-      {note && <div className="aivy-feed-basis">{note}</div>}
+      {note && <div className="cosmicx-feed-basis">{note}</div>}
     </div>
   );
 }
@@ -109,26 +109,26 @@ function FeedHead({ title, subtitle, note, onRefresh }) {
 function CardGrid({ items, render, skeleton = 12 }) {
   if (items === null) {
     return (
-      <div className="aivy-grid">
+      <div className="cosmicx-grid">
         {Array.from({ length: skeleton }).map((_, i) => (
-          <div key={i} className="aivy-card" style={{ pointerEvents: "none" }}>
-            <div className="art-wrap"><div className="aivy-skeleton" style={{ width: "100%", height: "100%" }} /></div>
-            <div className="aivy-skeleton" style={{ height: 12, width: "68%", borderRadius: 6 }} />
-            <div className="aivy-skeleton" style={{ height: 10, width: "44%", borderRadius: 6, marginTop: 7 }} />
+          <div key={i} className="cosmicx-card" style={{ pointerEvents: "none" }}>
+            <div className="art-wrap"><div className="cosmicx-skeleton" style={{ width: "100%", height: "100%" }} /></div>
+            <div className="cosmicx-skeleton" style={{ height: 12, width: "68%", borderRadius: 6 }} />
+            <div className="cosmicx-skeleton" style={{ height: 10, width: "44%", borderRadius: 6, marginTop: 7 }} />
           </div>
         ))}
       </div>
     );
   }
   if (!items.length) return null;
-  return <div className="aivy-grid">{items.map(render)}</div>;
+  return <div className="cosmicx-grid">{items.map(render)}</div>;
 }
 
 function MoreButton({ onClick, loading, done, label }) {
   if (done) return null;
   return (
     <div style={{ display: "flex", justifyContent: "center", padding: "22px 0 6px" }}>
-      <button className="aivy-chip" onClick={onClick} disabled={loading}>{loading ? "…" : label}</button>
+      <button className="cosmicx-chip" onClick={onClick} disabled={loading}>{loading ? "…" : label}</button>
     </div>
   );
 }
@@ -147,20 +147,20 @@ export function NewTrendingPage() {
   const albums = useMemo(() => (feed.items || []).filter((i) => i.type === "album"), [feed.items]);
 
   return (
-    <div className="aivy-view-enter aivy-home">
-      <div className="aivy-home-inner">
+    <div className="cosmicx-view-enter cosmicx-home">
+      <div className="cosmicx-home-inner">
         <FeedTabs active="newTrending" />
         <FeedHead title={t("tabHotNew")} subtitle={t("feedNewSub")} onRefresh={feed.refresh} />
 
         {albums.length > 0 && (
-          <section className="aivy-section" style={{ marginTop: 0 }}>
-            <div className="aivy-section-head"><h2 className="aivy-section-title">{t("feedNewAlbums")}</h2></div>
+          <section className="cosmicx-section" style={{ marginTop: 0 }}>
+            <div className="cosmicx-section-head"><h2 className="cosmicx-section-title">{t("feedNewAlbums")}</h2></div>
             <HoverRail>{albums.slice(0, 20).map((a) => <div key={a.id} style={{ width: 168 }}><CardAlbum album={a} /></div>)}</HoverRail>
           </section>
         )}
 
-        {(feed.items === null || tracks.length > 0) && <section className="aivy-section">
-          <div className="aivy-section-head"><h2 className="aivy-section-title">{t("feedNewSongs")}</h2></div>
+        {(feed.items === null || tracks.length > 0) && <section className="cosmicx-section">
+          <div className="cosmicx-section-head"><h2 className="cosmicx-section-title">{t("feedNewSongs")}</h2></div>
           {feed.items === null
             ? <div style={{ opacity: .6, fontSize: 13, padding: "8px 2px" }}>{t("loading")}</div>
             : <div>{tracks.map((tr, i) => <TrackRow key={tr.id} track={tr} index={i} list={tracks} queueMode="context" source={{ type: "feed-new" }} />)}</div>}
@@ -181,8 +181,8 @@ export function BestAlbumsPage() {
   );
 
   return (
-    <div className="aivy-view-enter aivy-home">
-      <div className="aivy-home-inner">
+    <div className="cosmicx-view-enter cosmicx-home">
+      <div className="cosmicx-home-inner">
         <FeedTabs active="bestAlbums" />
         <FeedHead title={t("tabAoty")} subtitle={t("feedAlbumsSub")} onRefresh={feed.refresh} />
         <CardGrid items={feed.items} skeleton={18} render={(a) => <CardAlbum key={a.id} album={a} />} />
@@ -211,19 +211,19 @@ export function EditorsPicksPage() {
   const artists = useMemo(() => (feed.items || []).filter((i) => i.type === "artist"), [feed.items]);
 
   return (
-    <div className="aivy-view-enter aivy-home">
-      <div className="aivy-home-inner">
+    <div className="cosmicx-view-enter cosmicx-home">
+      <div className="cosmicx-home-inner">
         <FeedTabs active="editorsPicks" />
         <FeedHead title={t("tabEditorsPicks")} subtitle={t("feedPicksSub")} onRefresh={feed.refresh} />
 
-        <section className="aivy-section" style={{ marginTop: 0 }}>
-          <div className="aivy-section-head"><h2 className="aivy-section-title">{t("recoAlbums")}</h2></div>
+        <section className="cosmicx-section" style={{ marginTop: 0 }}>
+          <div className="cosmicx-section-head"><h2 className="cosmicx-section-title">{t("recoAlbums")}</h2></div>
           <CardGrid items={feed.items === null ? null : albums} skeleton={12} render={(a) => <CardAlbum key={a.id} album={a} />} />
         </section>
 
         {artists.length > 0 && (
-          <section className="aivy-section">
-            <div className="aivy-section-head"><h2 className="aivy-section-title">{t("recoArtists")}</h2></div>
+          <section className="cosmicx-section">
+            <div className="cosmicx-section-head"><h2 className="cosmicx-section-title">{t("recoArtists")}</h2></div>
             <HoverRail>{artists.slice(0, 20).map((a) => <div key={a.id} style={{ width: 142 }}><CardArtist artist={a} /></div>)}</HoverRail>
           </section>
         )}

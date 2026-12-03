@@ -45,24 +45,24 @@ export function RoomLobbyPage() {
 
   if (!authUser) {
     return (
-      <div className="aivy-empty" style={{ paddingTop: 80 }}>
+      <div className="cosmicx-empty" style={{ paddingTop: 80 }}>
         <Users size={38} color="var(--ink-faint)" />
         <div className="title">{t("loginForRooms")}</div>
         <div className="sub">{t("loginForRoomsSub")}</div>
-        <button className="aivy-btn-primary" onClick={login} style={{ marginTop: 6 }}>{t("navLoginDiscord")}</button>
+        <button className="cosmicx-btn-primary" onClick={login} style={{ marginTop: 6 }}>{t("navLoginDiscord")}</button>
       </div>
     );
   }
 
   return (
-    <div className="aivy-view-enter">
-      <div className="aivy-greet" style={{ paddingBottom: 6 }}>
+    <div className="cosmicx-view-enter">
+      <div className="cosmicx-greet" style={{ paddingBottom: 6 }}>
         <h1 className="font-display" style={{ fontSize: "clamp(22px,3vw,28px)" }}>{t("listenTogether")}</h1>
         <p>{t("listenTogetherSub")}</p>
       </div>
 
-      <div className="aivy-room-actions" style={{ marginTop: 18 }}>
-        <div className={`aivy-room-tile ${openPanel === "create" ? "open" : ""}`}>
+      <div className="cosmicx-room-actions" style={{ marginTop: 18 }}>
+        <div className={`cosmicx-room-tile ${openPanel === "create" ? "open" : ""}`}>
           <button type="button" className="tile-head" onClick={() => setOpenPanel(openPanel === "create" ? null : "create")}>
             <span className="tile-icon"><Plus size={18} /></span>
             <span className="tile-label">
@@ -73,18 +73,18 @@ export function RoomLobbyPage() {
           </button>
           {openPanel === "create" && (
             <div className="tile-body">
-              <input className="aivy-input" placeholder={t("roomNamePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
-              <input className="aivy-input" type="password" placeholder={t("passwordOptional")} value={password} onChange={(e) => setPassword(e.target.value)} />
+              <input className="cosmicx-input" placeholder={t("roomNamePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
+              <input className="cosmicx-input" type="password" placeholder={t("passwordOptional")} value={password} onChange={(e) => setPassword(e.target.value)} />
               <div className="chip-row">
                 <button type="button" className={`chip ${isPublic ? "on" : ""}`} onClick={() => setIsPublic(!isPublic)}>{isPublic ? <Globe size={13} /> : <Lock size={13} />} {isPublic ? t("public") : t("private")}</button>
                 <button type="button" className={`chip ${hostOnlyControl ? "on" : ""}`} onClick={() => setHostOnlyControl(!hostOnlyControl)}>{t("hostOnlyShort")}</button>
               </div>
-              <button className="aivy-btn-primary" disabled={creating} onClick={handleCreate}>{creating ? t("creatingRoom") : t("createRoomBtn")}</button>
+              <button className="cosmicx-btn-primary" disabled={creating} onClick={handleCreate}>{creating ? t("creatingRoom") : t("createRoomBtn")}</button>
             </div>
           )}
         </div>
 
-        <div className={`aivy-room-tile ${openPanel === "join" ? "open" : ""}`}>
+        <div className={`cosmicx-room-tile ${openPanel === "join" ? "open" : ""}`}>
           <button type="button" className="tile-head" onClick={() => setOpenPanel(openPanel === "join" ? null : "join")}>
             <span className="tile-icon alt"><Hash size={18} /></span>
             <span className="tile-label">
@@ -96,28 +96,28 @@ export function RoomLobbyPage() {
           {openPanel === "join" && (
             <div className="tile-body">
               <input
-                className="aivy-input code-input"
+                className="cosmicx-input code-input"
                 placeholder="ABC123"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 maxLength={8}
                 onKeyDown={(e) => { if (e.key === "Enter" && joinCode.trim()) handleJoin(joinCode.trim(), true); }}
               />
-              <input className="aivy-input" type="password" placeholder={t("passwordIfAny")} value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} />
-              <button className="aivy-btn-primary" disabled={joining || !joinCode.trim()} onClick={() => handleJoin(joinCode.trim(), true)}><LogIn size={15} /> {t("join")}</button>
+              <input className="cosmicx-input" type="password" placeholder={t("passwordIfAny")} value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} />
+              <button className="cosmicx-btn-primary" disabled={joining || !joinCode.trim()} onClick={() => handleJoin(joinCode.trim(), true)}><LogIn size={15} /> {t("join")}</button>
             </div>
           )}
         </div>
       </div>
 
-      <section className="aivy-section">
-        <div className="aivy-section-head"><h2 className="aivy-section-title">{t("activePublicRooms")}</h2></div>
+      <section className="cosmicx-section">
+        <div className="cosmicx-section-head"><h2 className="cosmicx-section-title">{t("activePublicRooms")}</h2></div>
         {publicRooms.length === 0 ? (
-          <div className="aivy-empty" style={{ paddingTop: 20 }}><div className="sub">{t("noPublicRooms")}</div></div>
+          <div className="cosmicx-empty" style={{ paddingTop: 20 }}><div className="sub">{t("noPublicRooms")}</div></div>
         ) : (
-          <div className="aivy-public-room-list">
+          <div className="cosmicx-public-room-list">
             {publicRooms.map((r) => (
-              <div key={r.id} className="aivy-public-room-row">
+              <div key={r.id} className="cosmicx-public-room-row">
                 <div className="info">
                   <div className="name">{r.name} {r.hasPassword && <Lock size={12} />}</div>
                   <div className="eyebrow">
@@ -125,7 +125,7 @@ export function RoomLobbyPage() {
                   </div>
                   {r.nowPlayingTitle && <div className="nowplaying"><Play size={11} /> {r.nowPlayingTitle}</div>}
                 </div>
-                <button className="aivy-btn-ghost" onClick={() => handleJoin(r.id, r.hasPassword)}>{t("join")}</button>
+                <button className="cosmicx-btn-ghost" onClick={() => handleJoin(r.id, r.hasPassword)}>{t("join")}</button>
               </div>
             ))}
           </div>
@@ -190,8 +190,8 @@ export function RoomPage() {
   };
 
   return (
-    <div className="aivy-view-enter aivy-room2">
-      <header className="aivy-room2-head">
+    <div className="cosmicx-view-enter cosmicx-room2">
+      <header className="cosmicx-room2-head">
         <div className="row1">
           <div className="min">
             <div className="name font-display">{room.name}</div>
@@ -200,8 +200,8 @@ export function RoomPage() {
             </button>
           </div>
           <div className="acts">
-            <button className="aivy-icon-btn" onClick={shareRoom} aria-label={t("shareRoom")} title={t("shareRoom")}><Share2 size={16} /></button>
-            <button className="aivy-btn-ghost sm" onClick={() => navigate("roomLobby")}><LogIn size={14} style={{ transform: "rotate(180deg)" }} /> {t("leave")}</button>
+            <button className="cosmicx-icon-btn" onClick={shareRoom} aria-label={t("shareRoom")} title={t("shareRoom")}><Share2 size={16} /></button>
+            <button className="cosmicx-btn-ghost sm" onClick={() => navigate("roomLobby")}><LogIn size={14} style={{ transform: "rotate(180deg)" }} /> {t("leave")}</button>
           </div>
         </div>
         <div className="members-row">
@@ -209,13 +209,13 @@ export function RoomPage() {
             {members.slice(0, 5).map((m) => (
               <Avatar key={m.id} user={m} title={m.username} />
             ))}
-            {members.length > 5 && <span className="aivy-avatar more">+{members.length - 5}</span>}
+            {members.length > 5 && <span className="cosmicx-avatar more">+{members.length - 5}</span>}
           </span>
           <span className="count">{members.length} {t("membersCount")}{room.isPublic ? "" : " · 🔒"}</span>
         </div>
       </header>
 
-      <section className={`aivy-room2-now ${roomTrack ? "has-track" : ""}`}>
+      <section className={`cosmicx-room2-now ${roomTrack ? "has-track" : ""}`}>
         {roomTrack ? (
           <>
             <div className="cover">
@@ -224,7 +224,7 @@ export function RoomPage() {
             <div className="meta">
               <span className="eyebrow">{t("nowPlaying")}</span>
               <div className="t">
-                {roomTrack.explicit && <span className="aivy-explicit-badge" title="Explicit">E</span>}
+                {roomTrack.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
                 {roomTrack.title}
               </div>
               <div className="a">
@@ -235,10 +235,10 @@ export function RoomPage() {
             <div className="side">
               <span className={`eq2 ${isPlaying ? "on" : ""}`} aria-hidden="true"><i /><i /><i /></span>
               <div className="ctrl">
-                <button className="aivy-icon-btn" onClick={togglePlay} aria-label={isPlaying ? t("pause") : t("play")}>
+                <button className="cosmicx-icon-btn" onClick={togglePlay} aria-label={isPlaying ? t("pause") : t("play")}>
                   {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
                 </button>
-                <button className={`aivy-icon-btn skip skip-next ${voted ? "voted" : ""} ${skipPulsing ? "is-pulsing" : ""}`}
+                <button className={`cosmicx-icon-btn skip skip-next ${voted ? "voted" : ""} ${skipPulsing ? "is-pulsing" : ""}`}
                   onClick={() => { handleSkip(); setSkipPulsing(true); }}
                   onAnimationEnd={() => setSkipPulsing(false)}
                   aria-label={controlLocked ? t("voteSkipLabel") : t("next")}
@@ -254,32 +254,32 @@ export function RoomPage() {
         )}
       </section>
 
-      <div className="aivy-room2-tabs">
+      <div className="cosmicx-room2-tabs">
         <button className={tab === "queue" ? "active" : ""} onClick={() => setTab("queue")}>{t("tabQueue")}</button>
         <button className={tab === "chat" ? "active" : ""} onClick={() => setTab("chat")}>{t("tabChat")}</button>
       </div>
 
       {tab === "queue" ? (
-        <div className="aivy-room2-tabbody">
-          <div className="aivy-search-box" style={{ maxWidth: 460 }}>
+        <div className="cosmicx-room2-tabbody">
+          <div className="cosmicx-search-box" style={{ maxWidth: 460 }}>
             <SearchIcon size={16} />
-            <input className="aivy-input" placeholder={t("searchToAdd")} value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input className="cosmicx-input" placeholder={t("searchToAdd")} value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           {results.length > 0 && (
-            <div className="aivy-room2-results">
+            <div className="cosmicx-room2-results">
               {results.slice(0, 6).map((r) => (
-                <div key={r.videoId} className="aivy-row">
+                <div key={r.videoId} className="cosmicx-row">
                   <div className="meta">
                     <span className="t">{r.title}</span>
                     {r.artist && <span className="a">{typeof r.artist === "string" ? r.artist : r.artist.name}</span>}
                   </div>
-                  <button className="aivy-icon-btn sm" onClick={() => { addToQueueEnd({ id: r.videoId, videoId: r.videoId, title: r.title, artist: typeof r.artist === "string" ? { name: r.artist } : (r.artist || null), artists: r.artists || null, album: r.album || null, cover: r.cover || r.thumbnail, duration: r.duration }); setSearch(""); setResults([]); }} aria-label={t("menuAddQueue")}><Plus size={16} /></button>
+                  <button className="cosmicx-icon-btn sm" onClick={() => { addToQueueEnd({ id: r.videoId, videoId: r.videoId, title: r.title, artist: typeof r.artist === "string" ? { name: r.artist } : (r.artist || null), artists: r.artists || null, album: r.album || null, cover: r.cover || r.thumbnail, duration: r.duration }); setSearch(""); setResults([]); }} aria-label={t("menuAddQueue")}><Plus size={16} /></button>
                 </div>
               ))}
             </div>
           )}
-          <section className="aivy-section" style={{ marginTop: 18 }}>
-            <div className="aivy-section-head"><h2 className="aivy-section-title">{t("roomQueue")}</h2></div>
+          <section className="cosmicx-section" style={{ marginTop: 18 }}>
+            <div className="cosmicx-section-head"><h2 className="cosmicx-section-title">{t("roomQueue")}</h2></div>
             {room.queue?.length > 0 ? (
               <div>
                 {room.queue.map((track, i) => (
@@ -295,13 +295,13 @@ export function RoomPage() {
                 ))}
               </div>
             ) : (
-              <div className="aivy-empty"><div className="sub">{t("roomQueueEmpty")}</div></div>
+              <div className="cosmicx-empty"><div className="sub">{t("roomQueueEmpty")}</div></div>
             )}
           </section>
         </div>
       ) : (
-        <div className="aivy-room2-tabbody chat">
-          <div className="aivy-room-chat-standalone tall">
+        <div className="cosmicx-room2-tabbody chat">
+          <div className="cosmicx-room-chat-standalone tall">
             <RoomChat />
           </div>
         </div>

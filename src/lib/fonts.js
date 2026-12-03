@@ -69,8 +69,8 @@ function readFamiliesFromSheet(link) {
   } catch { return []; }
 }
 
-const LS_KEY = "aivy-local-font";
-const DB_NAME = "aivy-fonts";
+const LS_KEY = "cosmicx-local-font";
+const DB_NAME = "cosmicx-fonts";
 const DB_STORE = "files";
 const DB_KEY = "local";
 
@@ -192,8 +192,8 @@ export function isFontInstalled(name) {
 let activeLocalFace = null;
 
 export function applyCustomFont({ fontUrl, localFont }, onStack) {
-  const ID_FACE = "aivy-custom-font-face";
-  const ID_LINK = "aivy-custom-font-link";
+  const ID_FACE = "cosmicx-custom-font-face";
+  const ID_LINK = "cosmicx-custom-font-link";
   let cancelled = false;
   const removeEls = () => {
     document.getElementById(ID_FACE)?.remove();

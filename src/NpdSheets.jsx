@@ -4,7 +4,7 @@ import { StarLoader } from "./lib/brand.jsx";
 import { usePlayer, useUI } from "./context.jsx";
 import { VolumeControl, useReconciledFormat } from "./components.jsx";
 
-export const NPD_LYRICS_ID = "aivy-am-lyrics-npd";
+export const NPD_LYRICS_ID = "cosmicx-am-lyrics-npd";
 const DASH = "\u2014";
 
 
@@ -91,7 +91,7 @@ function SheetShell({ title, onClose, variant = "sheet", children }) {
         <div className="npd-sheet-backdrop" onClick={close} />
         <div ref={ref} className="npd-card" role="dialog" aria-label={title}>
           <h3 className="npd-card-title">{title}</h3>
-          <div className="npd-card-body aivy-scroll">{body}</div>
+          <div className="npd-card-body cosmicx-scroll">{body}</div>
         </div>
       </div>
     );
@@ -105,7 +105,7 @@ function SheetShell({ title, onClose, variant = "sheet", children }) {
           <span className="npd-sheet-grip" />
           <h3 className="npd-sheet-title">{title}</h3>
         </div>
-        <div className="npd-sheet-body aivy-scroll">{body}</div>
+        <div className="npd-sheet-body cosmicx-scroll">{body}</div>
       </div>
     </div>
   );

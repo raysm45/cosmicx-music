@@ -6,7 +6,7 @@
  * - Mau memaksa semua rak diambil ulang: naikkan STATIC_VERSION.
  * - Mau snapshot kedaluwarsa lebih cepat/lambat: ubah STATIC_TTL_MS.
  */
-const PREFIX = "aivy:static:";
+const PREFIX = "cosmicx:static:";
 export const STATIC_VERSION = 1;
 export const STATIC_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 hari
 

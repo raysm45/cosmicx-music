@@ -284,13 +284,13 @@
 
 .npd-scrub{ margin-top: 4px; }
 .npd-titlerow + .npd-scrub{ margin-top: 14px; }
-.npd .aivy-scrubber{ height: 28px; }
-.npd .aivy-scrubber .track{ height: 8px; background: rgba(255,255,255,.26); }
-.npd .aivy-scrubber:hover .track, .npd .aivy-scrubber.dragging .track{ height: 11px; }
-.npd .aivy-scrubber .fill{ background: rgba(255,255,255,.9); }
-.npd .aivy-scrubber .thumb{ background: #fff; }
-.npd .aivy-scrubber{ --mix-shine: rgba(255,255,255,.95); }
-.npd .aivy-scrubber.is-loading .track{ background: rgba(255,255,255,.2); }
+.npd .cosmicx-scrubber{ height: 28px; }
+.npd .cosmicx-scrubber .track{ height: 8px; background: rgba(255,255,255,.26); }
+.npd .cosmicx-scrubber:hover .track, .npd .cosmicx-scrubber.dragging .track{ height: 11px; }
+.npd .cosmicx-scrubber .fill{ background: rgba(255,255,255,.9); }
+.npd .cosmicx-scrubber .thumb{ background: #fff; }
+.npd .cosmicx-scrubber{ --mix-shine: rgba(255,255,255,.95); }
+.npd .cosmicx-scrubber.is-loading .track{ background: rgba(255,255,255,.2); }
 .npd-times{ display: flex; justify-content: space-between; margin-top: 3px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; }
 
 .npd-transport{ display: grid; grid-template-columns: 1fr 1fr 1fr; justify-items: center; align-items: center; margin-top: 28px; }
@@ -303,12 +303,12 @@
 .npd-tbtn:disabled{ opacity: .35; cursor: default; transform: none; }
 
 .npd-volume{ margin-top: 26px; }
-.npd-volume .aivy-vol{ width: 100%; gap: 12px; }
-.npd .npd-volume .aivy-vol .track{ flex: 1; width: auto; max-width: none; height: 8px; background: rgba(255,255,255,.26); }
-.npd .npd-volume .aivy-vol .track::before{ content: ""; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }
-.npd .npd-volume .aivy-vol:hover .track, .npd .npd-volume .aivy-vol.dragging .track{ height: 11px; }
-.npd-volume .aivy-vol .fill{ background: rgba(255,255,255,.88); }
-.npd-volume .aivy-vol .aivy-icon-btn, .npd-volume .aivy-vol .vol-end{ color: rgba(255,255,255,.7); display: flex; align-items: center; }
+.npd-volume .cosmicx-vol{ width: 100%; gap: 12px; }
+.npd .npd-volume .cosmicx-vol .track{ flex: 1; width: auto; max-width: none; height: 8px; background: rgba(255,255,255,.26); }
+.npd .npd-volume .cosmicx-vol .track::before{ content: ""; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }
+.npd .npd-volume .cosmicx-vol:hover .track, .npd .npd-volume .cosmicx-vol.dragging .track{ height: 11px; }
+.npd-volume .cosmicx-vol .fill{ background: rgba(255,255,255,.88); }
+.npd-volume .cosmicx-vol .cosmicx-icon-btn, .npd-volume .cosmicx-vol .vol-end{ color: rgba(255,255,255,.7); display: flex; align-items: center; }
 
 .npd-lyrics{ display: none; flex-direction: column; }
 .npd-lyrics.is-active, .npd-lyrics.is-leaving{ display: flex; }
@@ -317,7 +317,7 @@
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 90%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 90%, transparent 100%);
 }
-.npd-lyrics-body .aivy-am-lyrics{ --lyrics-scroll-padding-top: 26%; --am-lyrics-inline-padding: 0px; }
+.npd-lyrics-body .cosmicx-am-lyrics{ --lyrics-scroll-padding-top: 26%; --am-lyrics-inline-padding: 0px; }
 .npd-sync{
   position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 4;
   padding: 8px 16px; border-radius: 999px; border: none; cursor: pointer;
@@ -377,23 +377,23 @@
 .npd-auto-txt .t{ font-size: 15px; font-weight: 700; color: #fff; }
 .npd-auto-txt .s{ font-size: 13px; color: rgba(255,255,255,.55); margin-top: 1px; }
 
-.npd .aivy-queue-row{ background: transparent; padding: 6px 6px 6px 0; border-radius: 10px; border: none; gap: 4px; }
-.npd .aivy-queue-row:hover{ background: rgba(255,255,255,.08); }
-.npd .aivy-queue-row.is-current{ background: transparent; padding-left: 0; }
-.npd .aivy-queue-row.is-suggested{ padding-left: 26px; border: none; }
-.npd .aivy-queue-row.is-suggested:hover{ background: rgba(255,255,255,.08); border: none; }
-.npd .aivy-queue-row.is-dragging{ background: rgba(255,255,255,.18); box-shadow: 0 10px 28px rgba(0,0,0,.4); }
-.npd .aivy-queue-row.is-upnext .aivy-queue-row-actions .aivy-icon-btn:first-child{ display: none; }
-.npd .aivy-queue-meta{ gap: 12px; }
-.npd .aivy-queue-meta .t{ font-size: 15px; font-weight: 600; color: #fff; }
-.npd .aivy-queue-meta .a{ font-size: 13px; color: rgba(255,255,255,.55); }
-.npd .aivy-queue-handle{ color: rgba(255,255,255,.4); }
-.npd .aivy-queue-handle:hover{ color: rgba(255,255,255,.8); }
-.npd .aivy-queue-row-actions .aivy-icon-btn{ color: rgba(255,255,255,.6); }
-.npd .aivy-queue-row-actions .aivy-icon-btn:hover{ color: #fff; }
+.npd .cosmicx-queue-row{ background: transparent; padding: 6px 6px 6px 0; border-radius: 10px; border: none; gap: 4px; }
+.npd .cosmicx-queue-row:hover{ background: rgba(255,255,255,.08); }
+.npd .cosmicx-queue-row.is-current{ background: transparent; padding-left: 0; }
+.npd .cosmicx-queue-row.is-suggested{ padding-left: 26px; border: none; }
+.npd .cosmicx-queue-row.is-suggested:hover{ background: rgba(255,255,255,.08); border: none; }
+.npd .cosmicx-queue-row.is-dragging{ background: rgba(255,255,255,.18); box-shadow: 0 10px 28px rgba(0,0,0,.4); }
+.npd .cosmicx-queue-row.is-upnext .cosmicx-queue-row-actions .cosmicx-icon-btn:first-child{ display: none; }
+.npd .cosmicx-queue-meta{ gap: 12px; }
+.npd .cosmicx-queue-meta .t{ font-size: 15px; font-weight: 600; color: #fff; }
+.npd .cosmicx-queue-meta .a{ font-size: 13px; color: rgba(255,255,255,.55); }
+.npd .cosmicx-queue-handle{ color: rgba(255,255,255,.4); }
+.npd .cosmicx-queue-handle:hover{ color: rgba(255,255,255,.8); }
+.npd .cosmicx-queue-row-actions .cosmicx-icon-btn{ color: rgba(255,255,255,.6); }
+.npd .cosmicx-queue-row-actions .cosmicx-icon-btn:hover{ color: #fff; }
 
 .npd-artist-pane{ overflow-y: auto; padding: clamp(24px, 7vh, 72px) 0 8vh; }
-.npd .aivy-nowplaying-about{ margin-top: 0; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.12); }
+.npd .cosmicx-nowplaying-about{ margin-top: 0; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.12); }
 
 @media (max-height: 640px){
   .npd-tbtn{ width: 60px; height: 60px; }
@@ -445,12 +445,12 @@ button.npd-row:disabled{ opacity: .45; cursor: default; }
 .npd-row-check{ flex-shrink: 0; color: #fff; }
 .npd-row-chev{ flex-shrink: 0; color: rgba(255,255,255,.55); }
 .npd-row-vol{ cursor: default; padding: 0 18px; }
-.npd-row-vol .aivy-vol{ width: 100%; gap: 14px; }
-.npd .npd-row-vol .aivy-vol .track{ flex: 1; width: auto; max-width: none; height: 8px; background: rgba(255,255,255,.26); }
-.npd .npd-row-vol .aivy-vol .track::before{ content: ""; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }
-.npd .npd-row-vol .aivy-vol:hover .track, .npd .npd-row-vol .aivy-vol.dragging .track{ height: 11px; }
-.npd-row-vol .aivy-vol .fill{ background: rgba(255,255,255,.88); }
-.npd-row-vol .aivy-vol .aivy-icon-btn{ color: rgba(255,255,255,.7); display: flex; align-items: center; }
+.npd-row-vol .cosmicx-vol{ width: 100%; gap: 14px; }
+.npd .npd-row-vol .cosmicx-vol .track{ flex: 1; width: auto; max-width: none; height: 8px; background: rgba(255,255,255,.26); }
+.npd .npd-row-vol .cosmicx-vol .track::before{ content: ""; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }
+.npd .npd-row-vol .cosmicx-vol:hover .track, .npd .npd-row-vol .cosmicx-vol.dragging .track{ height: 11px; }
+.npd-row-vol .cosmicx-vol .fill{ background: rgba(255,255,255,.88); }
+.npd-row-vol .cosmicx-vol .cosmicx-icon-btn{ color: rgba(255,255,255,.7); display: flex; align-items: center; }
 .npd-note{ padding: 10px 6px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.55); }
 .npd-spin{ animation: npd-spin .9s linear infinite; }
 @keyframes npd-spin{ to{ transform: rotate(360deg); } }
@@ -473,9 +473,9 @@ button.npd-row:disabled{ opacity: .45; cursor: default; }
 .npd-pipe-row .k{ color: rgba(255,255,255,.62); font-weight: 600; flex-shrink: 0; }
 .npd-pipe-row .v{ color: #fff; font-weight: 700; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 
-body .npd .npd-queue-scroll .aivy-queue-row,
-body.aivy-artist-immersive .npd .npd-queue-scroll .aivy-queue-row{ background: transparent; border: none; }
-body .npd .npd-queue-scroll .aivy-queue-row:hover,
-body.aivy-artist-immersive .npd .npd-queue-scroll .aivy-queue-row:hover{ background: rgba(255,255,255,.08); }
-body .npd .npd-queue-scroll .aivy-queue-row.is-dragging,
-body.aivy-artist-immersive .npd .npd-queue-scroll .aivy-queue-row.is-dragging{ background: rgba(255,255,255,.18); }
+body .npd .npd-queue-scroll .cosmicx-queue-row,
+body.cosmicx-artist-immersive .npd .npd-queue-scroll .cosmicx-queue-row{ background: transparent; border: none; }
+body .npd .npd-queue-scroll .cosmicx-queue-row:hover,
+body.cosmicx-artist-immersive .npd .npd-queue-scroll .cosmicx-queue-row:hover{ background: rgba(255,255,255,.08); }
+body .npd .npd-queue-scroll .cosmicx-queue-row.is-dragging,
+body.cosmicx-artist-immersive .npd .npd-queue-scroll .cosmicx-queue-row.is-dragging{ background: rgba(255,255,255,.18); }

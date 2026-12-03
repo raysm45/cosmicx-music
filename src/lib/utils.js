@@ -216,7 +216,7 @@ export function isRelevantArtistMatch(name, q) {
   return matched / nameWords.length >= 0.8;
 }
 
-const RECENT_SEARCH_THUMBS_KEY = "aivy_recent_search_thumbs";
+const RECENT_SEARCH_THUMBS_KEY = "cosmicx_recent_search_thumbs";
 const RECENT_SEARCH_THUMBS_MAX = 12;
 
 function readRecentSearchThumbs() {

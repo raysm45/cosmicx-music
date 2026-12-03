@@ -68,7 +68,7 @@ export default function CosmicLoader({ size = 48, color = "var(--accent-strong)"
   return (
     <div
       ref={wrapRef}
-      className={`aivy-starloader cx-loader ${ready ? "is-ready" : ""} ${staticFallback ? "is-static" : ""} ${className}`}
+      className={`cosmicx-starloader cx-loader ${ready ? "is-ready" : ""} ${staticFallback ? "is-static" : ""} ${className}`}
       style={{ width: size, height: size, color, ...style }}
       {...(decorative ? { "aria-hidden": "true" } : { role: "status", "aria-label": label || "Memuat" })}
     >

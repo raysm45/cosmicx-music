@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from "react";
 
-export const CONSENT_KEY = "aivy_cookie_consent_v1";
+export const CONSENT_KEY = "cosmicx_cookie_consent_v1";
 const CONSENT_VERSION = 1;
 const CONSENT_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 
-export const COOKIE_OPEN_EVENT = "aivy:open-cookie-settings";
+export const COOKIE_OPEN_EVENT = "cosmicx:open-cookie-settings";
 
 const listeners = new Set();
 const emit = () => listeners.forEach((l) => l());

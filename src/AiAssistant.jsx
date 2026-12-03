@@ -529,15 +529,15 @@ export function AiAssistantWidget() {
 
   return (
     <>
-      <div className="aivy-ai-fab-wrap">
-        <button className={`aivy-ai-fab ${open ? "is-open" : ""}`} onClick={() => (open ? closePanel() : openPanel())} aria-label="AI Assistant" aria-expanded={open}>
+      <div className="cosmicx-ai-fab-wrap">
+        <button className={`cosmicx-ai-fab ${open ? "is-open" : ""}`} onClick={() => (open ? closePanel() : openPanel())} aria-label="AI Assistant" aria-expanded={open}>
           <Sparkles size={20} />
         </button>
-        {!open && unread > 0 && <span className="aivy-ai-badge">{unread > 9 ? "9+" : unread}</span>}
+        {!open && unread > 0 && <span className="cosmicx-ai-badge">{unread > 9 ? "9+" : unread}</span>}
       </div>
 
       {mounted && (
-        <div className={`aivy-ai-panel aic${shown ? " is-open" : ""}`} role="dialog" aria-label={tt("Asisten AI", "AI Assistant")}>
+        <div className={`cosmicx-ai-panel aic${shown ? " is-open" : ""}`} role="dialog" aria-label={tt("Asisten AI", "AI Assistant")}>
           <div className="aic-head">
             <span className="aic-title"><AiSpark size={15} /> {tt("Asisten AI", "AI Assistant")}</span>
             <div className="aic-head-acts">

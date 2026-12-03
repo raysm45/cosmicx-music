@@ -17,7 +17,7 @@ function CookieSwitch({ on, locked, onChange, label }) {
   const toggle = () => { if (!locked) onChange(!on); };
   return (
     <span
-      className={`aivy-switch ${on ? "on" : ""} ${locked ? "is-locked" : ""}`}
+      className={`cosmicx-switch ${on ? "on" : ""} ${locked ? "is-locked" : ""}`}
       role="switch" aria-checked={on} aria-disabled={locked || undefined} aria-label={label}
       tabIndex={locked ? -1 : 0}
       onClick={toggle}
@@ -81,23 +81,23 @@ function CookiePrefsModal({ tt, initial, onClose }) {
   const finish = (fn) => { fn(); onClose(); };
 
   return (
-    <div className="aivy-ck-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="aivy-ck-modal" role="dialog" aria-modal="true" aria-labelledby="aivy-ck-title" tabIndex={-1} ref={dialogRef}>
-        <div className="aivy-ck-head">
+    <div className="cosmicx-ck-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="cosmicx-ck-modal" role="dialog" aria-modal="true" aria-labelledby="cosmicx-ck-title" tabIndex={-1} ref={dialogRef}>
+        <div className="cosmicx-ck-head">
           <div>
-            <h2 id="aivy-ck-title">{tt("Kelola pengaturan cookie", "Manage cookie settings")}</h2>
+            <h2 id="cosmicx-ck-title">{tt("Kelola pengaturan cookie", "Manage cookie settings")}</h2>
             <p>{tt("Pilih cookie yang boleh kami gunakan. Anda dapat mengubahnya kapan saja di Setting.", "Choose which cookies we may use. You can change this anytime in Settings.")}</p>
           </div>
-          <button type="button" className="aivy-ck-close" onClick={onClose} aria-label={tt("Tutup", "Close")}><X size={18} /></button>
+          <button type="button" className="cosmicx-ck-close" onClick={onClose} aria-label={tt("Tutup", "Close")}><X size={18} /></button>
         </div>
 
-        <div className="aivy-ck-body">
+        <div className="cosmicx-ck-body">
           {rows.map((r) => (
-            <div className="aivy-ck-row" key={r.key}>
+            <div className="cosmicx-ck-row" key={r.key}>
               <div>
                 <div className="label">
                   {r.title}
-                  {r.locked && <span className="aivy-ck-badge">{tt("Selalu aktif", "Always on")}</span>}
+                  {r.locked && <span className="cosmicx-ck-badge">{tt("Selalu aktif", "Always on")}</span>}
                 </div>
                 <div className="hint">{r.desc}</div>
               </div>
@@ -111,10 +111,10 @@ function CookiePrefsModal({ tt, initial, onClose }) {
           ))}
         </div>
 
-        <div className="aivy-ck-foot">
-          <button type="button" className="aivy-ck-btn" onClick={() => finish(rejectAll)}>{tt("Hanya yang diperlukan", "Necessary only")}</button>
-          <button type="button" className="aivy-ck-btn" onClick={() => finish(() => saveConsent(prefs))}>{tt("Simpan pilihan", "Save choices")}</button>
-          <button type="button" className="aivy-ck-btn" onClick={() => finish(acceptAll)}>{tt("Terima semuanya", "Accept all")}</button>
+        <div className="cosmicx-ck-foot">
+          <button type="button" className="cosmicx-ck-btn" onClick={() => finish(rejectAll)}>{tt("Hanya yang diperlukan", "Necessary only")}</button>
+          <button type="button" className="cosmicx-ck-btn" onClick={() => finish(() => saveConsent(prefs))}>{tt("Simpan pilihan", "Save choices")}</button>
+          <button type="button" className="cosmicx-ck-btn" onClick={() => finish(acceptAll)}>{tt("Terima semuanya", "Accept all")}</button>
         </div>
       </div>
     </div>
@@ -140,9 +140,9 @@ export function CookieConsent({ policyHref = null }) {
   return (
     <>
       {showBanner && (
-        <div className="aivy-ck-banner" role="region" aria-label={tt("Persetujuan cookie", "Cookie consent")}>
-          <div className="aivy-ck-text">
-            <div className="aivy-ck-title">{tt("Kami menggunakan cookie", "We use cookies")}</div>
+        <div className="cosmicx-ck-banner" role="region" aria-label={tt("Persetujuan cookie", "Cookie consent")}>
+          <div className="cosmicx-ck-text">
+            <div className="cosmicx-ck-title">{tt("Kami menggunakan cookie", "We use cookies")}</div>
             <p>
               {tt(
                 "Kami menggunakan cookie agar situs tetap berjalan, mengingat pilihan Anda, dan menjaga keamanan akun. Anda dapat mengubah pilihan kapan saja di pengaturan cookie.",
@@ -151,10 +151,10 @@ export function CookieConsent({ policyHref = null }) {
               {policyHref && (<> <a href={policyHref}>{tt("Kebijakan Privasi", "Privacy Policy")}</a></>)}
             </p>
           </div>
-          <div className="aivy-ck-actions">
-            <button type="button" className="aivy-ck-btn" onClick={() => setPrefsOpen(true)}>{tt("Kelola pengaturan", "Manage settings")}</button>
-            <button type="button" className="aivy-ck-btn" onClick={rejectAll}>{tt("Hanya yang diperlukan", "Necessary only")}</button>
-            <button type="button" className="aivy-ck-btn" onClick={acceptAll}>{tt("Terima semuanya", "Accept all")}</button>
+          <div className="cosmicx-ck-actions">
+            <button type="button" className="cosmicx-ck-btn" onClick={() => setPrefsOpen(true)}>{tt("Kelola pengaturan", "Manage settings")}</button>
+            <button type="button" className="cosmicx-ck-btn" onClick={rejectAll}>{tt("Hanya yang diperlukan", "Necessary only")}</button>
+            <button type="button" className="cosmicx-ck-btn" onClick={acceptAll}>{tt("Terima semuanya", "Accept all")}</button>
           </div>
         </div>
       )}

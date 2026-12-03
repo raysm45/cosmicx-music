@@ -10,7 +10,7 @@ import { preloadImages, preconnectOrigins } from "./imagePreload.js";
    ────────────────────────────────────────────────────────────── */
 
 export const FEED_TTL = 5 * 60 * 60 * 1000;
-const KEY = "aivy_explore_feed_v1";
+const KEY = "cosmicx_explore_feed_v1";
 const VERSION = 1;
 export const FEED_MAX_CYCLES = 2;
 const MAX_BYTES = 900 * 1024;

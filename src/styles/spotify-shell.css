@@ -44,7 +44,7 @@
 .sp-liked-cover{ background: var(--accent); color: var(--accent-ink); }
 .sp-atp-plus, .sp-atp-multi{ background: var(--bg-elev-3); color: var(--ink); }
 
-.aivy-shell .aivy-sidebar.sp-side{
+.cosmicx-shell .cosmicx-sidebar.sp-side{
   background: transparent; border-right: 0; padding: 8px; gap: 8px; overflow: visible;
   box-shadow: none;
 }
@@ -130,14 +130,14 @@
   position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 30; min-width: 190px; padding: 6px;
   background: color-mix(in srgb, var(--ink) 12%, var(--bg)); border: 1px solid var(--sp-hairline);
   border-radius: 12px; box-shadow: 0 16px 40px -8px var(--sp-shadow-color);
-  animation: aivy-pop-in 140ms var(--ease) both;
+  animation: cosmicx-pop-in 140ms var(--ease) both;
 }
 .sp-more-item{ display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--ink); }
 .sp-more-item svg{ color: color-mix(in srgb, var(--ink) 70%, transparent); flex-shrink: 0; }
 .sp-more-item:hover{ background: var(--sp-surface-hover); }
 .sp-user{ display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 4px 8px 4px 4px; border-radius: var(--radius-pill); }
 .sp-user:hover{ background: var(--bg-elev-2); }
-.sp-user .aivy-avatar{ width: 34px; height: 34px; }
+.sp-user .cosmicx-avatar{ width: 34px; height: 34px; }
 .sp-user-name{ font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-login{ display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-width: 0; height: 34px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .sp-login:hover{ background: var(--accent-strong); }
@@ -156,7 +156,7 @@
 .sp-side.is-rail .sp-user{ flex: 0; padding: 2px; }
 .sp-side.is-rail .sp-login{ flex: 0; width: 38px; padding: 0; }
 
-.aivy-sidebar.sp-side .aivy-resize-handle.right{ right: -4px; }
+.cosmicx-sidebar.sp-side .cosmicx-resize-handle.right{ right: -4px; }
 
 .sp-search-head{
   position: sticky; top: -6px; z-index: 6;
@@ -165,19 +165,19 @@
   background: var(--bg);
 }
 .sp-search-nav{ display: flex; gap: 6px; flex-shrink: 0; }
-.sp-search-head .aivy-search-box-wrap-v2{ flex: 1; min-width: 0; max-width: 520px; }
-.aivy-search-box-v2.sp-searchbox{
+.sp-search-head .cosmicx-search-box-wrap-v2{ flex: 1; min-width: 0; max-width: 520px; }
+.cosmicx-search-box-v2.sp-searchbox{
   height: 46px; padding: 0 8px 0 16px; gap: 10px; border-radius: var(--radius-pill);
   background: var(--bg-elev-3); color: var(--ink-dim);
   box-shadow: inset 0 0 0 2px transparent;
   transition: box-shadow var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
-.aivy-search-box-v2.sp-searchbox:hover{ background: color-mix(in srgb, var(--ink) 8%, var(--bg-elev-3)); }
-.aivy-search-box-v2.sp-searchbox:focus-within{ box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); }
-.aivy-search-box-v2.sp-searchbox input{ font-size: 15px; }
+.cosmicx-search-box-v2.sp-searchbox:hover{ background: color-mix(in srgb, var(--ink) 8%, var(--bg-elev-3)); }
+.cosmicx-search-box-v2.sp-searchbox:focus-within{ box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); }
+.cosmicx-search-box-v2.sp-searchbox input{ font-size: 15px; }
 .sp-search-back{ display: none; width: 34px; height: 34px; margin-left: -8px; border-radius: 50%; align-items: center; justify-content: center; color: var(--ink); flex-shrink: 0; }
 .sp-search-back:active{ background: var(--bg-elev-2); }
-.sp-searchbox.is-loading .sp-search-ico{ animation: aivy-live-icon 1s ease-in-out infinite; }
+.sp-searchbox.is-loading .sp-search-ico{ animation: cosmicx-live-icon 1s ease-in-out infinite; }
 
 .sp-topbar{
   position: relative; z-index: 5; flex-shrink: 0;
@@ -189,15 +189,15 @@
 .sp-topbar.scrolled{ background: color-mix(in srgb, var(--bg) 94%, transparent); }
 .sp-topbar-title{ font-size: 20px; font-weight: 700; letter-spacing: -0.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-topbar-avatar{ display: inline-flex; flex-shrink: 0; border-radius: 50%; }
-.sp-topbar-avatar .aivy-avatar{ width: 34px; height: 34px; font-size: 14px; }
+.sp-topbar-avatar .cosmicx-avatar{ width: 34px; height: 34px; font-size: 14px; }
 .sp-topbar-btn{
   display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
   margin: 0 -6px; border-radius: 50%; color: var(--ink); flex-shrink: 0;
 }
 .sp-topbar-btn:active{ background: var(--bg-elev-2); }
-body.aivy-artist-immersive .sp-topbar{ position: absolute; top: 0; left: 0; right: 0; background: transparent; color: #fff; }
-body.aivy-artist-immersive .sp-topbar.scrolled{ background: color-mix(in srgb, var(--artist-bg, var(--bg)) 90%, transparent); }
-body.aivy-artist-immersive .sp-topbar .sp-topbar-btn{ color: #fff; }
+body.cosmicx-artist-immersive .sp-topbar{ position: absolute; top: 0; left: 0; right: 0; background: transparent; color: #fff; }
+body.cosmicx-artist-immersive .sp-topbar.scrolled{ background: color-mix(in srgb, var(--artist-bg, var(--bg)) 90%, transparent); }
+body.cosmicx-artist-immersive .sp-topbar .sp-topbar-btn{ color: #fff; }
 
 .sp-dock{
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
@@ -233,14 +233,14 @@ body.aivy-artist-immersive .sp-topbar .sp-topbar-btn{ color: #fff; }
     color-mix(in srgb, var(--mini-tint, var(--bg-elev-3)) 14%, var(--bg-elev-2)));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
   transition: background-color 450ms var(--ease), transform 160ms var(--ease);
-  animation: aivy-mini-in 320ms cubic-bezier(.22,1,.36,1) backwards;
+  animation: cosmicx-mini-in 320ms cubic-bezier(.22,1,.36,1) backwards;
 }
 .sp-mini:active{ transform: scale(.98); }
 
 .sp-mini-cover{
   position: relative; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 14%, transparent);
-  animation: aivy-fade-in 220ms var(--ease) backwards, sp-vinyl-spin 7s linear infinite;
+  animation: cosmicx-fade-in 220ms var(--ease) backwards, sp-vinyl-spin 7s linear infinite;
   animation-play-state: running, paused;
 }
 .sp-mini.is-playing .sp-mini-cover{ animation-play-state: running, running; }
@@ -251,12 +251,12 @@ body.aivy-artist-immersive .sp-topbar .sp-topbar-btn{ color: #fff; }
   border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 22%, transparent);
   pointer-events: none;
 }
-.sp-mini-cover.no-round{ border-radius: 9px; animation: aivy-fade-in 220ms var(--ease) backwards; }
+.sp-mini-cover.no-round{ border-radius: 9px; animation: cosmicx-fade-in 220ms var(--ease) backwards; }
 .sp-mini-cover.no-round::before, .sp-mini-cover.no-round::after{ display: none; }
 .sp-mini-cover img, .sp-mini-cover svg{ width: 100%; height: 100%; object-fit: cover; display: block; }
 @keyframes sp-vinyl-spin{ to{ transform: rotate(360deg); } }
 
-.sp-mini-meta{ flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; animation: aivy-fade-in 220ms var(--ease) backwards; }
+.sp-mini-meta{ flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; animation: cosmicx-fade-in 220ms var(--ease) backwards; }
 .sp-mini-meta .t-row{ display: flex; align-items: center; gap: 6px; min-width: 0; }
 .sp-mini-meta .t{ font-size: 14px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-mini-meta .a{ font-size: 12px; line-height: 1.15; color: color-mix(in srgb, var(--ink) 66%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -267,7 +267,7 @@ body.aivy-artist-immersive .sp-topbar .sp-topbar-btn{ color: #fff; }
 .sp-mini-btn.is-liked{ color: var(--accent-strong, #ef5350); opacity: 1; }
 .sp-mini-btn:active{ transform: scale(.88); }
 .sp-mini-btn.play{ width: 42px; height: 42px; border-radius: 50%; background: var(--ink); color: var(--bg); }
-.sp-mini .aivy-swap-icon{ display: inline-flex; animation: aivy-icon-pop 200ms var(--dock-ease, cubic-bezier(.22,1,.36,1)) backwards; }
+.sp-mini .cosmicx-swap-icon{ display: inline-flex; animation: cosmicx-icon-pop 200ms var(--dock-ease, cubic-bezier(.22,1,.36,1)) backwards; }
 
 .sp-mini-progress{ position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; border-radius: inherit; }
 .sp-mini-progress .fill{
@@ -276,18 +276,18 @@ body.aivy-artist-immersive .sp-topbar .sp-topbar-btn{ color: #fff; }
     color-mix(in srgb, var(--mini-tint, var(--ink)) 10%, transparent),
     color-mix(in srgb, var(--mini-tint, var(--ink)) 48%, transparent));
 }
-.sp-mini-progress.is-loading .fill{ width: 35%; transform: translate3d(-100%, 0, 0); animation: aivy-mini-load 1.1s cubic-bezier(.4,0,.2,1) infinite; }
+.sp-mini-progress.is-loading .fill{ width: 35%; transform: translate3d(-100%, 0, 0); animation: cosmicx-mini-load 1.1s cubic-bezier(.4,0,.2,1) infinite; }
 
 .sp-atp-backdrop{
   position: fixed; inset: 0; z-index: 80; background: var(--sp-scrim); backdrop-filter: blur(6px);
   display: flex; align-items: center; justify-content: center; padding: 20px;
-  animation: aivy-fade-in 160ms var(--ease) both;
+  animation: cosmicx-fade-in 160ms var(--ease) both;
 }
 .sp-atp{
   width: min(440px, 100%); max-height: min(660px, 86dvh); display: flex; flex-direction: column; overflow: hidden;
   background: var(--bg-elev-2); border: 1px solid var(--line); border-radius: 16px;
   box-shadow: 0 28px 64px -14px var(--sp-shadow-color);
-  animation: aivy-pop-in 200ms var(--ease) both;
+  animation: cosmicx-pop-in 200ms var(--ease) both;
 }
 .sp-atp-grab{ display: none; width: 38px; height: 4px; border-radius: 2px; background: var(--ink-faint); opacity: .5; margin: 8px auto 0; flex-shrink: 0; }
 .sp-atp-head{ display: flex; align-items: center; justify-content: space-between; padding: 16px 12px 6px 20px; flex-shrink: 0; }
@@ -331,8 +331,8 @@ body.aivy-artist-immersive .sp-topbar .sp-topbar-btn{ color: #fff; }
   .sp-search-head{
     margin: -6px -16px 4px -16px; padding: calc(10px + var(--safe-t)) 16px 12px;
   }
-  .sp-search-head .aivy-search-box-wrap-v2{ max-width: none; }
-  .aivy-search-box-v2.sp-searchbox{ height: 48px; padding-left: 14px; }
+  .sp-search-head .cosmicx-search-box-wrap-v2{ max-width: none; }
+  .cosmicx-search-box-v2.sp-searchbox{ height: 48px; padding-left: 14px; }
 
   .sp-atp-backdrop{ align-items: flex-end; padding: 0; }
   .sp-atp{
@@ -344,6 +344,24 @@ body.aivy-artist-immersive .sp-topbar .sp-topbar-btn{ color: #fff; }
 }
 
 @media (prefers-reduced-motion: reduce){
-  .sp-mini, .sp-mini-cover, .sp-mini-meta, .sp-mini .aivy-swap-icon, .sp-atp, .sp-atp-backdrop{ animation: none !important; }
+  .sp-mini, .sp-mini-cover, .sp-mini-meta, .sp-mini .cosmicx-swap-icon, .sp-atp, .sp-atp-backdrop{ animation: none !important; }
   .sp-mini, .sp-tab, .sp-mini-btn{ transition: none; }
 }
+
+/* ===== Logo cosmicx (kiri atas) ===== */
+.cx-logo{
+  display: inline-block; flex: none; vertical-align: middle;
+  background: currentColor;
+  -webkit-mask: url("/brand/cosmicx-logo.png") center / contain no-repeat;
+          mask: url("/brand/cosmicx-logo.png") center / contain no-repeat;
+}
+.cx-logo.is-animated{
+  background: linear-gradient(115deg, currentColor 0 38%, color-mix(in srgb, currentColor 42%, transparent) 50%, currentColor 62% 100%);
+  background-size: 300% 100%;
+  animation: cx-logo-shine 4.8s ease-in-out infinite, cx-logo-float 6s ease-in-out infinite;
+  transition: transform .35s cubic-bezier(.22, .9, .32, 1);
+}
+.sp-brand:hover .cx-logo.is-animated{ transform: scale(1.08) rotate(-4deg); }
+@keyframes cx-logo-shine{ 0%, 18%{ background-position: 100% 0; } 62%, 100%{ background-position: 0% 0; } }
+@keyframes cx-logo-float{ 0%, 100%{ translate: 0 0; } 50%{ translate: 0 -1.5px; } }
+@media (prefers-reduced-motion: reduce){ .cx-logo.is-animated{ animation: none; background: currentColor; } }

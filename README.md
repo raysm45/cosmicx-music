@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎵 Aivy
+# 🎵 cosmicx
 
 **A fast, modern web music player — search, stream, listen together, and enjoy synced lyrics, all in your browser.**
 
@@ -48,13 +48,13 @@
 ### Prerequisites
 
 - Node.js 18+
-- A running instance of the [Aivy backend](#) (or access to a hosted one)
+- A running instance of the [cosmicx backend](#) (or access to a hosted one)
 
 ### Installation
 
 ```bash
 git clone <this-repo-url>
-cd aivy-frontend
+cd cosmicx-frontend
 npm install
 ```
 
@@ -114,7 +114,7 @@ The app silently pings the backend in the background. If the connection genuinel
 
 ## 🙏 Credits & Open Source
 
-Aivy is built on top of the amazing work of the open-source community. Huge thanks to the authors and maintainers of these projects — click any badge to visit the repository:
+cosmicx is built on top of the amazing work of the open-source community. Huge thanks to the authors and maintainers of these projects — click any badge to visit the repository:
 
 ### Frontend
 
@@ -161,7 +161,7 @@ This project is currently unlicensed / proprietary. Contact the maintainer for u
 ---
 
 <div align="center">
-Made by the Aivy team
+Made by the cosmicx team
 </div>
 
 

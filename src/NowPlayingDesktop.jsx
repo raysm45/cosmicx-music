@@ -116,7 +116,7 @@ export function NowPlayingDesktop({ open, onClose }) {
   return createPortal(<FullPlayer shown={shown} onClose={onClose} />, document.body);
 }
 
-const NO_DRAG_SELECTOR = "button, a, input, select, textarea, label, [role='slider'], .aivy-scrubber, .aivy-vol, am-lyrics, .npd-lyrics, .npd-queue-scroll, .npd-artist-pane, .npd-sheet-layer";
+const NO_DRAG_SELECTOR = "button, a, input, select, textarea, label, [role='slider'], .cosmicx-scrubber, .cosmicx-vol, am-lyrics, .npd-lyrics, .npd-queue-scroll, .npd-artist-pane, .npd-sheet-layer";
 const DRAG_CLOSE_DISTANCE = 120;
 const DRAG_CLOSE_VELOCITY = 0.55;
 
@@ -750,7 +750,7 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
             as="div"
             className="npd-title"
             text={track.title}
-            prefix={track.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+            prefix={track.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
             always
           />
           <button type="button" className="npd-artist" onClick={goArtist}><MarqueeText as="span" text={track.artist?.name || ""} always /></button>
@@ -955,9 +955,9 @@ function QueuePanel({ track, tx, leaving }) {
   return (
     <div className={`npd-pane npd-queue ${leaving ? "is-leaving" : "npd-pane-anim"}`} aria-hidden={leaving || undefined}>
       <h2 className="npd-queue-title">{t("tabQueue")}</h2>
-      <div className="npd-queue-scroll aivy-scroll">
+      <div className="npd-queue-scroll cosmicx-scroll">
         <div className="npd-sec">{t("nowPlaying")}</div>
-        <div className="aivy-queue-row is-current">
+        <div className="cosmicx-queue-row is-current">
           <QueueTrackMeta track={track} />
           <span className="npd-eq"><AudioLines size={17} /></span>
         </div>
@@ -986,7 +986,7 @@ function QueuePanel({ track, tx, leaving }) {
               </div>
             </div>
             {autoplayOn && suggestedQueue.map((tr, i) => (
-              <div key={`${tr.id}-${i}`} className="aivy-queue-row is-suggested">
+              <div key={`${tr.id}-${i}`} className="cosmicx-queue-row is-suggested">
                 <QueueTrackMeta track={tr} />
               </div>
             ))}
@@ -999,7 +999,7 @@ function QueuePanel({ track, tx, leaving }) {
 
 function ArtistPanel({ track, onClose, leaving }) {
   return (
-    <div className={`npd-pane npd-artist-pane aivy-scroll ${leaving ? "is-leaving" : "npd-pane-anim"}`} aria-hidden={leaving || undefined}>
+    <div className={`npd-pane npd-artist-pane cosmicx-scroll ${leaving ? "is-leaving" : "npd-pane-anim"}`} aria-hidden={leaving || undefined}>
       <AboutArtistSection track={track} onNavigate={onClose} glass />
     </div>
   );

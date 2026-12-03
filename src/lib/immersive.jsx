@@ -78,9 +78,9 @@ export function useImmersiveHero({ ready, tint }) {
   const heroRef = useRef(null);
 
   useEffect(() => {
-    document.body.classList.add("aivy-artist-immersive");
+    document.body.classList.add("cosmicx-artist-immersive");
     return () => {
-      document.body.classList.remove("aivy-artist-immersive", "aivy-artist-tinted");
+      document.body.classList.remove("cosmicx-artist-immersive", "cosmicx-artist-tinted");
       document.body.style.removeProperty("--artist-bg");
       document.body.style.removeProperty("--artist-accent");
       document.body.style.removeProperty("--artist-accent-ink");
@@ -88,8 +88,8 @@ export function useImmersiveHero({ ready, tint }) {
   }, []);
 
   useEffect(() => {
-    if (!tint) { document.body.classList.remove("aivy-artist-tinted"); return undefined; }
-    document.body.classList.add("aivy-artist-tinted");
+    if (!tint) { document.body.classList.remove("cosmicx-artist-tinted"); return undefined; }
+    document.body.classList.add("cosmicx-artist-tinted");
     document.body.style.setProperty("--artist-bg", tint.bg);
     document.body.style.setProperty("--artist-accent", tint.accent);
     document.body.style.setProperty("--artist-accent-ink", tint.accentInk);
@@ -98,7 +98,7 @@ export function useImmersiveHero({ ready, tint }) {
 
   useEffect(() => {
     if (!ready) return undefined;
-    const scroller = document.getElementById("aivy-content-scroll");
+    const scroller = document.getElementById("cosmicx-content-scroll");
     if (!scroller) return undefined;
     let raf = 0;
     let lastBlurStep = -1;
@@ -168,13 +168,13 @@ export function useImmersiveHero({ ready, tint }) {
 export function ImmersiveHero({ mediaRef, heroRef, media, coverStyle = false, children }) {
   return (
     <>
-      <div ref={mediaRef} className={`aivy-am-media ${coverStyle ? "is-cover" : ""}`} aria-hidden="true">
+      <div ref={mediaRef} className={`cosmicx-am-media ${coverStyle ? "is-cover" : ""}`} aria-hidden="true">
         {media}
-        <div className="aivy-am-media-blur"><i /><i /><i /><i /></div>
-        <div className="aivy-am-media-scrim" />
+        <div className="cosmicx-am-media-blur"><i /><i /><i /><i /></div>
+        <div className="cosmicx-am-media-scrim" />
       </div>
-      <header ref={heroRef} className="aivy-am-hero">
-        <div className="aivy-am-hero-inner">{children}</div>
+      <header ref={heroRef} className="cosmicx-am-hero">
+        <div className="cosmicx-am-hero-inner">{children}</div>
       </header>
     </>
   );

@@ -82,7 +82,7 @@ function RefreshBtn({ onClick }) {
   return (
     <button
       type="button"
-      className={`aivy-icon-btn bare hm-refresh${spin ? " is-spin" : ""}`}
+      className={`cosmicx-icon-btn bare hm-refresh${spin ? " is-spin" : ""}`}
       aria-label="Refresh"
       onClick={() => { setSpin(true); onClick(); setTimeout(() => setSpin(false), 650); }}
     >
@@ -145,13 +145,13 @@ function QuickRow({ track, list, i }) {
       <span className="mt">
         <span className="tt">{track.title}</span>
         <span className="hm-sub">
-          {track.explicit && <span className="aivy-explicit-badge" title="Explicit" aria-label="Explicit">E</span>}
+          {track.explicit && <span className="cosmicx-explicit-badge" title="Explicit" aria-label="Explicit">E</span>}
           <span className="nm">{artistLine(track)}</span>
         </span>
       </span>
       <button
         type="button"
-        className="aivy-icon-btn sm"
+        className="cosmicx-icon-btn sm"
         aria-label={t("menuMore")}
         onClick={(e) => { e.stopPropagation(); openContextMenu(e.clientX, e.clientY, items); }}
       >
@@ -205,7 +205,7 @@ function ChartRow({ track, list, rank }) {
       <span className="mt">
         <span className="tt">{track.title}</span>
         <span className="hm-sub">
-          {track.explicit && <span className="aivy-explicit-badge" title="Explicit" aria-label="Explicit">E</span>}
+          {track.explicit && <span className="cosmicx-explicit-badge" title="Explicit" aria-label="Explicit">E</span>}
           <span className="nm">{artistLine(track)}</span>
         </span>
       </span>
@@ -237,7 +237,7 @@ function Vinyl({ album }) {
 }
 
 /* ---------- skeleton ringan ---------- */
-const Sk = ({ w, h, r = 8, style }) => <span className="aivy-skeleton" style={{ display: "block", width: w, height: h, borderRadius: r, flex: "none", ...style }} />;
+const Sk = ({ w, h, r = 8, style }) => <span className="cosmicx-skeleton" style={{ display: "block", width: w, height: h, borderRadius: r, flex: "none", ...style }} />;
 
 /* ---------- gabungan ---------- */
 export function HomeMobileSections({ history, recoTracks, recoAlbums, recoArtists, chart, onRefreshSongs, onRefreshAlbums, startRadio }) {
@@ -282,7 +282,7 @@ export function HomeMobileSections({ history, recoTracks, recoAlbums, recoArtist
             action={
               <span className="hm-head-acts">
                 {recoTracks?.length > 0 && (
-                  <button type="button" className="aivy-chip" onClick={startRadio}><Play size={11} /> Radio</button>
+                  <button type="button" className="cosmicx-chip" onClick={startRadio}><Play size={11} /> Radio</button>
                 )}
                 <RefreshBtn onClick={onRefreshSongs} />
               </span>

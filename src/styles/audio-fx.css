@@ -8,7 +8,7 @@
 
 .afx-chips{ display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -10px; padding: 2px 10px; }
 .afx-chips::-webkit-scrollbar{ display: none; }
-.afx-chips .aivy-chip{ flex: none; }
+.afx-chips .cosmicx-chip{ flex: none; }
 .afx-chips-inline{ margin: 12px 0 0; padding: 0; flex-wrap: wrap; overflow: visible; }
 
 .afx-card{ background: var(--bg-elev-2); border-radius: var(--radius-md); padding: 14px; transition: opacity var(--dur-base) var(--ease); }
@@ -28,8 +28,8 @@
 .afx-band{ flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .afx-val, .afx-freq{ font-size: 9.5px; color: var(--ink-faint); line-height: 1; }
 .afx-val{ min-height: 10px; }
-.afx-eq .aivy-eq-slider{ width: 22px; height: 150px; margin: 0; }
-.afx-eq.is-off .aivy-eq-slider{ filter: grayscale(1); }
+.afx-eq .cosmicx-eq-slider{ width: 22px; height: 150px; margin: 0; }
+.afx-eq.is-off .cosmicx-eq-slider{ filter: grayscale(1); }
 
 .afx-reset{
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: center;

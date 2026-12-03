@@ -187,9 +187,9 @@ export const RIGHTPANEL_MIN_W = 260;
 export const RIGHTPANEL_MAX_W = 440;
 export const RIGHTPANEL_COLLAPSED_W = 56;
 export const RIGHTPANEL_PEEK_W = 52;
-const PANEL_PREFS_KEY = "aivy_panel_prefs";
-const SETTINGS_CACHE_KEY = "aivy_settings_cache_v1";
-const PLAYBACK_STATE_KEY = "aivy_playback_state_v1";
+const PANEL_PREFS_KEY = "cosmicx_panel_prefs";
+const SETTINGS_CACHE_KEY = "cosmicx_settings_cache_v1";
+const PLAYBACK_STATE_KEY = "cosmicx_playback_state_v1";
 const PLAYBACK_STATE_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const DEFAULT_PANEL_PREFS = {
   sidebarWidth: 300,
@@ -242,7 +242,7 @@ function defaultThemeForSeason() {
   return "black";
 }
 
-const OUTPUT_DEVICE_KEY = "aivy_output_device";
+const OUTPUT_DEVICE_KEY = "cosmicx_output_device";
 
 const MIX_CURVE_LEN = 256;
 const MIX_CURVE_OUT = new Float32Array(MIX_CURVE_LEN);
@@ -350,7 +350,7 @@ function migrateSettings(obj) {
   if (next.visualizerPreset === "matrix") next.visualizerPreset = "auto";
   return next;
 }
-const LG_FLAG = "aivy_lg_v2";
+const LG_FLAG = "cosmicx_lg_v2";
 function forceLiquidGlassOnce(obj) {
   return obj;
 }
@@ -459,9 +459,9 @@ export function UIProvider({ children }) {
     };
     const custom = applyCustomFont({ fontUrl: settings.fontUrl, localFont }, applyStack);
     const gq = custom.active ? null : GOOGLE_FONT_QUERY[settings.fontFamily];
-    let link = document.getElementById("aivy-gfont");
+    let link = document.getElementById("cosmicx-gfont");
     if (gq) {
-      if (!link) { link = document.createElement("link"); link.id = "aivy-gfont"; link.rel = "stylesheet"; document.head.appendChild(link); }
+      if (!link) { link = document.createElement("link"); link.id = "cosmicx-gfont"; link.rel = "stylesheet"; document.head.appendChild(link); }
       link.href = `https://fonts.googleapis.com/css2?family=${gq}&display=swap`;
     } else if (link) link.remove();
     return custom.cleanup;
@@ -469,18 +469,18 @@ export function UIProvider({ children }) {
 
   useEffect(() => {
     const scale = Number(settings.fontScale) || 100;
-    const el = () => document.getElementById("aivy-content-scroll");
+    const el = () => document.getElementById("cosmicx-content-scroll");
     el()?.style.setProperty("zoom", scale === 100 ? "" : String(scale / 100));
     return () => { el()?.style.removeProperty("zoom"); };
   }, [settings.fontScale]);
 
   useEffect(() => {
     const css = settings.customThemeCss || "";
-    let el = document.getElementById("aivy-custom-theme-css");
+    let el = document.getElementById("cosmicx-custom-theme-css");
     if (!css.trim()) { el?.remove(); return; }
-    if (!el) { el = document.createElement("style"); el.id = "aivy-custom-theme-css"; document.head.appendChild(el); }
+    if (!el) { el = document.createElement("style"); el.id = "cosmicx-custom-theme-css"; document.head.appendChild(el); }
     el.textContent = css;
-    return () => { document.getElementById("aivy-custom-theme-css")?.remove(); };
+    return () => { document.getElementById("cosmicx-custom-theme-css")?.remove(); };
   }, [settings.customThemeCss]);
 
   const t = useCallback((key, fallback) => makeT(settings.language)(key, fallback), [settings.language]);

@@ -96,7 +96,7 @@
 /* baris artis: [E] [lossless] nama. Badge tidak boleh menyusut. */
 .hm-sub{ display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12.5px; line-height: 1.25; color: var(--ink-faint); }
 .hm-sub .nm{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hm-sub .aivy-explicit-badge{ margin-right: 0; }
+.hm-sub .cosmicx-explicit-badge{ margin-right: 0; }
 .hm-sub .lb:not(.lb-md){ width: 15px; padding: 0; }
 .hm-sub .lb:not(.lb-md) .lb-txt{ display: none; }
 
@@ -156,7 +156,7 @@
 .hm-vinyl .su{ width: 112px; margin-top: 1px; font-size: 12px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Listening parties (versi HP) ---------- */
-.aivy-parties-cta.hm-parties{
+.cosmicx-parties-cta.hm-parties{
   position: relative; overflow: hidden; border-radius: 20px; padding: 20px;
   background: linear-gradient(135deg, var(--bg-elev-3), var(--bg-elev));
 }

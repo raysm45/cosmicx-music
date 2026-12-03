@@ -72,9 +72,9 @@ function ShortCard({ track, muted, onToggleMute }) {
     : "";
 
   return (
-    <div className="aivy-short-slide" ref={ref}>
+    <div className="cosmicx-short-slide" ref={ref}>
       {hasPreview && <audio ref={audioRef} src={track.preview} loop preload="none" />}
-      <div className="aivy-short-media">
+      <div className="cosmicx-short-media">
         {embedSrc ? (
           <iframe
             key={videoId}
@@ -86,33 +86,33 @@ function ShortCard({ track, muted, onToggleMute }) {
         ) : (
           <SmartCover src={track.cover} seed={"short" + track.id} size={640} radius={0} style={{ width: "100%", height: "100%" }} />
         )}
-        <div className="aivy-short-scrim" />
+        <div className="cosmicx-short-scrim" />
       </div>
 
-      <button className="aivy-short-mute" onClick={onToggleMute} aria-label={muted ? t("unmute") : t("mute")}>
+      <button className="cosmicx-short-mute" onClick={onToggleMute} aria-label={muted ? t("unmute") : t("mute")}>
         {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
       </button>
 
-      <div className="aivy-short-overlay">
-        <div className="aivy-short-meta">
+      <div className="cosmicx-short-overlay">
+        <div className="cosmicx-short-meta">
           <MarqueeText
             as="div"
             className="t"
             text={track.title}
-            prefix={track.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
+            prefix={track.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
           />
           <div className="a" onClick={() => track.artist?.id && navigate("artist", { params: { id: track.artist.id } })}>
             {track.artist?.name || "\u2014"}
           </div>
         </div>
-        <div className="aivy-short-actions">
-          <button className={`aivy-short-action ${isLiked ? "active" : ""}`} onClick={() => toggleLike(track)} aria-label={t("like")}>
+        <div className="cosmicx-short-actions">
+          <button className={`cosmicx-short-action ${isLiked ? "active" : ""}`} onClick={() => toggleLike(track)} aria-label={t("like")}>
             <Heart size={22} fill={isLiked ? "currentColor" : "none"} />
           </button>
-          <button className="aivy-short-action" onClick={() => { addToQueueEnd(track); }} aria-label={t("menuAddQueue")}>
+          <button className="cosmicx-short-action" onClick={() => { addToQueueEnd(track); }} aria-label={t("menuAddQueue")}>
             <Plus size={22} />
           </button>
-          <button className="aivy-short-action primary" onClick={handlePlayFull} aria-label={t("shortsPlayFull")}>
+          <button className="cosmicx-short-action primary" onClick={handlePlayFull} aria-label={t("shortsPlayFull")}>
             <Music2 size={20} />
           </button>
         </div>
@@ -165,11 +165,11 @@ export function ShortsPage() {
   }, [items.length > 0]);
 
   return (
-    <div className="aivy-shorts-page">
-      <button className="aivy-short-back" onClick={back} aria-label={t("previous")}><ArrowLeft size={18} /></button>
-      <div className="aivy-shorts-scroller aivy-scroll" ref={scrollerRef}>
+    <div className="cosmicx-shorts-page">
+      <button className="cosmicx-short-back" onClick={back} aria-label={t("previous")}><ArrowLeft size={18} /></button>
+      <div className="cosmicx-shorts-scroller cosmicx-scroll" ref={scrollerRef}>
         {items.map((tr) => <ShortCard key={tr.id} track={tr} muted={muted} onToggleMute={() => setMuted((m) => !m)} />)}
-        <div ref={sentinelRef} className="aivy-shorts-sentinel">
+        <div ref={sentinelRef} className="cosmicx-shorts-sentinel">
           {loading && <StarLoader size={28} />}
         </div>
       </div>

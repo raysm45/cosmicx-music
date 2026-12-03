@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "aivy-shell-v5-brand";
+const CACHE_NAME = "cosmicx-shell-v6";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/favicon.png", "/favicon.svg", "/halloween/logo-mark-96.png"];
 
 self.addEventListener("install", (event) => {
