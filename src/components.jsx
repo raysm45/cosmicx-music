@@ -1464,8 +1464,93 @@ export function TransportButtons({ big = false, minimal = false, variant = "defa
   );
 }
 
+/* ===== Menu "..." di player bar (View Credits / Share / Copy Link / Copy Embed Code) ===== */
+const AM_PMENU_W = 188;
+const amIcon = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+const AmIconInfo = () => (<svg {...amIcon}><circle cx="12" cy="12" r="9.2" /><path d="M12 11v5.2" /><circle cx="12" cy="7.9" r=".6" fill="currentColor" /></svg>);
+const AmIconShare = () => (<svg {...amIcon}><path d="M8.2 10.2H7a1.8 1.8 0 0 0-1.8 1.8v6.6A1.8 1.8 0 0 0 7 20.4h10a1.8 1.8 0 0 0 1.8-1.8V12a1.8 1.8 0 0 0-1.8-1.8h-1.2" /><path d="M12 14.6V3.6" /><path d="m8.6 6.8 3.4-3.4 3.4 3.4" /></svg>);
+const AmIconLink = () => (<svg {...amIcon}><path d="M10.2 13.8a4.4 4.4 0 0 0 6.2 0l3.1-3.1a4.4 4.4 0 0 0-6.2-6.2l-1 1" /><path d="M13.8 10.2a4.4 4.4 0 0 0-6.2 0l-3.1 3.1a4.4 4.4 0 0 0 6.2 6.2l1-1" /></svg>);
+const AmIconCode = () => (<svg {...amIcon}><path d="m7.4 8-4 4 4 4" /><path d="m16.6 8 4 4-4 4" /><path d="m13.6 5.2-3.2 13.6" /></svg>);
+
+function buildEmbedCode(track) {
+  const url = buildShareUrl(track);
+  const title = String(track.title || "").replace(/"/g, "&quot;");
+  return `<iframe src="${url}" title="${title}" width="100%" height="175" frameborder="0" allow="autoplay; encrypted-media" style="border-radius:10px;overflow:hidden"></iframe>`;
+}
+
+function PlayerMoreMenu({ track }) {
+  const { t, openCredits, pushToast } = useUI();
+  const [pos, setPos] = useState(null);
+  const btnRef = useRef(null);
+  const menuRef = useRef(null);
+  const open = !!pos;
+  const close = useCallback(() => setPos(null), []);
+
+  useEffect(() => { setPos(null); }, [track?.id]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (menuRef.current?.contains(e.target) || btnRef.current?.contains(e.target)) return;
+      setPos(null);
+    };
+    const onKey = (e) => { if (e.key === "Escape") setPos(null); };
+    window.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", close);
+    window.addEventListener("blur", close);
+    return () => {
+      window.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("blur", close);
+    };
+  }, [open, close]);
+
+  const toggle = (e) => {
+    e.stopPropagation();
+    if (open) { close(); return; }
+    const r = btnRef.current?.getBoundingClientRect();
+    if (!r) return;
+    // pill ada di bawah layar, jadi menu membuka ke atas
+    const left = clamp(r.right - AM_PMENU_W + 22, 8, window.innerWidth - AM_PMENU_W - 8);
+    setPos({ left, bottom: window.innerHeight - r.top + 10 });
+  };
+  const copy = (text, msgKey, fallback) => {
+    try { navigator.clipboard?.writeText(text); } catch {}
+    pushToast(t(msgKey, fallback));
+  };
+  const items = track ? [
+    { label: t("menuViewCredits", "View Credits"), icon: <AmIconInfo />, run: () => openCredits(track) },
+    { label: t("menuShareShort", "Share"), icon: <AmIconShare />, run: () => { shareTrack(track, pushToast, t); } },
+    { label: t("menuCopyLinkShort", "Copy Link"), icon: <AmIconLink />, run: () => copy(buildShareUrl(track), "linkCopied", "Link copied") },
+    { label: t("menuCopyEmbed", "Copy Embed Code"), icon: <AmIconCode />, run: () => copy(buildEmbedCode(track), "embedCopied", "Embed code copied") },
+  ] : [];
+
+  return (
+    <>
+      <button
+        ref={btnRef} type="button" className={`aivy-icon-btn sm am-more-btn ${open ? "is-open" : ""}`}
+        onClick={toggle} disabled={!track}
+        aria-haspopup="menu" aria-expanded={open}
+        aria-label={t("moreOptions", "More options")} title={t("moreOptions", "More options")}
+      ><MoreHorizontal size={17} /></button>
+      {open && createPortal(
+        <div ref={menuRef} className="am-pmenu" role="menu" style={{ left: pos.left, bottom: pos.bottom, width: AM_PMENU_W }}>
+          {items.map((it) => (
+            <button key={it.label} type="button" role="menuitem" className="am-pmenu-item" onClick={() => { close(); it.run(); }}>
+              <span className="lbl">{it.label}</span>
+              <span className="ico">{it.icon}</span>
+            </button>
+          ))}
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
 export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
-  const { currentTrack, liked, toggleLike, isPreviewClip, loadingAudio, isPlaying, upNext } = usePlayer();
+  const { currentTrack, isPreviewClip, loadingAudio, isPlaying, upNext } = usePlayer();
   const { navigate } = useRouter();
   const {
     mobileQueueOpen, openMobileQueue, closeMobileQueue, t, settings,
@@ -1487,7 +1572,9 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
     if (e.target.closest("button, a, .aivy-scrubber-row, .meta .a")) return;
     openFull();
   };
-  const isLiked = currentTrack && liked.has(String(currentTrack.videoId || currentTrack.id));
+  const albumTitle = currentTrack ? (currentTrack.album?.title || currentTrack.albumTitle || "") : "";
+  const artistLine = currentTrack ? [currentTrack.artist?.name, albumTitle].filter(Boolean).join(" \u2014 ") : "";
+  const remaining = Math.max(0, (duration || 0) - (currentTime || 0));
 
   const refract = supportsRefraction();
   const barRef = useRef(null);
@@ -1521,8 +1608,8 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
       <div className="aivy-player-transport">
         <TransportButtons />
       </div>
-      <div className={`aivy-player-display ${currentTrack ? "is-clickable" : ""}`} onClick={handleDisplayClick}>
-        <div className="now">
+      <div className={`aivy-player-display am-display ${currentTrack ? "is-clickable" : ""}`} onClick={handleDisplayClick}>
+        <div className="now am-info">
           {currentTrack ? (
             <>
               <span
@@ -1530,7 +1617,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
                 role="button" tabIndex={0} aria-label={settings.language === "en" ? "Open now playing" : "Buka sedang diputar"}
                 onKeyDown={(e) => { if (e.key === "Enter") openFull?.(); }}
               >
-                <SmartCover src={currentTrack.cover} seed={currentTrack.id + currentTrack.title} size={34} radius={settings.noRoundCover ? 0 : 6} />
+                <SmartCover src={currentTrack.cover} seed={currentTrack.id + currentTrack.title} size={34} radius={settings.noRoundCover ? 0 : 4} />
               </span>
               <div className="meta">
                 <MarqueeText
@@ -1538,12 +1625,11 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
                   prefix={currentTrack.explicit ? <span className="aivy-explicit-badge" title="Explicit">E</span> : null}
                 />
                 <MarqueeText
-                  as="span" className="a" text={currentTrack.artist?.name || ""} always
+                  as="span" className="a" text={artistLine} always
                   onClick={() => currentTrack.artist?.id && navigate("artist", { params: { id: currentTrack.artist.id } })} style={{ cursor: "pointer" }}
-                  suffix={isPreviewClip ? <span className="preview-tag">{` \u00b7 ${t("previewTag")}`}</span> : null}
                 />
               </div>
-              <button className={`aivy-icon-btn sm ${isLiked ? "active" : ""}`} onClick={() => toggleLike(currentTrack)} aria-label={t("like")}><Heart size={14} fill={isLiked ? "currentColor" : "none"} /></button>
+              {isPreviewClip && <span className="am-preview">{t("playerPreviewBadge", "Preview")}</span>}
             </>
           ) : (
             <>
@@ -1554,18 +1640,19 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
             </>
           )}
         </div>
+        <PlayerMoreMenu track={currentTrack} />
+        <span className="am-time left font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(currentTime)}</span>
+        <span className="am-time right font-mono">{loadingAudio ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
         <div className="aivy-scrubber-row">
-          <span className="aivy-time font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(currentTime)}</span>
           <Scrubber
             getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} loading={loadingAudio}
             waveformSeed={settings.waveformSeekbar && currentTrack ? String(currentTrack.id || currentTrack.title || "") : null}
           />
-          <span className="aivy-time right font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(duration)}</span>
         </div>
       </div>
       <div className="aivy-player-right">
-        <VolumeControl />
         <button className={`aivy-icon-btn sm ${mobileQueueOpen ? "active" : ""}`} onClick={handleQueueClick} aria-label={t("lyricsQueueBtn")} aria-pressed={mobileQueueOpen} title={t("lyricsQueueBtn")}><ListMusic size={17} /></button>
+        <VolumeControl />
       </div>
     </div>
   );
