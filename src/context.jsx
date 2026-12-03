@@ -211,15 +211,22 @@ function loadPanelPrefs() {
   } catch { return DEFAULT_PANEL_PREFS; }
 }
 
-function savePlaybackState(state) {
+// Lagu terakhir didengar disimpan per akun: "<key>:<userId>" (tamu = "guest"), jadi ganti akun tidak membawa antrean akun lain.
+const playbackKeyFor = (userId) => `${PLAYBACK_STATE_KEY}:${userId ? `u${userId}` : "guest"}`;
+
+function savePlaybackState(userKey, state) {
+  if (!userKey) return;
   try {
-    localStorage.setItem(PLAYBACK_STATE_KEY, JSON.stringify({ ...state, savedAt: Date.now() }));
+    localStorage.setItem(userKey, JSON.stringify({ ...state, savedAt: Date.now() }));
   } catch { }
 }
 
-function loadPlaybackState() {
+function loadPlaybackState(userKey) {
   try {
-    const raw = localStorage.getItem(PLAYBACK_STATE_KEY);
+    // key lama (global, tidak diketahui pemiliknya) dibuang supaya tidak bocor ke akun mana pun
+    localStorage.removeItem(PLAYBACK_STATE_KEY);
+    if (!userKey) return null;
+    const raw = localStorage.getItem(userKey);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.queueList) || !parsed.queueList.length) return null;
@@ -229,8 +236,8 @@ function loadPlaybackState() {
   } catch { return null; }
 }
 
-function clearPlaybackState() {
-  try { localStorage.removeItem(PLAYBACK_STATE_KEY); } catch { }
+function clearPlaybackState(userKey) {
+  try { localStorage.removeItem(PLAYBACK_STATE_KEY); if (userKey) localStorage.removeItem(userKey); } catch { }
 }
 
 function defaultThemeForSeason() {
@@ -370,6 +377,8 @@ function saveCachedSettings(s) {
 export function UIProvider({ children }) {
   const [authUser, setAuthUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const authUserIdRef = useRef(null);
+  authUserIdRef.current = authUser?.id ?? null;
   const [settings, setSettings] = useState(loadCachedSettings);
   const [theme, setTheme] = useState(() => {
     const cached = loadCachedSettings();
@@ -501,7 +510,7 @@ export function UIProvider({ children }) {
     loggingOutRef.current = true;
     setLoggingOut(true);
     setAuthUser(null);
-    clearPlaybackState();
+    clearPlaybackState(playbackKeyFor(authUserIdRef.current));
     const withTimeout = (promise, ms) => Promise.race([
       promise,
       new Promise((resolve) => setTimeout(resolve, ms)),
@@ -703,7 +712,9 @@ function normalizeTrack(raw) {
 }
 
 export function PlayerProvider({ children }) {
-  const { authUser, settings, pushToast, t } = useUI();
+  const { authUser, authChecked, settings, pushToast, t } = useUI();
+  // key penyimpanan lagu terakhir milik akun yang aktif; null = belum tahu siapa yang login
+  const playbackKeyRef = useRef(null);
 
   const [queueList, setQueueList] = useState([]);
   const [order, setOrder] = useState([]);
@@ -902,8 +913,10 @@ export function PlayerProvider({ children }) {
 
   useEffect(() => {
     if (restoredOnceRef.current) return;
+    if (!authChecked) return;
     restoredOnceRef.current = true;
-    const saved = loadPlaybackState();
+    playbackKeyRef.current = playbackKeyFor(authUser?.id);
+    const saved = loadPlaybackState(playbackKeyRef.current);
     if (!saved) return;
     setQueueList(saved.queueList);
     setOrder(saved.order);
@@ -922,7 +935,7 @@ export function PlayerProvider({ children }) {
       setInAuto(true);
       if (saved.autoSeedKey) autoSeedKeyRef.current = saved.autoSeedKey;
     }
-  }, []);
+  }, [authChecked, authUser]);
 
   const playbackSnapshotRef = useRef(null);
   useEffect(() => {
@@ -934,9 +947,11 @@ export function PlayerProvider({ children }) {
   }, [order, posInOrder]);
 
   const savePlaybackSnapshotNow = useCallback(() => {
+    const userKey = playbackKeyRef.current;
+    if (!userKey) return;
     const snap = playbackSnapshotRef.current;
-    if (!snap || !snap.queueList?.length || !snap.order?.length) { clearPlaybackState(); return; }
-    savePlaybackState({ ...snap, autoSeedKey: autoSeedKeyRef.current, currentTime: audioRef.current?.currentTime || 0 });
+    if (!snap || !snap.queueList?.length || !snap.order?.length) { clearPlaybackState(userKey); return; }
+    savePlaybackState(userKey, { ...snap, autoSeedKey: autoSeedKeyRef.current, currentTime: audioRef.current?.currentTime || 0 });
   }, []);
 
   useEffect(() => {

@@ -323,15 +323,27 @@ export function Scrubber({ getRatio, onSeekRatio, registerFill, registerThumb, c
   );
 }
 
-export function VolumeControl({ showEndIcon = false, coneAtZero = false }) {
+export function VolumeControl({ showEndIcon = false, coneAtZero = false, popover = false }) {
   const { volume, muted, setVolume, toggleMute } = usePlayer();
   const { t } = useUI();
   const trackRef = useRef(null);
   const rootRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [bumping, setBumping] = useState(false);
+  const [open, setOpen] = useState(false);
   const bumpTimerRef = useRef(null);
   const effective = muted ? 0 : volume;
+  // mode popover: klik pertama membuka slider, klik berikutnya baru mute/unmute
+  const onIconClick = () => { if (popover && !open) { setOpen(true); return; } toggleMute(); };
+
+  useEffect(() => {
+    if (!popover || !open) return;
+    const onDown = (e) => { if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("keydown", onKey); };
+  }, [popover, open]);
   const ratioFromEvent = (e) => { const r = trackRef.current.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
   const VolIcon = effective === 0 ? ((coneAtZero && !muted) ? VolumeNone : VolumeX) : effective < 0.5 ? Volume1 : Volume2;
 
@@ -352,8 +364,8 @@ export function VolumeControl({ showEndIcon = false, coneAtZero = false }) {
   }, [effective, setVolume]);
 
   return (
-    <div className={`cosmicx-vol ${bumping ? "is-bumping" : ""} ${dragging ? "dragging" : ""}`} ref={rootRef}>
-      <button className="cosmicx-icon-btn sm" onClick={toggleMute} aria-label={muted ? t("unmute") : t("mute")}>{coneAtZero ? <NpxVolLowIcon /> : <VolIcon size={17} />}</button>
+    <div className={`cosmicx-vol ${bumping ? "is-bumping" : ""} ${dragging ? "dragging" : ""} ${popover && open ? "is-open" : ""}`} ref={rootRef}>
+      <button className="cosmicx-icon-btn sm" onClick={onIconClick} aria-label={muted ? t("unmute") : t("mute")} {...(popover ? { "aria-expanded": open } : {})}>{coneAtZero ? <NpxVolLowIcon /> : <VolIcon size={17} />}</button>
       <div
         ref={trackRef} className="track"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); setVolume(ratioFromEvent(e)); }}
@@ -1652,7 +1664,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
       </div>
       <div className="cosmicx-player-right">
         <button className={`cosmicx-icon-btn sm ${mobileQueueOpen ? "active" : ""}`} onClick={handleQueueClick} aria-label={t("lyricsQueueBtn")} aria-pressed={mobileQueueOpen} title={t("lyricsQueueBtn")}><ListMusic size={17} /></button>
-        <VolumeControl />
+        <VolumeControl popover />
       </div>
     </div>
   );
