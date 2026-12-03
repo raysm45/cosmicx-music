@@ -25,6 +25,7 @@ const dict = {
     loadingVideo: "Menyiapkan video…",
 
     navHome: "Beranda",
+    navReplay: "Replay",
     navSearch: "Cari",
     navLibrary: "Koleksi",
     navRooms: "Ruang",
@@ -564,6 +565,7 @@ const dict = {
     loadingVideo: "Preparing video…",
 
     navHome: "Home",
+    navReplay: "Replay",
     navSearch: "Search",
     navLibrary: "Library",
     navRooms: "Rooms",

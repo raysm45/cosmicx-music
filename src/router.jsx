@@ -21,6 +21,8 @@ const ROUTES = [
   ["playlist", "/playlist/:id"],
   ["artist", "/artist/:id"],
   ["album", "/album/:id"],
+  ["replay", "/replay"],
+  ["replayYear", "/replay/:year"],
 ];
 
 function matchPath(pathname) {

@@ -1,3 +1,4 @@
+import { ReplayBanner } from "./ReplayBanner.jsx";
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Play, Pause, ChevronLeft, ChevronRight, Clock, Sparkles, Wand2, User, TrendingUp,
@@ -599,6 +600,8 @@ export function HomePage() {
             <button type="button" role="tab" aria-selected={region === "local"} className={region === "local" ? "on" : ""} onClick={() => setRegion("local")}>{t("hpLocal")}</button>
           </div>
         </div>
+
+        <ReplayBanner />
 
         {/* ---------- 1. Top Picks for You ---------- */}
         <section className="hp-section">
