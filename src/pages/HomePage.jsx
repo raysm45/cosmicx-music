@@ -55,12 +55,12 @@ function mapHome(data) {
     return items.length ? items.slice(0, limit) : null;
   };
   return {
-    trending: take({ aliases: ["trending", "top", "chart"], type: "track", nth: 0 }, 40),
-    buzz: take({ aliases: ["buzz", "viral", "everywhere"], type: "track", nth: 0 }, 20),
-    newMusic: take({ aliases: ["new"], type: "track", nth: 0 }, 14),
-    hotAlbums: take({ aliases: ["album"], type: "album", nth: 0 }, 16),
-    trendingArtists: take({ aliases: ["artist"], type: "artist", nth: 0 }, 12),
-    calmArtists: take({ aliases: ["calm", "chill", "mood"], type: "artist", nth: 0 }, 12),
+    trending: take({ aliases: ["trending", "top", "chart"], type: "track", nth: 0 }, 50),
+    buzz: take({ aliases: ["buzz", "viral", "everywhere"], type: "track", nth: 0 }, 30),
+    newMusic: take({ aliases: ["new"], type: "track", nth: 0 }, 24),
+    hotAlbums: take({ aliases: ["album"], type: "album", nth: 0 }, 30),
+    trendingArtists: take({ aliases: ["artist"], type: "artist", nth: 0 }, 16),
+    calmArtists: take({ aliases: ["calm", "chill", "mood"], type: "artist", nth: 0 }, 16),
   };
 }
 
@@ -497,8 +497,8 @@ export function HomePage() {
   const newMusicRaw = useDiscoverRow("new-music", 14, "track", row("newMusic"));
   const hotAlbums = useDiscoverRow(`hot-albums-${region}`, 16, "album", row("hotAlbums"));
   const trendingArtists = useDiscoverRow(`trending-artists-${region}`, 12, "artist", row("trendingArtists"));
-  const forYouTracksRaw = useForYouTyped("track", 30, personal);
-  const forYouArtistsRaw = useForYouTyped("artist", 9, personal);
+  const forYouTracksRaw = useForYouTyped("track", 50, personal);
+  const forYouArtistsRaw = useForYouTyped("artist", 16, personal);
   const calmArtists = useDiscoverRow("mood-santai", 12, "artist", row("calmArtists"));
   const moodCoversRaw = useMoodCovers(lang);
 
@@ -510,24 +510,24 @@ export function HomePage() {
   const pool = useMemo(() => {
     const mine = clean(forYouTracksRaw);
     if (mine === null) return null;
-    if (mine.length >= 24) return uniqueBy(mine, 30);
+    if (mine.length >= 40) return uniqueBy(mine, 50);
     if (trending === null) return null;
-    return uniqueBy([...mine, ...trending], 30);
+    return uniqueBy([...mine, ...trending], 50);
   }, [clean, forYouTracksRaw, trending]);
 
   const artists = useMemo(() => {
     if (forYouArtistsRaw === null) return null;
-    if (forYouArtistsRaw.length >= 6) return uniqueBy(forYouArtistsRaw, 9);
+    if (forYouArtistsRaw.length >= 10) return uniqueBy(forYouArtistsRaw, 16);
     if (calmArtists === null) return null;
-    return uniqueBy([...forYouArtistsRaw, ...calmArtists], 9);
+    return uniqueBy([...forYouArtistsRaw, ...calmArtists], 16);
   }, [forYouArtistsRaw, calmArtists]);
 
   const mix = useMemo(() => (pool ? pool.slice(0, 15) : null), [pool]);
   const moreLike = useMemo(() => {
     if (pool === null) return null;
-    const rest = pool.slice(15, 29);
+    const rest = pool.slice(15, 31);
     if (rest.length >= 8) return rest;
-    return uniqueBy([...rest, ...(buzz || [])], 14);
+    return uniqueBy([...rest, ...(buzz || [])], 16);
   }, [pool, buzz]);
   const onRepeat = useMemo(() => {
     if (history && history.length >= 4) return history;
@@ -539,8 +539,8 @@ export function HomePage() {
     return rest.length >= 6 ? rest : trending.slice(0, 15);
   }, [trending]);
 
-  const topHits = useMemo(() => (trending ? trending.slice(0, 14) : null), [trending]);
-  const top50 = useMemo(() => (trending ? trending.slice(0, 12) : null), [trending]);
+  const topHits = useMemo(() => (trending ? trending.slice(0, 20) : null), [trending]);
+  const top50 = useMemo(() => (trending ? trending.slice(0, 50) : null), [trending]);
 
   const moodCovers = useMemo(() => {
     const spare = [];
@@ -584,7 +584,7 @@ export function HomePage() {
   const showRecent = settings.showJumpBackIn !== false && (history === null || history.length > 0);
 
   const recent = history === null ? null : history.slice(0, 10);
-  const stations = artists ? artists.slice(0, 5) : null;
+  const stations = artists ? artists.slice(0, 8) : null;
   const userPlaylists = (playlists || []).slice(0, 12);
 
   const empty = (list) => Array.isArray(list) && list.length === 0;
@@ -757,7 +757,7 @@ export function HomePage() {
               onOpen={() => navigate("newTrending")}
             />
             <Shelf>
-              {buzz === null ? <SkelCard count={7} /> : buzz.slice(0, 14).map((tr) => <TrackCard key={tr.id} track={tr} list={buzz} />)}
+              {buzz === null ? <SkelCard count={7} /> : buzz.slice(0, 30).map((tr) => <TrackCard key={tr.id} track={tr} list={buzz} />)}
             </Shelf>
           </section>
         )}
