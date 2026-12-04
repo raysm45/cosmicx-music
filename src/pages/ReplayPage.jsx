@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import "../styles/replay-scroll.css";
 import { createPortal } from "react-dom";
 import { X, Play, Download, Share2, ChevronDown } from "lucide-react";
 import { useRouter } from "../router.jsx";
