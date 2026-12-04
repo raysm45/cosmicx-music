@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { X, Play, Download, Share2, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, Play, Download, Share2, ChevronDown } from "lucide-react";
 import { useRouter } from "../router.jsx";
 import { useUI, usePlayer } from "../context.jsx";
 import { Api } from "../lib/api.js";
@@ -118,160 +118,6 @@ function Heatmap({ year, days }) {
   return <svg className="rp-heat" viewBox={`0 0 ${cols * 12} 84`} role="img" aria-hidden="true">{cells}</svg>;
 }
 
-/* ----------------------------------------------------------------- slides ---- */
-
-function SlideIntro({ s, L }) {
-  return (
-    <div className="rp-slide rp-center">
-      <div className="rp-kicker">{L.brand}</div>
-      <div className="rp-bigyear">{s.year}</div>
-      <p className="rp-lead">{L.introSub}</p>
-      <div className="rp-hint">{L.introHint}</div>
-    </div>
-  );
-}
-
-function SlideMinutes({ s, L, lang }) {
-  const n = useCountUp(s.totalMinutes, true);
-  const films = Math.max(1, Math.round(s.totalMinutes / 110));
-  const format = nf(lang);
-  return (
-    <div className="rp-slide rp-center">
-      <p className="rp-lead sm">{L.minutesPre}</p>
-      <div className="rp-bignum">{format.format(n)}</div>
-      <div className="rp-unit">{L.minutes}</div>
-      <p className="rp-sub">{L.minutesSub(format.format(Math.round(s.totalMinutes / 60)), format.format(s.totalPlays), format.format(s.uniqueTracks))}</p>
-      {s.totalMinutes >= 110 && <p className="rp-fact">{L.films(format.format(films))}</p>}
-    </div>
-  );
-}
-
-function SlideArtist({ s, L, lang }) {
-  const top = s.topArtists[0];
-  if (!top) return null;
-  const rest = s.topArtists.slice(1, 5);
-  return (
-    <div className="rp-slide rp-center">
-      <p className="rp-lead sm">{L.topArtist}</p>
-      <div className="rp-hero-cover round"><SmartCover src={top.cover} seed={top.name} size={220} radius={999} style={{ width: "100%", height: "100%" }} /></div>
-      <h2 className="rp-title">{top.name}</h2>
-      <p className="rp-sub">{L.plays(nf(lang).format(top.plays))}</p>
-      {rest.length > 0 && (
-        <div className="rp-chips">
-          <span className="rp-chips-label">{L.alsoLoved}</span>
-          {rest.map((a) => <span key={a.name} className="rp-chip">{a.name}</span>)}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SlideSongs({ s, L, lang }) {
-  const list = s.topTracks.slice(0, 5);
-  return (
-    <div className="rp-slide">
-      <p className="rp-lead sm">{L.topSongs}</p>
-      <ol className="rp-list">
-        {list.map((t, i) => (
-          <li key={t.id} className="rp-li" style={{ "--i": i }}>
-            <span className="rp-rank">{i + 1}</span>
-            <span className="rp-li-cover"><SmartCover src={t.cover} seed={t.id + t.title} size={52} radius={8} style={{ width: "100%", height: "100%" }} /></span>
-            <span className="rp-li-meta"><b>{t.title}</b><small>{t.artist}</small></span>
-            <span className="rp-li-n">{nf(lang).format(t.plays)}{"\u00d7"}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-function SlideAlbum({ s, L, lang }) {
-  const al = s.topAlbums[0];
-  if (!al) return null;
-  return (
-    <div className="rp-slide rp-center">
-      <p className="rp-lead sm">{L.topAlbum}</p>
-      <div className="rp-hero-cover"><SmartCover src={al.cover} seed={al.title} size={240} radius={16} style={{ width: "100%", height: "100%" }} /></div>
-      <h2 className="rp-title">{al.title}</h2>
-      <p className="rp-sub">{al.artist}{" \u00b7 "}{L.plays(nf(lang).format(al.plays))}</p>
-    </div>
-  );
-}
-
-function SlidePersona({ s, L, lang }) {
-  const [title, desc] = L.persona[s.persona];
-  const max = Math.max(1, ...s.hours);
-  return (
-    <div className="rp-slide rp-center">
-      <p className="rp-lead sm">{L.personaPre}</p>
-      <h2 className="rp-title big">{title}</h2>
-      <p className="rp-sub">{desc}</p>
-      <div className="rp-bars hours" role="img" aria-hidden="true">
-        {s.hours.map((n, h) => (
-          <i key={h} className={h === s.peakHour ? "peak" : ""} style={{ "--h": `${Math.max(4, (n / max) * 100)}%`, "--i": h }} />
-        ))}
-      </div>
-      <div className="rp-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
-      <p className="rp-fact">{L.peak(hourLabel(s.peakHour, lang))}</p>
-    </div>
-  );
-}
-
-function SlideMonths({ s, L, lang }) {
-  const max = Math.max(1, ...s.months.map((m) => m.plays));
-  return (
-    <div className="rp-slide rp-center">
-      <p className="rp-lead sm">{L.monthsTitle}</p>
-      <h2 className="rp-title big">{monthName(s.peakMonth, lang)}</h2>
-      <p className="rp-sub">{L.monthSub(monthName(s.peakMonth, lang), nf(lang).format(s.months[s.peakMonth].plays))}</p>
-      <div className="rp-bars months" role="img" aria-hidden="true">
-        {s.months.map((m, i) => (
-          <i key={i} className={i === s.peakMonth ? "peak" : ""} style={{ "--h": `${Math.max(4, (m.plays / max) * 100)}%`, "--i": i }} />
-        ))}
-      </div>
-      <div className="rp-axis months">{s.months.map((_, i) => <span key={i}>{monthName(i, lang, "narrow")}</span>)}</div>
-    </div>
-  );
-}
-
-function SlideDays({ s, L, lang }) {
-  const n = useCountUp(s.activeDays, true, 1100);
-  return (
-    <div className="rp-slide rp-center">
-      <p className="rp-lead sm">{L.daysTitle}</p>
-      <div className="rp-bignum sm">{L.days(nf(lang).format(n))}</div>
-      <p className="rp-sub">{L.daysSub}</p>
-      <Heatmap year={s.year} days={s.days} />
-      {s.streak > 1 && <p className="rp-fact">{L.streak(s.streak)}</p>}
-      {s.topDay && <p className="rp-fact dim">{L.topDay(dayLabel(s.topDay.date, lang), s.topDay.plays)}</p>}
-    </div>
-  );
-}
-
-function SlideSummary({ s, L, lang, onPlay, onSave, onShare }) {
-  return (
-    <div className="rp-slide">
-      <p className="rp-lead sm">{L.summary}{" \u00b7 "}{s.year}</p>
-      <div className="rp-sum-grid">
-        <div>
-          <h3>{L.songs}</h3>
-          <ol>{s.topTracks.slice(0, 5).map((t, i) => <li key={t.id}><span>{i + 1}</span><b>{t.title}</b></li>)}</ol>
-        </div>
-        <div>
-          <h3>{L.artists}</h3>
-          <ol>{s.topArtists.slice(0, 5).map((a, i) => <li key={a.name}><span>{i + 1}</span><b>{a.name}</b></li>)}</ol>
-        </div>
-      </div>
-      <div className="rp-sum-stat"><b>{nf(lang).format(s.totalMinutes)}</b><span>{L.minutes}</span></div>
-      <div className="rp-actions">
-        <button type="button" className="rp-btn primary" onClick={onPlay}><Play size={16} fill="currentColor" />{L.playReplay}</button>
-        <button type="button" className="rp-btn" onClick={onSave}><Download size={16} />{L.saveImage}</button>
-        <button type="button" className="rp-btn" onClick={onShare}><Share2 size={16} />{L.share}</button>
-      </div>
-    </div>
-  );
-}
-
 /* -------------------------------------------------------- gambar untuk dibagikan ---- */
 
 function ellipsize(ctx, text, maxW) {
@@ -314,9 +160,207 @@ async function renderShareImage(s, L, lang) {
   return new Promise((resolve) => c.toBlob(resolve, "image/png"));
 }
 
-/* ---------------------------------------------------------------- halaman ---- */
+/* ============ Replay vertikal: gulir ke bawah, tiap bagian satu layar ============ */
 
-const THEMES = ["t-intro", "t-minutes", "t-artist", "t-songs", "t-album", "t-persona", "t-months", "t-days", "t-summary"];
+const XT = {
+  id: { hi: (n) => (n ? `Halo, ${n}!` : "Halo!"), welcome: "Replay kamu sudah siap.", scroll: "Gulir ke bawah" },
+  en: { hi: (n) => (n ? `Hey, ${n}!` : "Hey!"), welcome: "Your Replay is ready.", scroll: "Scroll down" },
+};
+const STARS = Array.from({ length: 48 }, (_, i) => ({ x: (i * 37.7) % 100, y: (i * 61.3) % 100, d: (i % 7) * 0.7, z: 1 + (i % 3) }));
+const S = (i) => ({ "--i": i });
+const fill = { width: "100%", height: "100%" };
+
+function useSeen(c, idx) {
+  const ref = useRef(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setSeen(true); c.setActive(idx); }
+    }, { root: c.scroller.current, rootMargin: "-40% 0px -40% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [c, idx]);
+  return [ref, seen];
+}
+
+function Shell({ r, seen, theme, id, children }) {
+  return (
+    <section ref={r} id={`rv-${id}`} className={`rv-sec ${theme} ${seen ? "in" : ""}`}>
+      <div className="rv-bg" aria-hidden="true"><i /><i /><i /></div>
+      <div className="rv-c">{children}</div>
+    </section>
+  );
+}
+
+function SIntro({ s, L, x, name, c, idx }) {
+  const [r, seen] = useSeen(c, idx);
+  return (
+    <Shell r={r} seen={seen} theme="t-intro" id="intro">
+      <div className="rv-orbit" aria-hidden="true"><i /><i /><i /></div>
+      <p className="rv rv-hi" style={S(0)}>{x.hi(name)}</p>
+      <p className="rv rv-lead" style={S(1)}>{L.brand}</p>
+      <h1 className="rv rv-year" style={S(2)}>{s.year}</h1>
+      <p className="rv rv-sub" style={S(4)}>{x.welcome} {L.introSub}</p>
+      <div className="rv rv-cue" style={S(6)}>{x.scroll}<ChevronDown size={22} /></div>
+    </Shell>
+  );
+}
+
+function SMinutes({ s, L, lang, c, idx }) {
+  const [r, seen] = useSeen(c, idx);
+  const n = useCountUp(s.totalMinutes, seen);
+  const f = nf(lang);
+  return (
+    <Shell r={r} seen={seen} theme="t-minutes" id="minutes">
+      <p className="rv rv-lead" style={S(0)}>{L.minutesPre}</p>
+      <div className="rv rv-num" style={S(1)}>{f.format(n)}</div>
+      <p className="rv rv-hero sm" style={S(2)}>{L.minutes}</p>
+      <p className="rv rv-sub" style={S(3)}>{L.minutesSub(f.format(Math.round(s.totalMinutes / 60)), f.format(s.totalPlays), f.format(s.uniqueTracks))}</p>
+      <p className="rv rv-chip" style={S(4)}>{L.films(Math.max(1, Math.round(s.totalMinutes / 110)))}</p>
+    </Shell>
+  );
+}
+
+function SArtist({ s, L, lang, c, idx }) {
+  const [r, seen] = useSeen(c, idx);
+  const top = s.topArtists[0];
+  return (
+    <Shell r={r} seen={seen} theme="t-artist" id="artist">
+      <p className="rv rv-lead" style={S(0)}>{L.topArtist}</p>
+      <div className="rv rv-halo" style={S(1)}><span className="in"><SmartCover src={top.cover} seed={top.name} size={280} radius={999} style={fill} /></span></div>
+      <h2 className="rv rv-hero" style={S(2)}>{top.name}</h2>
+      <p className="rv rv-sub" style={S(3)}>{L.plays(nf(lang).format(top.plays))}</p>
+      {s.topArtists.length > 1 && (
+        <div className="rv rv-pills" style={S(4)}>
+          <span>{L.alsoLoved}</span>
+          {s.topArtists.slice(1, 5).map((a) => <b key={a.name} className="rv-chip">{a.name}</b>)}
+        </div>
+      )}
+    </Shell>
+  );
+}
+
+function SSongs({ s, L, lang, c, idx, onPlayFrom }) {
+  const [r, seen] = useSeen(c, idx);
+  const t = s.topTracks.slice(0, 5);
+  const f = nf(lang);
+  return (
+    <Shell r={r} seen={seen} theme="t-songs" id="songs">
+      <p className="rv rv-lead" style={S(0)}>{L.topSongs}</p>
+      <button type="button" className="rv rv-vinyl" style={S(1)} onClick={() => onPlayFrom(0)} aria-label={`${L.playReplay}: ${t[0].title}`}>
+        <span className="spin">
+          <span className="disc" />
+          <span className="lab"><SmartCover src={t[0].cover} seed={t[0].id + t[0].title} size={160} radius={999} style={fill} /></span>
+        </span>
+        <span className="badge">#1</span>
+      </button>
+      <h2 className="rv rv-hero sm" style={S(2)}>{t[0].title}</h2>
+      <p className="rv rv-sub" style={S(3)}>{t[0].artist} {"\u00b7"} {L.plays(f.format(t[0].plays))}</p>
+      <ol className="rv-rank">
+        {t.slice(1).map((x, i) => (
+          <li key={x.id} className={`rv ${i % 2 ? "fromR" : "fromL"}`} style={S(4 + i)}>
+            <button type="button" onClick={() => onPlayFrom(i + 1)}>
+              <span className="bar"><i style={{ "--w": x.plays / t[0].plays }} /></span>
+              <em>{i + 2}</em>
+              <span className="cv"><SmartCover src={x.cover} seed={x.id + x.title} size={48} radius={8} style={fill} /></span>
+              <span className="tx"><b>{x.title}</b><small>{x.artist}</small></span>
+              <span className="n">{f.format(x.plays)}{"\u00d7"}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </Shell>
+  );
+}
+
+function SAlbum({ s, L, lang, c, idx }) {
+  const [r, seen] = useSeen(c, idx);
+  const al = s.topAlbums[0];
+  return (
+    <Shell r={r} seen={seen} theme="t-album" id="album">
+      <p className="rv rv-lead" style={S(0)}>{L.topAlbum}</p>
+      <div className="rv rv-sleeve" style={S(1)}><SmartCover src={al.cover} seed={al.title} size={300} radius={14} style={fill} /></div>
+      <h2 className="rv rv-hero sm" style={S(2)}>{al.title}</h2>
+      <p className="rv rv-sub" style={S(3)}>{al.artist} {"\u00b7"} {L.plays(nf(lang).format(al.plays))}</p>
+    </Shell>
+  );
+}
+
+function SPersona({ s, L, lang, c, idx }) {
+  const [r, seen] = useSeen(c, idx);
+  const [name, desc] = L.persona[s.persona];
+  const max = Math.max(1, ...s.hours);
+  return (
+    <Shell r={r} seen={seen} theme={`t-persona p-${s.persona}`} id="persona">
+      <p className="rv rv-lead" style={S(0)}>{L.personaPre}</p>
+      <h2 className="rv rv-hero" style={S(1)}>{name}</h2>
+      <p className="rv rv-sub" style={S(2)}>{desc}</p>
+      <div className="rv rv-hours" style={S(3)} aria-hidden="true">
+        {s.hours.map((n, h) => <i key={h} className={h === s.peakHour ? "pk" : ""} style={{ "--h": n / max, "--d": `${h * 30}ms` }} />)}
+      </div>
+      <p className="rv rv-chip" style={S(4)}>{L.peak(hourLabel(s.peakHour, lang))}</p>
+    </Shell>
+  );
+}
+
+function SMonths({ s, L, lang, c, idx }) {
+  const [r, seen] = useSeen(c, idx);
+  const max = Math.max(1, ...s.months.map((m) => m.plays));
+  const pm = monthName(s.peakMonth, lang);
+  return (
+    <Shell r={r} seen={seen} theme="t-months" id="months">
+      <p className="rv rv-lead" style={S(0)}>{L.monthsTitle}</p>
+      <h2 className="rv rv-hero" style={S(1)}>{pm}</h2>
+      <p className="rv rv-sub" style={S(2)}>{L.monthSub(pm, nf(lang).format(s.months[s.peakMonth].plays))}</p>
+      <div className="rv rv-months" style={S(3)} aria-hidden="true">
+        {s.months.map((m, i) => (
+          <div key={i} className={i === s.peakMonth ? "pk" : ""}>
+            <i style={{ "--h": m.plays / max, "--d": `${i * 60}ms` }} />
+            <span>{monthName(i, lang, "short")}</span>
+          </div>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
+function SDays({ s, L, lang, c, idx }) {
+  const [r, seen] = useSeen(c, idx);
+  const n = useCountUp(s.activeDays, seen, 1200);
+  return (
+    <Shell r={r} seen={seen} theme="t-days" id="days">
+      <p className="rv rv-lead" style={S(0)}>{L.daysTitle}</p>
+      <div className="rv rv-num sm" style={S(1)}>{L.days(n)}</div>
+      <p className="rv rv-sub" style={S(2)}>{L.daysSub}</p>
+      <div className="rv rv-heat" style={S(3)}><Heatmap year={s.year} days={s.days} /></div>
+      <p className="rv rv-chip" style={S(4)}>{L.streak(s.streak)}</p>
+      {s.topDay && <p className="rv rv-sub" style={S(5)}>{L.topDay(dayLabel(s.topDay.date, lang), s.topDay.plays)}</p>}
+    </Shell>
+  );
+}
+
+function SSummary({ s, L, lang, c, idx, onPlay, onSave, onShare }) {
+  const [r, seen] = useSeen(c, idx);
+  return (
+    <Shell r={r} seen={seen} theme="t-summary" id="summary">
+      <p className="rv rv-lead" style={S(0)}>{L.summary} {"\u00b7"} {s.year}</p>
+      <div className="rv rv-card" style={S(1)}>
+        <div><h3>{L.songs}</h3><ol>{s.topTracks.slice(0, 5).map((t) => <li key={t.id}>{t.title}</li>)}</ol></div>
+        <div><h3>{L.artists}</h3><ol>{s.topArtists.slice(0, 5).map((a) => <li key={a.name}>{a.name}</li>)}</ol></div>
+        <p className="tot"><b>{nf(lang).format(s.totalMinutes)}</b> {L.minutes}</p>
+      </div>
+      <div className="rv rv-actions" style={S(2)}>
+        <button type="button" className="rv-btn primary" onClick={onPlay}><Play size={16} fill="currentColor" />{L.playReplay}</button>
+        <button type="button" className="rv-btn" onClick={onSave}><Download size={16} />{L.saveImage}</button>
+        <button type="button" className="rv-btn" onClick={onShare}><Share2 size={16} />{L.share}</button>
+      </div>
+    </Shell>
+  );
+}
+
+/* ---------------------------------------------------------------- halaman ---- */
 
 export function ReplayPage() {
   const { params, navigate } = useRouter();
@@ -324,6 +368,7 @@ export function ReplayPage() {
   const { playList } = usePlayer();
   const lang = settings?.language === "en" ? "en" : "id";
   const L = TXT[lang];
+  const x = XT[lang];
   const year = Number(params.year) || defaultReplayYear();
   const userId = authUser?.id;
   const hasUser = !!authUser;
@@ -343,46 +388,28 @@ export function ReplayPage() {
     return () => { alive = false; };
   }, [hasUser, userId, year]);
 
-  const slides = useMemo(() => {
-    if (!stats) return [];
-    const list = [["t-intro", "intro"], ["t-minutes", "minutes"], ["t-artist", "artist"], ["t-songs", "songs"]];
-    if (stats.topAlbums[0]) list.push(["t-album", "album"]);
-    list.push(["t-persona", "persona"], ["t-months", "months"], ["t-days", "days"], ["t-summary", "summary"]);
-    return list.filter(([, k]) => (k !== "artist" || stats.topArtists[0]));
-  }, [stats]);
-
-  const [idx, setIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => { setIdx(0); }, [year, stats]);
-  const last = slides.length - 1;
-  const go = useCallback((d) => setIdx((i) => Math.max(0, Math.min(last, i + d))), [last]);
+  const scroller = useRef(null);
+  const bar = useRef(null);
+  const [active, setActive] = useState(0);
+  const c = useMemo(() => ({ scroller, setActive }), []);
   const close = useCallback(() => navigate("home"), [navigate]);
-
   useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === "ArrowRight") go(1);
-      else if (e.key === "ArrowLeft") go(-1);
-      else if (e.key === "Escape") close();
-    };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, close]);
-
-  const down = useRef({ t: 0, x: 0, y: 0 });
-  const onPointerDown = (e) => { down.current = { t: Date.now(), x: e.clientX, y: e.clientY }; setPaused(true); };
-  const onPointerUp = (e) => {
-    setPaused(false);
-    if (e.target.closest("button, a")) return;
-    const moved = Math.hypot(e.clientX - down.current.x, e.clientY - down.current.y);
-    if (Date.now() - down.current.t > 260 || moved > 12) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    go(e.clientX - r.left < r.width * 0.32 ? -1 : 1);
+  }, [close]);
+  useEffect(() => { scroller.current?.focus({ preventScroll: true }); }, [stats]);
+  const onScroll = (e) => {
+    const el = e.currentTarget;
+    const m = el.scrollHeight - el.clientHeight;
+    if (bar.current) bar.current.style.transform = `scaleX(${m > 0 ? el.scrollTop / m : 0})`;
   };
-
-  const playReplay = () => {
+  const playFrom = (i) => {
     const tracks = stats.topTracks.map((t) => toPlayable(t.entry));
-    if (tracks.length) playList(tracks, 0);
+    if (tracks.length) playList(tracks, i);
   };
+  const playReplay = () => playFrom(0);
+
   const saveImage = async () => {
     const blob = await renderShareImage(stats, L, lang);
     if (!blob) return;
@@ -409,72 +436,67 @@ export function ReplayPage() {
     return [...set].sort((a, b) => b - a);
   }, [userId, stats]);
 
-  /* ----- render ----- */
+  const secs = useMemo(() => {
+    if (!stats) return [];
+    const l = [["intro", SIntro], ["minutes", SMinutes]];
+    if (stats.topArtists[0]) l.push(["artist", SArtist]);
+    l.push(["songs", SSongs]);
+    if (stats.topAlbums[0]) l.push(["album", SAlbum]);
+    l.push(["persona", SPersona], ["months", SMonths], ["days", SDays], ["summary", SSummary]);
+    return l;
+  }, [stats]);
+
+  const ready = !!stats && stats.totalPlays >= 3;
+  const p = {
+    s: stats, L, x, lang, c, name: authUser?.name || authUser?.username || "",
+    onPlay: playReplay, onSave: saveImage, onShare: share, onPlayFrom: playFrom,
+  };
   let body;
-  let theme = "t-intro";
   if (stats === undefined) {
-    body = <div className="rp-slide rp-center"><div className="rp-spin" /><p className="rp-sub">{L.loading}</p></div>;
-  } else if (stats === null || stats.totalPlays < 3) {
-    theme = "t-summary";
+    body = <section className="rv-sec t-intro in"><div className="rv-bg" aria-hidden="true"><i /><i /><i /></div><div className="rv-c"><div className="rv-spin" /><p className="rv-sub">{L.loading}</p></div></section>;
+  } else if (!ready) {
     body = (
-      <div className="rp-slide rp-center">
-        <div className="rp-kicker">{L.brand} {year}</div>
-        <h2 className="rp-title">{L.emptyTitle}</h2>
-        <p className="rp-sub">{L.emptySub}</p>
-        <div className="rp-actions"><button type="button" className="rp-btn primary" onClick={close}>{L.back}</button></div>
-      </div>
+      <section className="rv-sec t-summary in">
+        <div className="rv-bg" aria-hidden="true"><i /><i /><i /></div>
+        <div className="rv-c">
+          <p className="rv-lead">{L.brand} {year}</p>
+          <h2 className="rv-hero sm">{L.emptyTitle}</h2>
+          <p className="rv-sub">{L.emptySub}</p>
+          <button type="button" className="rv-btn primary" onClick={close}>{L.back}</button>
+        </div>
+      </section>
     );
   } else {
-    const key = slides[idx]?.[1];
-    theme = key === "persona" ? `t-persona p-${stats.persona}` : slides[idx]?.[0] || "t-intro";
-    const props = { s: stats, L, lang };
-    body = ({
-      intro: <SlideIntro {...props} />, minutes: <SlideMinutes {...props} />, artist: <SlideArtist {...props} />,
-      songs: <SlideSongs {...props} />, album: <SlideAlbum {...props} />, persona: <SlidePersona {...props} />,
-      months: <SlideMonths {...props} />, days: <SlideDays {...props} />,
-      summary: <SlideSummary {...props} onPlay={playReplay} onSave={saveImage} onShare={share} />,
-    })[key];
+    body = secs.map(([id, Cmp], i) => <Cmp key={id} {...p} idx={i} />);
   }
 
-  const ready = stats && stats.totalPlays >= 3;
   return createPortal(
-    <div className={`rp-stage ${theme}`} role="dialog" aria-modal="true" aria-label={`${L.brand} ${year}`}>
-      <div className="rp-backdrop" aria-hidden="true" />
-      <div className="rp-card" onPointerDown={ready ? onPointerDown : undefined} onPointerUp={ready ? onPointerUp : undefined} onPointerCancel={() => setPaused(false)}>
-        <div className="rp-top">
-          {ready && (
-            <div className="rp-segs" aria-hidden="true">
-              {slides.map((_, i) => (
-                <span key={i} className={`rp-seg ${i < idx ? "done" : ""} ${i === idx ? "now" : ""}`}>
-                  {i === idx && (
-                    <i
-                      className={i === last ? "full" : ""} style={{ animationDuration: `${SLIDE_MS}ms`, animationPlayState: paused ? "paused" : "running" }}
-                      onAnimationEnd={() => { if (i < last) go(1); }}
-                    />
-                  )}
-                </span>
-              ))}
-            </div>
-          )}
-          <div className="rp-top-row">
-            <span className="rp-brand">{L.brand} {year}</span>
-            {years.length > 1 && (
-              <select className="rp-year" aria-label={L.year} value={year} onChange={(e) => navigate("replayYear", { params: { year: e.target.value } })} onPointerDown={(e) => e.stopPropagation()}>
-                {years.map((y) => <option key={y} value={y}>{y}</option>)}
-              </select>
-            )}
-            <button type="button" className="rp-x" onClick={close} aria-label={L.close}><X size={20} /></button>
-          </div>
-          {ready && !inSeason && year === new Date().getFullYear() && <p className="rp-note">{L.notSeason(nextSeasonStart().toLocaleDateString(lang === "en" ? "en-US" : "id-ID", { day: "numeric", month: "long", year: "numeric" }))}</p>}
-        </div>
-        <div className="rp-body" key={`${year}-${idx}-${stats === undefined ? "l" : "r"}`}>{body}</div>
-        {ready && (
-          <>
-            <button type="button" className="rp-nav prev" onClick={() => go(-1)} disabled={idx === 0} aria-label={L.prev}><ChevronLeft size={22} /></button>
-            <button type="button" className="rp-nav next" onClick={() => go(1)} disabled={idx === last} aria-label={L.next}><ChevronRight size={22} /></button>
-          </>
-        )}
+    <div className="rv" role="dialog" aria-modal="true" aria-label={`${L.brand} ${year}`}>
+      <div className="rv-stars" aria-hidden="true">
+        {STARS.map((t, i) => <i key={i} style={{ left: `${t.x}%`, top: `${t.y}%`, animationDelay: `${t.d}s`, "--z": t.z }} />)}
       </div>
+      <div className="rv-prog" aria-hidden="true"><i ref={bar} /></div>
+      <header className="rv-top">
+        <span className="rv-brand">{L.brand} {year}</span>
+        {years.length > 1 && (
+          <select className="rv-sel" aria-label={L.year} value={year} onChange={(e) => navigate("replayYear", { params: { year: e.target.value } })}>
+            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+        )}
+        <button type="button" className="rv-x" onClick={close} aria-label={L.close}><X size={20} /></button>
+      </header>
+      {ready && !inSeason && year === new Date().getFullYear() && (
+        <p className="rv-note">{L.notSeason(nextSeasonStart().toLocaleDateString(lang === "en" ? "en-US" : "id-ID", { day: "numeric", month: "long" }))}</p>
+      )}
+      {ready && (
+        <nav className="rv-dots" aria-label="Replay">
+          {secs.map(([id], i) => (
+            <button key={id} type="button" className={i === active ? "on" : ""} aria-label={id}
+              onClick={() => scroller.current?.querySelector(`#rv-${id}`)?.scrollIntoView({ behavior: "smooth" })} />
+          ))}
+        </nav>
+      )}
+      <div className="rv-scroll" ref={scroller} onScroll={onScroll} tabIndex={0}>{body}</div>
     </div>,
     document.body,
   );

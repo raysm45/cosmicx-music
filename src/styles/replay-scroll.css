@@ -1,0 +1,159 @@
+/* Cosmicx Replay - versi gulir ke bawah. Import SETELAH replay.css di main.jsx */
+.rv{position:fixed;inset:0;z-index:62;color:#fff;font-family:var(--font-body);background:#07050f;overflow:hidden}
+.rv-scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y proximity;scroll-behavior:smooth;overscroll-behavior:contain;outline:none;scrollbar-width:none}
+.rv-scroll::-webkit-scrollbar{display:none}
+.rv-stars{position:absolute;inset:0;z-index:2;pointer-events:none}
+.rv-stars i{position:absolute;width:calc(var(--z)*1.6px);height:calc(var(--z)*1.6px);border-radius:50%;background:#fff;opacity:.15;animation:rv-tw 3.4s ease-in-out infinite}
+
+/* bar atas, progres, titik navigasi */
+.rv-top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 18px;background:linear-gradient(rgba(0,0,0,.45),transparent)}
+.rv-brand{flex:1;font-weight:800;font-size:14px;letter-spacing:.01em}
+.rv-sel{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700}
+.rv-sel option{color:#000}
+.rv-x{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.16);border:0;cursor:pointer}
+.rv-prog{position:absolute;top:0;left:0;right:0;height:3px;z-index:6;background:rgba(255,255,255,.15)}
+.rv-prog i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:left}
+.rv-note{position:absolute;top:58px;left:50%;translate:-50% 0;z-index:5;margin:0;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.45);font-size:12px;max-width:90vw;text-align:center}
+.rv-dots{position:absolute;right:14px;top:50%;translate:0 -50%;z-index:5;display:flex;flex-direction:column;gap:10px}
+.rv-dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.4);cursor:pointer;transition:height .3s,background .3s}
+.rv-dots button.on{height:26px;background:#fff}
+.rv button:focus-visible,.rv select:focus-visible,.rv-scroll:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* satu bagian = satu layar */
+.rv-sec{position:relative;min-height:100dvh;display:flex;align-items:center;justify-content:center;scroll-snap-align:start;overflow:hidden;isolation:isolate;padding:84px 22px 64px;background:linear-gradient(165deg,var(--b1),var(--b2))}
+.rv-c{position:relative;z-index:1;width:100%;max-width:760px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.rv-bg{position:absolute;inset:0}
+.rv-bg i{position:absolute;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.6;will-change:transform}
+.rv-bg i:nth-child(1){width:60vmax;height:60vmax;left:-22vmax;top:-22vmax;background:var(--a1);animation:rv-f1 14s ease-in-out infinite alternate}
+.rv-bg i:nth-child(2){width:55vmax;height:55vmax;right:-22vmax;bottom:-24vmax;background:var(--a2);animation:rv-f2 18s ease-in-out infinite alternate}
+.rv-bg i:nth-child(3){width:30vmax;height:30vmax;left:40%;top:30%;background:var(--a1);opacity:.28;animation:rv-f3 11s ease-in-out infinite alternate}
+
+.t-intro{--b1:#14084a;--b2:#5b1fd6;--a1:#ff3d8a;--a2:#ffb347}
+.t-minutes{--b1:#04241f;--b2:#0a6b55;--a1:#3dffb5;--a2:#d6ff5c}
+.t-artist{--b1:#3a0a1f;--b2:#b0124f;--a1:#ff5d8f;--a2:#ffb36b}
+.t-songs{--b1:#0b1230;--b2:#1f3fbf;--a1:#5ec8ff;--a2:#b28dff}
+.t-album{--b1:#2b1203;--b2:#b3470e;--a1:#ffa24a;--a2:#ffe066}
+.t-persona{--b1:#14084a;--b2:#5b1fd6;--a1:#ff3d8a;--a2:#ffb347}
+.t-persona.p-morning{--b1:#4a1d00;--b2:#e8730c;--a1:#ffd25e;--a2:#fff1b8}
+.t-persona.p-afternoon{--b1:#00334d;--b2:#0f9bd7;--a1:#7ff0ff;--a2:#d9fbff}
+.t-persona.p-evening{--b1:#3b0d3f;--b2:#e0457b;--a1:#ff9a5c;--a2:#ffd1a6}
+.t-persona.p-night{--b1:#050a25;--b2:#2b2d9b;--a1:#7a7dff;--a2:#c9a7ff}
+.t-months{--b1:#14210a;--b2:#3d6b12;--a1:#c6ff3d;--a2:#f2ff9e}
+.t-days{--b1:#1a0b33;--b2:#6a2bd9;--a1:#d37bff;--a2:#ffa8f0}
+.t-summary{--b1:#0c0c14;--b2:#3a1b8f;--a1:#ff3d8a;--a2:#3dffb5}
+
+/* munculnya isi: dipicu saat bagian terlihat */
+.rv-sec .rv{opacity:0}
+.rv-sec.in .rv{animation:rv-pop .9s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i,0)*110ms + 80ms)}
+.rv-sec.in .rv-rank .rv{animation-name:rv-slide}
+
+/* tipografi */
+.rv-hi{margin:0;font-size:clamp(22px,4vw,34px);font-weight:800}
+.rv-lead{margin:0;font-size:clamp(16px,2.4vw,20px);font-weight:700;opacity:.92}
+.rv-year{margin:0;font-size:clamp(96px,26vw,260px);line-height:.9;font-weight:900;letter-spacing:-.06em;background:linear-gradient(100deg,#fff,#ffd1e8,#ffb347,#ff7ab8,#fff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.rv-sec.in .rv-year{animation:rv-pop .9s cubic-bezier(.2,.9,.25,1) both,rv-shine 6s linear infinite;animation-delay:calc(var(--i,0)*110ms + 80ms),0s}
+.rv-hero{margin:6px 0;font-size:clamp(38px,9vw,84px);line-height:1;font-weight:900;letter-spacing:-.04em;text-wrap:balance;overflow-wrap:anywhere}
+.rv-hero.sm{font-size:clamp(28px,6vw,52px)}
+.rv-sub{margin:0;max-width:34em;font-size:clamp(15px,2.2vw,19px);line-height:1.45;opacity:.9}
+.rv-num{font-size:clamp(72px,21vw,210px);line-height:.95;font-weight:900;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--a2);text-shadow:0 0 50px var(--a1)}
+.rv-num.sm{font-size:clamp(56px,14vw,130px)}
+.rv-chip{margin:0;padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);font-weight:700;font-size:14px}
+.rv-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:center;margin-top:6px}
+.rv-pills>span{width:100%;font-size:13px;opacity:.8}
+.rv-cue{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:30px;font-weight:700;opacity:.9}
+.rv-cue svg{animation:rv-bob 1.4s ease-in-out infinite}
+.rv-spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;animation:rv-rot .9s linear infinite}
+
+/* intro: cincin orbit */
+.rv-orbit{position:absolute;inset:0;z-index:-1;display:grid;place-items:center;pointer-events:none}
+.rv-orbit i{position:absolute;border-radius:50%;border:1.5px dashed rgba(255,255,255,.3);animation:rv-rot 46s linear infinite}
+.rv-orbit i:nth-child(1){width:min(70vw,420px);aspect-ratio:1}
+.rv-orbit i:nth-child(2){width:min(100vw,640px);aspect-ratio:1;animation-direction:reverse;animation-duration:70s}
+.rv-orbit i:nth-child(3){width:min(130vw,860px);aspect-ratio:1;animation-duration:100s}
+.rv-orbit i::after{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:var(--a2);box-shadow:0 0 16px var(--a2)}
+
+/* menit: cincin berdenyut */
+.t-minutes .rv-bg::before,.t-minutes .rv-bg::after{content:"";position:absolute;left:50%;top:50%;width:44vmin;height:44vmin;border:2px solid var(--a1);border-radius:50%;translate:-50% -50%;animation:rv-ring 3.6s ease-out infinite}
+.t-minutes .rv-bg::after{animation-delay:1.8s}
+
+/* artis: halo berputar */
+.rv-halo{position:relative;width:min(62vw,280px);aspect-ratio:1;border-radius:50%}
+.rv-halo::before{content:"";position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(var(--a1),var(--a2),#fff,var(--a1));animation:rv-rot 6s linear infinite;filter:blur(3px)}
+.rv-halo .in{position:absolute;inset:0;border-radius:50%;overflow:hidden;box-shadow:0 0 0 6px rgba(0,0,0,.35)}
+
+/* lagu: piringan hitam + daftar */
+.rv-vinyl{position:relative;width:min(66vw,290px);aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;color:inherit}
+.rv-vinyl .spin{position:absolute;inset:0;border-radius:50%;animation:rv-rot 7s linear infinite;box-shadow:0 22px 60px rgba(0,0,0,.6),0 0 90px var(--a1)}
+.rv-vinyl:hover .spin{animation-duration:2.6s}
+.rv-vinyl .disc{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,#0d0d0d 0 2px,#1f1f1f 3px 4px)}
+.rv-vinyl .disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent 0 38%,rgba(255,255,255,.22) 50%,transparent 62% 88%,rgba(255,255,255,.14) 95%,transparent)}
+.rv-vinyl .lab{position:absolute;inset:27%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 4px #000}
+.rv-vinyl .lab::after{content:"";position:absolute;left:50%;top:50%;width:13%;height:13%;border-radius:50%;background:#07050f;translate:-50% -50%}
+.rv-vinyl .badge{position:absolute;top:-4px;right:-4px;padding:6px 12px;border-radius:999px;background:var(--a2);color:#111;font-weight:900;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.rv-rank{list-style:none;margin:10px 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:10px}
+.rv-rank li:nth-child(odd){--dx:-70px}.rv-rank li:nth-child(even){--dx:70px}
+.rv-rank button{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:30px 48px 1fr auto;align-items:center;gap:12px;width:100%;padding:10px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);backdrop-filter:blur(10px);color:inherit;text-align:left;cursor:pointer;transition:transform .2s,background .2s}
+.rv-rank button:hover{transform:scale(1.02);background:rgba(255,255,255,.18)}
+.rv-rank em{font-style:normal;font-size:24px;font-weight:900;color:var(--a2);text-align:center}
+.rv-rank .cv{width:48px;height:48px;border-radius:8px;overflow:hidden}
+.rv-rank .tx{display:flex;flex-direction:column;min-width:0}
+.rv-rank .tx b,.rv-rank .tx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-rank .tx small{opacity:.75}
+.rv-rank .n{font-weight:800;font-size:13px;opacity:.9}
+.rv-rank .bar{position:absolute;inset:0;z-index:-1}
+.rv-rank .bar i{display:block;height:100%;width:calc(var(--w)*100%);background:linear-gradient(90deg,var(--a1),transparent);opacity:.4;transform-origin:left}
+.rv-sec.in .rv-rank .bar i{animation:rv-grow 1.2s .9s cubic-bezier(.2,.9,.25,1) both}
+
+/* album, persona, bulan, hari, ringkasan */
+.rv-sleeve{width:min(66vw,300px);aspect-ratio:1;border-radius:14px;overflow:hidden;rotate:-4deg;transition:rotate .4s;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 100px var(--a1)}
+.rv-sleeve:hover{rotate:0deg}
+.rv-hours{display:flex;align-items:flex-end;gap:4px;height:96px;width:min(100%,460px)}
+.rv-hours i{flex:1;height:calc(8px + var(--h)*86px);border-radius:4px;background:rgba(255,255,255,.3);transform-origin:bottom}
+.rv-hours i.pk{background:var(--a1);box-shadow:0 0 18px var(--a1)}
+.rv-sec.in .rv-hours i,.rv-sec.in .rv-months i{animation:rv-up .8s var(--d) cubic-bezier(.2,.9,.25,1) both}
+.rv-months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:230px;width:min(100%,560px)}
+.rv-months div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%;font-size:11px;opacity:.85}
+.rv-months i{display:block;width:100%;height:calc(6px + var(--h)*190px);border-radius:6px 6px 3px 3px;background:rgba(255,255,255,.35);transform-origin:bottom}
+.rv-months .pk i{background:var(--a2);box-shadow:0 0 26px var(--a2)}
+.rv-months .pk{opacity:1;font-weight:800}
+.rv-heat{width:min(100%,640px);overflow-x:auto}
+.rv-heat svg{display:block;width:100%;height:auto;min-width:520px}
+.rv .rp-hm{fill:rgba(255,255,255,.14)}
+.rv .rp-hm.l1{fill:var(--a1);fill-opacity:.4}.rv .rp-hm.l2{fill:var(--a1);fill-opacity:.62}
+.rv .rp-hm.l3{fill:var(--a1);fill-opacity:.82}.rv .rp-hm.l4{fill:var(--a2);fill-opacity:1}
+.rv-card{width:100%;max-width:520px;padding:22px;border-radius:26px;display:grid;grid-template-columns:1fr 1fr;gap:18px;text-align:left;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(16px)}
+.rv-card h3{margin:0 0 8px;font-size:14px;opacity:.8}
+.rv-card ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.rv-card li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-card .tot{grid-column:1/-1;margin:0;font-size:15px}
+.rv-card .tot b{font-size:34px;font-weight:900;color:var(--a2);margin-right:6px}
+.rv-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:6px}
+.rv-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font:inherit;font-weight:800;font-size:14px;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);cursor:pointer}
+.rv-btn.primary{background:#fff;color:#1b1464;border-color:#fff}
+
+@keyframes rv-pop{from{opacity:0;transform:translateY(46px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes rv-slide{from{opacity:0;transform:translateX(var(--dx,60px))}to{opacity:1;transform:none}}
+@keyframes rv-up{from{transform:scaleY(0)}}
+@keyframes rv-grow{from{transform:scaleX(0)}}
+@keyframes rv-rot{to{transform:rotate(360deg)}}
+@keyframes rv-shine{to{background-position:300% 0}}
+@keyframes rv-tw{50%{opacity:.85}}
+@keyframes rv-bob{50%{transform:translateY(7px)}}
+@keyframes rv-ring{from{transform:scale(.5);opacity:.8}to{transform:scale(2.6);opacity:0}}
+@keyframes rv-f1{to{transform:translate(18vmax,14vmax) scale(1.25)}}
+@keyframes rv-f2{to{transform:translate(-16vmax,-12vmax) scale(1.2)}}
+@keyframes rv-f3{to{transform:translate(-14vmax,10vmax) scale(1.5)}}
+
+@media (max-width:520px){
+  .rv-dots{right:6px;gap:8px}
+  .rv-sec{padding:78px 16px 56px}
+  .rv-rank button{grid-template-columns:26px 42px 1fr auto;gap:9px;padding:9px 11px}
+  .rv-rank .cv{width:42px;height:42px}
+  .rv-months{height:190px;gap:4px}
+  .rv-card{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .rv *,.rv *::before,.rv *::after{animation:none!important;transition:none!important}
+  .rv-scroll{scroll-behavior:auto}
+  .rv-sec .rv{opacity:1}
+}
