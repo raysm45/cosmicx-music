@@ -683,10 +683,6 @@ export function SettingsPage() {
           value={settings.audioQuality || "full"} onChange={set("audioQuality")}
           options={[{ value: "preview", label: tt("Pratinjau", "Preview") }, { value: "full", label: tt("Penuh", "Full") }]} />
         <SelectRow label={tt("Format audio", "Audio format")}
-          hint={tt(
-            "Ini preferensi. Jika FLAC tidak tersedia untuk sebuah lagu, pemutaran turun ke kualitas lain dan label kualitas menampilkan format yang benar-benar diputar.",
-            "This is a preference. If FLAC isn\u2019t available for a track, playback falls back to another quality and the quality label shows the format actually playing."
-          )}
           value={settings.audioFormat || "flac"} onChange={set("audioFormat")}
           options={[
             { value: "aac", label: tt("AAC (m4a)", "AAC (m4a)") },
