@@ -30,6 +30,7 @@ import { unifyAudioInfoFields, formatBadgeText, describeQuality, isAudioInfoSett
 import { QualityDialog, LyricsProviderMobileSheet } from "./NpxDialogs.jsx";
 import { LosslessMark } from "./LosslessBadge.jsx";
 import { openDownload } from "./DownloadSheet.jsx";
+import { PlaybackErrorNotice, PlaybackErrorInline, useActivePlaybackError } from "./PlaybackErrorNotice.jsx";
 import { registerNowPlayingSheet, sheetPeekStart, sheetPeekMove, sheetPeekEnd } from "./lib/sheetPeek.js";
 import { MeshGradient, useCoverPalette } from "./lib/MeshGradient.jsx";
 export function resolveAvatarUrl(user) {
@@ -785,6 +786,9 @@ export function useTrackMenuItems(track, opts = {}) {
     { label: t("menuShareSong"), icon: <Share2 size={15} />, onSelect: () => { shareTrack(track, pushToast, t); } },
     { label: t("menuCopyLink"), icon: <Copy size={15} />, onSelect: () => { navigator.clipboard?.writeText(buildShareUrl(track)); pushToast(t("linkCopied")); } },
   ];
+  if (track.source !== "local" && (track.id || track.videoId || track.title)) {
+    items.splice(items.length - 2, 0, { label: t("menuDownload"), icon: <Download size={15} />, onSelect: () => openDownload(track) });
+  }
   if (track.artist?.id) items.push({ label: t("menuGoArtist"), icon: <Music2 size={15} />, onSelect: () => navigate("artist", { params: { id: track.artist.id } }) });
   if (track.album?.id) items.push({ label: t("menuGoAlbum"), icon: <Music2 size={15} />, onSelect: () => navigate("album", { params: { id: track.album.id } }) });
   if (opts.onRemove) { items.push({ divider: true }); items.push({ label: opts.removeLabel || t("menuRemovePlaylist"), icon: <X size={15} />, onSelect: opts.onRemove }); }
@@ -1569,6 +1573,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
     mobileQueueOpen, openMobileQueue, closeMobileQueue, t, settings,
   } = useUI();
   const { registerFill, registerThumb, getRatio, onSeekRatio, currentTime, duration } = useScrubberBinding();
+  const playFailed = !!useActivePlaybackError();
 
   const handleQueueClick = () => { if (mobileQueueOpen) closeMobileQueue(); else openMobileQueue(); };
 
@@ -1637,10 +1642,14 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
                   as="span" className="t" text={currentTrack.title} always
                   prefix={currentTrack.explicit ? <span className="cosmicx-explicit-badge" title="Explicit">E</span> : null}
                 />
-                <MarqueeText
-                  as="span" className="a" text={artistLine} always
-                  onClick={() => currentTrack.artist?.id && navigate("artist", { params: { id: currentTrack.artist.id } })} style={{ cursor: "pointer" }}
-                />
+                {playFailed ? (
+                  <PlaybackErrorInline className="a" />
+                ) : (
+                  <MarqueeText
+                    as="span" className="a" text={artistLine} always
+                    onClick={() => currentTrack.artist?.id && navigate("artist", { params: { id: currentTrack.artist.id } })} style={{ cursor: "pointer" }}
+                  />
+                )}
               </div>
               {isPreviewClip && <span className="am-preview">{t("playerPreviewBadge", "Preview")}</span>}
             </>
@@ -1651,8 +1660,8 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
         {currentTrack && (
           <>
             <PlayerMoreMenu track={currentTrack} />
-            <span className="am-time left font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(currentTime)}</span>
-            <span className="am-time right font-mono">{loadingAudio ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
+            <span className="am-time left font-mono">{loadingAudio || playFailed ? "\u2013\u2013" : formatTime(currentTime)}</span>
+            <span className="am-time right font-mono">{loadingAudio || playFailed ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
             <div className="cosmicx-scrubber-row">
               <Scrubber
                 getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} loading={loadingAudio}
@@ -1674,6 +1683,7 @@ export function MiniPlayer({ onExpand }) {
   const { currentTrack, isPlaying, togglePlay, next, loadingAudio, registerProgressEl, liked, toggleLike } = usePlayer();
   const { t, settings } = useUI();
   const palette = useCoverPalette(currentTrack?.cover, null);
+  const playFailed = !!useActivePlaybackError();
   const miniRef = useRef(null);
   const fillCleanupRef = useRef(null);
   const registerFill = useCallback((el) => {
@@ -1710,7 +1720,7 @@ export function MiniPlayer({ onExpand }) {
           {currentTrack.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
           <span className="t">{currentTrack.title}</span>
         </div>
-        <span className="a">{currentTrack.artist?.name}</span>
+        {playFailed ? <PlaybackErrorInline className="a" /> : <span className="a">{currentTrack.artist?.name}</span>}
       </div>
       <div className="sp-mini-actions">
         <button
@@ -2630,6 +2640,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
   const { navigate } = useRouter();
   const { t, settings, updateSettings, lyricsOpen, toggleLyrics, pushToast, authUser } = useUI();
   const { registerFill, registerThumb, getRatio, onSeekRatio, duration } = useScrubberBindingStatic();
+  const playFailed = !!useActivePlaybackError();
   const clientDynamicColor = useDominantColor(settings.dynamicColors ? currentTrack?.cover : null);
   const [serverDominantColor, setServerDominantColor] = useState(null);
   useEffect(() => { setServerDominantColor(null); }, [currentTrack?.id]);
@@ -3045,13 +3056,14 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
               {mode !== "player" && (
                 <NpxSnippetRow mode={mode} info={lyricsInfo} hintKey={hintTick} lyricsDisabled={lyricsDisabled} onOpenLyrics={handleLyricsToggle} onOpenProviders={() => setProvidersOpen(true)} />
               )}
+              <PlaybackErrorNotice />
               <div className="cosmicx-scrubber-row">
-                <NpxElapsed loading={loadingAudio} />
+                <NpxElapsed loading={loadingAudio || playFailed} />
                 <Scrubber
                   getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} loading={loadingAudio}
                   waveformSeed={settings.waveformSeekbar && currentTrack ? String(currentTrack.id || currentTrack.title || "") : null}
                 />
-                <NpxRemaining loading={loadingAudio} duration={duration} />
+                <NpxRemaining loading={loadingAudio || playFailed} duration={duration} />
                 {!isPreviewClip && <QualityPill track={currentTrack} fallbackLabel={formatLabel} onClick={() => setQualityOpen(true)} />}
               </div>
               <NpxTransport />
@@ -5457,6 +5469,7 @@ export function LyricsOverlay() {
   }, [currentTrack, activeLineText, pushToast, t]);
 
   const { registerFill, registerThumb, getRatio, onSeekRatio, currentTime: scrubTime, duration: scrubDuration } = useScrubberBinding();
+  const playFailed = !!useActivePlaybackError();
   const cycleFontSize = () => updateSettings({ lyricsFontSize: LYRICS_FONT_ORDER[(LYRICS_FONT_ORDER.indexOf(fontSize) + 1) % LYRICS_FONT_ORDER.length] });
   const highlightColor = isMobile || !isLightResolved ? "#f5f5f5" : "#141414";
   const lyricsMenuItems = useTrackMenuItems(currentTrack || {});
@@ -5547,9 +5560,9 @@ export function LyricsOverlay() {
                   <span>{t("singLabel", "Sing")}</span>
                 </button>
                 <div className="cosmicx-lyrics-scrubber-row">
-                  <span className="cosmicx-time font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(scrubTime)}</span>
+                  <span className="cosmicx-time font-mono">{loadingAudio || playFailed ? "\u2013\u2013" : formatTime(scrubTime)}</span>
                   <Scrubber getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} loading={loadingAudio} />
-                  <span className="cosmicx-time right font-mono">{loadingAudio ? "\u2013\u2013" : formatTime(scrubDuration)}</span>
+                  <span className="cosmicx-time right font-mono">{loadingAudio || playFailed ? "\u2013\u2013" : formatTime(scrubDuration)}</span>
                 </div>
               </div>
 

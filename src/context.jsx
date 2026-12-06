@@ -14,6 +14,9 @@ import { trackArtistsReady, loadTrackArtists } from "./lib/artistProfile.js";
 import { useDiscordPresence } from "./lib/discordPresence.js";
 import { applyLiquidGlass, isLowEndDevice } from "./lib/perf.js";
 import { applyCustomFont, useLocalFont } from "./lib/fonts.js";
+import { prepareCover } from "./lib/coverSync.js";
+import { prefetchAnimatedArtwork } from "./lib/brand.jsx";
+import { buildPlaybackError, buildReportPayload, reportToText, reportKey, describePlaybackError } from "./lib/playbackError.js";
 
 export const EQ_BANDS_HZ = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 export const EQ_PRESETS = {
@@ -273,6 +276,7 @@ const DEFAULT_SETTINGS = {
   audioQuality: "full",
   audioFormat: "flac",
   autoplay: true,
+  reportPlaybackErrors: true,
   crossfadeSeconds: 0,
   mixEnabled: false,
   mixSeconds: 8,
@@ -733,6 +737,9 @@ export function PlayerProvider({ children }) {
   const [followedArtists, setFollowedArtists] = useState([]);
   const [savedAlbums, setSavedAlbums] = useState([]);
   const [loadingAudio, setLoadingAudio] = useState(false);
+  // Error pemutaran yang sudah final (setelah semua percobaan ulang gagal). null = tidak ada error.
+  const [playbackError, setPlaybackError] = useState(null);
+  const [loadNonce, setLoadNonce] = useState(0);
   const [outputDevice, setOutputDeviceState] = useState(readSavedOutputDevice);
   const [playSource, setPlaySource] = useState(null);
 
@@ -908,6 +915,15 @@ export function PlayerProvider({ children }) {
   const recoveringRef = useRef(false);
   const retryCountRef = useRef(0);
   const isPlayingRef = useRef(false);
+  // true hanya kalau elemen <audio> sudah memuat sumber milik lagu yang sedang aktif.
+  // Selama false (lagu baru masih dicari sumbernya) tidak boleh ada play()/ended/nudge yang jalan,
+  // kalau tidak lagu SEBELUMNYA ikut terputar lagi sampai habis lalu memicu "next".
+  const srcReadyRef = useRef(false);
+  const loadEpochRef = useRef(0);
+  const forceFreshRef = useRef(false);
+  const playbackErrorRef = useRef(null);
+  const reportedRef = useRef(new Set());
+  const reportUnsupportedRef = useRef(false);
   const pendingResumeTimeRef = useRef(0);
   const restoredOnceRef = useRef(false);
 
@@ -1163,7 +1179,7 @@ export function PlayerProvider({ children }) {
     });
   }, []);
 
-  const resolveAudioSrc = useCallback(async (track, { prefetch = false, forceFresh = false } = {}) => {
+  const resolveAudioSrc = useCallback(async (track, { prefetch = false, forceFresh = false, onError = null } = {}) => {
     if (!track) return null;
     if (track.source === "local") {
       if (!track.localUrl) return null;
@@ -1182,7 +1198,7 @@ export function PlayerProvider({ children }) {
         let format = null;
         try { format = (await Api.warmStream(src))?.format || null; } catch { }
         return { src, preview: false, videoId, format };
-      } catch { return null; }
+      } catch (e) { try { onError?.(e); } catch { } return null; }
     };
 
     if (wantFull) {
@@ -1399,6 +1415,86 @@ export function PlayerProvider({ children }) {
     if (remaining <= mixSeconds && remaining > 1.2) startMix(audio);
   };
 
+  /* ---------- Error pemutaran ----------
+   * failPlayback  : tandai lagu gagal (final) -> UI menampilkan penyebab + tombol coba lagi / lewati / laporkan.
+   * startPlay     : audio.play() yang menangani penolakan dengan benar (bukan ditelan diam-diam).
+   * retryPlayback : muat ulang lagu yang sama dengan tiket stream baru. */
+  const failPlayback = useCallback((track, info) => {
+    if (!track) return;
+    const err = buildPlaybackError({ track, ...info });
+    playbackErrorRef.current = err;
+    setPlaybackError(err);
+    setLoadingAudio(false);
+    if (!inRoom) setIsPlaying(false);
+    try { audioRef.current?.pause(); } catch {}
+    const msg = describePlaybackError(err, settings.language);
+    pushToast(`${msg.title}: "${track.title}"`);
+    // Laporan otomatis ke dev: hanya kegagalan yang kemungkinan bug (bukan offline / rate limit / koneksi user),
+    // dedupe per lagu+kode, dibatasi 8 per sesi, dan bisa dimatikan lewat settings.reportPlaybackErrors = false.
+    const botherDev = !["offline", "ratelimit", "network", "auth"].includes(err.kind);
+    if (botherDev && settings.reportPlaybackErrors !== false && !reportUnsupportedRef.current
+      && reportedRef.current.size < 8 && !reportedRef.current.has(reportKey(err))) {
+      reportedRef.current.add(reportKey(err));
+      const payload = buildReportPayload(err, track, {
+        auto: true, src: audioRef.current?.currentSrc, quality: settings.audioQuality,
+        format: getPreferredAudioFormat(), inRoom, lang: settings.language,
+      });
+      Api.reportPlaybackError(payload).catch((e) => {
+        if (e?.status === 404 || e?.status === 405) reportUnsupportedRef.current = true;
+      });
+    }
+  }, [inRoom, pushToast, settings.language, settings.audioQuality, settings.reportPlaybackErrors]);
+
+  const startPlay = useCallback((audio, track) => {
+    if (!audio) return;
+    let p;
+    try { p = audio.play(); } catch (e) { p = Promise.reject(e); }
+    if (!p || typeof p.catch !== "function") return;
+    p.catch((e) => {
+      if (audio !== audioRef.current) return;
+      if (e?.name === "AbortError") return; // play() terpotong oleh pause()/ganti sumber: wajar
+      if (e?.name === "NotAllowedError") { if (!inRoom) setIsPlaying(false); return; } // browser memblokir autoplay: tombol kembali ke "play"
+      failPlayback(track, { stage: "play", message: e?.message || "", name: e?.name || "" });
+    });
+  }, [failPlayback, inRoom]);
+
+  const retryPlayback = useCallback(() => {
+    if (!currentTrack) return;
+    retryCountRef.current = 0;
+    forceFreshRef.current = true;
+    playbackErrorRef.current = null;
+    setPlaybackError(null);
+    if (!inRoom) setIsPlaying(true);
+    setLoadNonce((n) => n + 1);
+  }, [currentTrack, inRoom]);
+
+  const reportPlaybackError = useCallback(async () => {
+    const err = playbackErrorRef.current;
+    if (!err || !currentTrack) return { ok: false };
+    const en = settings.language === "en";
+    const payload = buildReportPayload(err, currentTrack, {
+      auto: false, src: audioRef.current?.currentSrc, quality: settings.audioQuality,
+      format: getPreferredAudioFormat(), audioFormat: audioFormat && audioFormat !== "unavailable" ? audioFormat.label : null,
+      inRoom, mix: !!settings.mixEnabled, lang: settings.language,
+    });
+    try {
+      await Api.reportPlaybackError(payload);
+      reportedRef.current.add(reportKey(err));
+      pushToast(en ? "Report sent to the dev. Thank you!" : "Laporan terkirim ke dev. Makasih ya!");
+      return { ok: true };
+    } catch {
+      // Endpoint belum ada / server mati: jangan buang laporannya, salin supaya bisa ditempel ke dev.
+      try {
+        await navigator.clipboard.writeText(reportToText(payload));
+        pushToast(en ? "Couldn\u2019t reach the server. Error details copied \u2014 send them to the dev." : "Server tidak terjangkau. Detail error disalin \u2014 kirim ke dev ya.");
+        return { ok: true, copied: true };
+      } catch {
+        pushToast(en ? "Couldn\u2019t send the report" : "Gagal mengirim laporan");
+        return { ok: false };
+      }
+    }
+  }, [currentTrack, settings.language, settings.audioQuality, settings.mixEnabled, audioFormat, inRoom, pushToast]);
+
   useEffect(() => {
     mixTickRef.current = mixTick;
     abortMixRef.current = abortMix;
@@ -1409,22 +1505,46 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (!currentTrack) { abortMixRef.current?.(); audio.pause(); audio.removeAttribute("src"); setAudioFormat(null); return; }
+    loadEpochRef.current += 1;
+    if (!currentTrack) {
+      abortMixRef.current?.(); audio.pause(); audio.removeAttribute("src"); setAudioFormat(null);
+      srcReadyRef.current = false; playbackErrorRef.current = null; setPlaybackError(null); setClipDuration(0);
+      return;
+    }
     let cancelled = false;
     const handoff = skipLoadKeyRef.current != null && skipLoadKeyRef.current === currentTrack.id ? handoffRef.current : null;
     skipLoadKeyRef.current = null;
     handoffRef.current = null;
-    if (!handoff) { abortMixRef.current?.(); setLoadingAudio(true); }
-    (handoff ? Promise.resolve(handoff) : resolveAudioSrc(currentTrack)).then((resolved) => {
+    const forceFresh = forceFreshRef.current;
+    forceFreshRef.current = false;
+    if (!handoff) {
+      abortMixRef.current?.();
+      // Lagu lama dihentikan SEKARANG, sebelum sumber lagu baru ketemu. Dulu audio lama dibiarkan menempel:
+      // begitu isPlaying jadi true (mis. pause -> pilih lagu lain) lagu lama terputar lagi sebentar, atau sampai
+      // habis kalau pencarian sumbernya lambat, lalu "ended" memicu lompat ke lagu berikutnya.
+      srcReadyRef.current = false;
+      try { audio.pause(); } catch {}
+      if (audio.getAttribute("src")) { audio.removeAttribute("src"); try { audio.load(); } catch {} }
+      setClipDuration(0);
+      setCurrentTime(0);
+      writeProgress(0, 0);
+      playbackErrorRef.current = null;
+      setPlaybackError(null);
+      setLoadingAudio(true);
+    }
+    let resolveErr = null;
+    (handoff ? Promise.resolve(handoff) : resolveAudioSrc(currentTrack, { forceFresh, onError: (e) => { resolveErr = e; } })).then((resolved) => {
       if (cancelled) return;
       if (!resolved) {
-        setLoadingAudio(false);
-        pushToast(`${t("toastAudioUnavailable")} "${currentTrack.title}"`);
+        failPlayback(currentTrack, {
+          stage: "resolve", httpStatus: resolveErr?.status || 0, message: resolveErr?.message || "", name: resolveErr?.name || "",
+        });
         return;
       }
       setIsPreviewClip(resolved.preview);
       const isNewSrc = !handoff && audio.src !== resolved.src;
       if (isNewSrc) audio.src = resolved.src;
+      srcReadyRef.current = true;
       if (pendingResumeTimeRef.current > 0) {
         audio.currentTime = pendingResumeTimeRef.current;
         pendingResumeTimeRef.current = 0;
@@ -1474,18 +1594,19 @@ export function PlayerProvider({ children }) {
         graph.fadeGain.gain.setValueAtTime(1, graph.ctx.currentTime);
       }
 
-      let shouldPlay = isPlaying;
+      // Baca isPlayingRef (bukan closure): user bisa pause/play saat sumber masih dicari.
+      let shouldPlay = isPlayingRef.current;
       if (inRoom) {
         const sync = roomSyncRef.current;
         if (sync) {
           if (sync.hardSeek || isNewSrc) audio.currentTime = sync.position || 0;
-          shouldPlay = isPlaying && sync.allowAutoplay;
+          shouldPlay = isPlayingRef.current && sync.allowAutoplay;
         }
       }
-      if (shouldPlay) { resumeAudioCtx(); audio.play().catch(() => {}); }
+      if (shouldPlay) { resumeAudioCtx(); startPlay(audio, currentTrack); }
     });
     return () => { cancelled = true; };
-  }, [currentKey]);
+  }, [currentKey, loadNonce]);
 
   useEffect(() => {
     if (!inRoom) return;
@@ -1499,8 +1620,11 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !currentTrack) return;
-    if (isPlaying) { resumeAudioCtx(); audio.play().catch(() => {}); }
-    else {
+    if (isPlaying) {
+      // Sumber lagu aktif belum siap: biarkan effect pemuatan yang memutar begitu sumbernya ada.
+      if (!srcReadyRef.current) return;
+      resumeAudioCtx(); startPlay(audio, currentTrack);
+    } else {
       if (mixRef.current.active || mixRef.current.starting) abortMixRef.current?.();
       audio.pause();
     }
@@ -1513,8 +1637,24 @@ export function PlayerProvider({ children }) {
     if (alt) alt.volume = muted ? 0 : volume;
   }, [volume, muted]);
 
-  useEffect(() => { isPlayingRef.current = isPlaying; }, [isPlaying]);
+  isPlayingRef.current = isPlaying;
   useEffect(() => { retryCountRef.current = 0; }, [currentKey]);
+
+  // Siapkan sampul (gambar besar yang sudah di-decode + warna latar) untuk layar Now Playing penuh begitu lagu
+  // MULAI diputar, bukan saat layar itu dibuka, supaya tidak ada loading thumbnail. Lagu berikutnya ikut disiapkan.
+  const nextCoverSrc = mixNextTrack?.cover || null;
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const px = window.matchMedia("(max-width:860px)").matches ? 320 : 520; // sama dengan ukuran cover di NPX mobile / NowPlayingDesktop
+    const covers = [currentTrack?.cover, nextCoverSrc].filter(Boolean);
+    if (!covers.length) return undefined;
+    const run = () => covers.forEach((c) => { prepareCover(c, px); });
+    run();
+    if (settings.animatedArtwork && !settings.reducedMotion && currentTrack?.title) {
+      prefetchAnimatedArtwork(currentTrack.title, currentTrack.artist?.name);
+    }
+    return undefined;
+  }, [currentTrack?.cover, currentTrack?.id, nextCoverSrc, settings.animatedArtwork, settings.reducedMotion]);
 
   useEffect(() => {
     if (!currentTrack || inRoom || repeat === "one") return;
@@ -1568,6 +1708,7 @@ export function PlayerProvider({ children }) {
       if (m.active || m.starting) { abortMixRef.current?.(); mixBlockedKeyRef.current = currentKey; }
     };
     const onEnded = () => {
+      if (!srcReadyRef.current) return; // "ended" dari sumber lama yang sudah dilepas: jangan loncat ke lagu berikutnya
       if (inRoom) { roomTrackEndedRef.current?.(); return; }
       if (mixRef.current.active) { finalizeMixRef.current?.(); return; }
       if (mixRef.current.starting) abortMixRef.current?.();
@@ -1578,21 +1719,35 @@ export function PlayerProvider({ children }) {
     let stalledTimer = null;
     const clearStalledTimer = () => { if (stalledTimer) { clearTimeout(stalledTimer); stalledTimer = null; } };
 
-    const recoverPlayback = async () => {
+    // stage: "media" (elemen <audio> error) | "stall" (macet buffering). Setelah 3x percobaan ulang gagal,
+    // error dinyatakan final -> user melihat penyebabnya (bukan durasi 0:00 yang menggantung).
+    const recoverPlayback = async (stage = "stall", mediaError = null) => {
       if (recoveringRef.current) return;
-      if (retryCountRef.current >= 3) return;
-      if (!currentTrack || inRoom) return;
+      if (!currentTrack || !srcReadyRef.current) return;
+      const failInfo = { stage, mediaCode: mediaError?.code || 0, message: mediaError?.message || "", attempts: retryCountRef.current };
+      if (inRoom) { if (stage === "media") failPlayback(currentTrack, failInfo); return; } // di room tidak ada retry otomatis
+      if (retryCountRef.current >= 3) { failPlayback(currentTrack, failInfo); return; }
+      const epoch = loadEpochRef.current;
       const resumeAt = audio.currentTime || 0;
       recoveringRef.current = true;
       retryCountRef.current += 1;
+      setLoadingAudio(true);
+      let resolveErr = null;
       try {
-        const resolved = await resolveAudioSrc(currentTrack, { forceFresh: true });
-        if (!resolved) return;
+        const resolved = await resolveAudioSrc(currentTrack, { forceFresh: true, onError: (e) => { resolveErr = e; } });
+        if (epoch !== loadEpochRef.current) return; // lagu sudah ganti selagi menunggu
+        if (!resolved) {
+          failPlayback(currentTrack, {
+            stage: "resolve", httpStatus: resolveErr?.status || 0, message: resolveErr?.message || "",
+            name: resolveErr?.name || "", attempts: retryCountRef.current,
+          });
+          return;
+        }
         audio.src = resolved.src;
         audio.currentTime = resumeAt;
         if (isPlayingRef.current) {
           resumeAudioCtx();
-          await audio.play().catch(() => {});
+          startPlay(audio, currentTrack);
         }
       } catch {
       } finally {
@@ -1600,19 +1755,31 @@ export function PlayerProvider({ children }) {
       }
     };
     const onError = () => {
-      setLoadingAudio(false);
-      recoverPlayback();
+      if (!srcReadyRef.current) return; // error dari sumber lama yang sedang dilepas
+      recoverPlayback("media", audio.error);
+    };
+    // "stalled"/"waiting" juga muncul saat buffer masih cukup atau saat seek. Hanya muat ulang kalau
+    // memang sedang diputar, posisi tidak maju, dan data belum cukup; kalau tidak, muat ulang justru bikin putus-putus.
+    const recoverIfStuck = (stage, startedAt) => {
+      if (!isPlayingRef.current || audio.paused) return;
+      if (audio.readyState >= 3 || audio.currentTime > startedAt + 0.3) return;
+      recoverPlayback(stage);
     };
     const onStalled = () => {
       clearStalledTimer();
-      stalledTimer = setTimeout(() => { recoverPlayback(); }, 6000);
+      const at = audio.currentTime;
+      stalledTimer = setTimeout(() => recoverIfStuck("stall", at), 6000);
+    };
+    const clearErrorIfAny = () => {
+      if (playbackErrorRef.current) { playbackErrorRef.current = null; setPlaybackError(null); }
     };
     const onCanPlay = () => { setLoadingAudio(false); retryCountRef.current = 0; clearStalledTimer(); };
-    const onPlaying = () => { setLoadingAudio(false); retryCountRef.current = 0; clearStalledTimer(); };
+    const onPlaying = () => { setLoadingAudio(false); retryCountRef.current = 0; clearStalledTimer(); clearErrorIfAny(); };
     const onWaiting = () => {
       setLoadingAudio(true);
       clearStalledTimer();
-      stalledTimer = setTimeout(() => { recoverPlayback(); }, 8000);
+      const at = audio.currentTime;
+      stalledTimer = setTimeout(() => recoverIfStuck("stall", at), 8000);
     };
     audio.addEventListener("loadedmetadata", syncDuration);
     audio.addEventListener("durationchange", syncDuration);
@@ -1637,7 +1804,7 @@ export function PlayerProvider({ children }) {
       audio.removeEventListener("playing", onPlaying);
       audio.removeEventListener("waiting", onWaiting);
     };
-  }, [repeat, inRoom, mixOn, writeProgress, settings.crossfadeSeconds, settings.autoplay, pushToast, t, clipDuration, currentTrack, resolveAudioSrc, resumeAudioCtx]);
+  }, [repeat, inRoom, mixOn, writeProgress, settings.crossfadeSeconds, settings.autoplay, pushToast, t, clipDuration, currentTrack, resolveAudioSrc, resumeAudioCtx, failPlayback, startPlay]);
 
   useEffect(() => {
     const onVisible = () => {
@@ -1658,9 +1825,11 @@ export function PlayerProvider({ children }) {
     const nudge = () => {
       const audio = audioRef.current;
       if (!audio || !isPlayingRef.current) return;
+      // Jangan "membangunkan" audio yang belum siap / gagal: itulah yang dulu memutar lagu lama selagi lagu baru dimuat.
+      if (!srcReadyRef.current || playbackErrorRef.current) return;
       const graph = audioGraphRef.current;
       if (graph?.ctx && graph.ctx.state !== "running") graph.ctx.resume().catch(() => {});
-      if (audio.paused) audio.play().catch(() => {});
+      if (audio.paused && !audio.ended) audio.play().catch(() => {});
     };
     const id = setInterval(nudge, 3000);
     document.addEventListener("visibilitychange", nudge);
@@ -1922,8 +2091,10 @@ export function PlayerProvider({ children }) {
       socketRef.current?.emit("playback-control", { roomId: room.id, action: isPlaying ? "pause" : "play" });
       return;
     }
+    // Lagu sedang error: tombol play = coba lagi dengan tiket stream baru.
+    if (playbackErrorRef.current && !isPlaying) { retryPlayback(); return; }
     setIsPlaying((p) => !p);
-  }, [currentTrack, inRoom, room, isPlaying, resumeAudioCtx]);
+  }, [currentTrack, inRoom, room, isPlaying, resumeAudioCtx, retryPlayback]);
 
   const next = useCallback((auto = false) => {
     if (mixRef.current.active) { finalizeMixRef.current?.(); return; }
@@ -2482,6 +2653,7 @@ export function PlayerProvider({ children }) {
     queueList, order, posInOrder, currentTrack, upNext, history,
     currentTrackHasLyrics, playSource,
     isPlaying, duration: clipDuration, isPreviewClip, audioFormat, loadingAudio,
+    playbackError, retryPlayback, reportPlaybackError,
     isMixing, mixMarkerRatio, mixSeconds,
     volume, muted, shuffle, repeat, liked, playlists,
     followedArtists, followedArtistIds, toggleFollowArtist, savedAlbums, savedAlbumIds, toggleSaveAlbum,

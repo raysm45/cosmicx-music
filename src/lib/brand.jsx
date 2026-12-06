@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useId, useSyncExternalStore } from "react"
 import { hashStr } from "./utils.js";
 import { Api } from "./api.js";
 import CosmicLoader from "./CosmicLoader.jsx";
+import { isThumbLoaded } from "./imagePreload.js";
 
 export const TENDRIL_PATH =
   "M17.15,16.06 C17.4,16.09 17.75,16.25 17.86,16.33 C18.07,16.51 18.26,16.72 18.41,16.98 " +
@@ -184,9 +185,12 @@ export function SmartCover({ src, seed, size = 160, radius = 14, style = {}, alt
   const [failed, setFailed] = useState(false);
   useEffect(() => { setFailed(false); }, [src]);
   if (!src || failed) return <CoverArt seed={seed} size={size} radius={radius} style={style} />;
+  const url = sizedThumb(src, size);
+  // Sudah dipreload (mis. sampul Now Playing yang disiapkan saat lagu mulai) -> jangan di-lazy-load.
+  const eager = priority || isThumbLoaded(url);
   return (
     <img
-      src={sizedThumb(src, size)} alt={alt} width={size} height={size} loading={priority ? "eager" : "lazy"} decoding="async"
+      src={url} alt={alt} width={size} height={size} loading={eager ? "eager" : "lazy"} decoding="async"
       style={{ borderRadius: radius, objectFit: "cover", display: "block", background: "var(--bg-elev-2)", ...style }}
       onError={() => setFailed(true)}
     />

@@ -1,0 +1,53 @@
+/* Error pemutaran: panel penuh (Now Playing) + versi satu baris (player bar / mini player) */
+.cx-perr{
+  --perr: var(--danger, #ff6b6b);
+  margin: 10px 0 6px; padding: 12px 12px 10px; border-radius: 16px; text-align: left; color: #fff;
+  background: color-mix(in srgb, var(--perr) 16%, rgba(20,20,22,.55));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--perr) 45%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  animation: cx-perr-in .22s ease both;
+}
+@keyframes cx-perr-in{ from{ opacity: 0; transform: translateY(6px); } to{ opacity: 1; transform: none; } }
+.cx-perr-head{ display: flex; gap: 10px; align-items: flex-start; }
+.cx-perr-ico{ flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--perr); }
+.cx-perr-txt{ min-width: 0; flex: 1; }
+.cx-perr-title{ font-size: 14px; font-weight: 700; line-height: 1.3; }
+.cx-perr-hint{ margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: rgba(255,255,255,.72); }
+.cx-perr-actions{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cx-perr-btn{
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: none; border-radius: 999px;
+  font: inherit; font-size: 12.5px; font-weight: 600; color: #fff; cursor: pointer; background: rgba(255,255,255,.14);
+  transition: background .15s ease, transform .12s ease, opacity .15s ease;
+}
+.cx-perr-btn:hover:not(:disabled){ background: rgba(255,255,255,.24); }
+.cx-perr-btn:active:not(:disabled){ transform: scale(.97); }
+.cx-perr-btn:disabled{ opacity: .55; cursor: default; }
+.cx-perr-btn.primary{ background: #fff; color: #111; }
+.cx-perr-btn.primary:hover:not(:disabled){ background: rgba(255,255,255,.88); }
+.cx-perr-more{
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; padding: 2px 0; border: none; background: none;
+  font: inherit; font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.6); cursor: pointer;
+}
+.cx-perr-more svg{ transition: transform .18s ease; }
+.cx-perr-more.open svg{ transform: rotate(180deg); }
+.cx-perr-detail{
+  margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.28);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 11px; line-height: 1.5;
+  color: rgba(255,255,255,.78); word-break: break-word; -webkit-user-select: text; user-select: text;
+}
+.cx-perr-detail b{ color: rgba(255,255,255,.95); margin-right: 6px; font-weight: 700; }
+
+.cx-perr-inline{ display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0; color: var(--danger, #ff6b6b); font-size: inherit; font-weight: 600; }
+.cx-perr-inline > svg{ flex: 0 0 auto; }
+.cx-perr-inline-t{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cx-perr-inline-btn{
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 8px; border: none; border-radius: 999px;
+  font: inherit; font-size: 11px; font-weight: 700; color: inherit; cursor: pointer;
+  background: color-mix(in srgb, var(--danger, #ff6b6b) 18%, transparent);
+}
+.cx-perr-inline-btn:hover{ background: color-mix(in srgb, var(--danger, #ff6b6b) 30%, transparent); }
+
+/* Di layar penuh desktop, panel tampil di kolom kontrol */
+.npd-controls .cx-perr{ margin: 0 0 8px; }
+.npx-v2 .cx-perr{ margin: 4px 16px 8px; }
+@media (prefers-reduced-motion: reduce){ .cx-perr{ animation: none; } }

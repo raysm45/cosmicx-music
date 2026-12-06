@@ -227,6 +227,11 @@ export const Api = {
     }
   },
 
+  // Laporan error pemutaran ke dev. Kontrak backend: POST /api/report/playback-error (body JSON dari
+  // buildReportPayload), balas 204/200. Kalau endpoint belum ada (404/405) frontend berhenti mengirim otomatis
+  // dan tombol "Laporkan" menyalin detail error ke clipboard sebagai cadangan.
+  reportPlaybackError: (payload) => apiSend("/api/report/playback-error", "POST", payload, { keepalive: true }),
+
   async downloadSong(track, { format = "" } = {}) {
     const artistName = (typeof track?.artist === "string" ? track.artist : track?.artist?.name) || "";
     let videoId = track?.videoId;

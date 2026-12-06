@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import {
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Heart, MoreHorizontal,
   ChevronRight, Infinity as InfinityIcon,
-  AudioLines, Trash2, Globe, Languages,
+  AudioLines, Trash2, Globe, Languages, Download,
 } from "lucide-react";
 import { usePlayer, usePlayerTime, useUI } from "./context.jsx";
 import { useRouter } from "./router.jsx";
@@ -22,6 +22,8 @@ import {
 } from "./components.jsx";
 import { AudioOutputSheet, AudioPipelineCard, LyricsProviderSheet, NPD_LYRICS_ID } from "./NpdSheets.jsx";
 import { describeQuality, resolveBitrateKbps } from "./lib/audioFormat.js";
+import { openDownload } from "./DownloadSheet.jsx";
+import { PlaybackErrorNotice, useActivePlaybackError } from "./PlaybackErrorNotice.jsx";
 import "./styles/nowplaying-desktop.css";
 
 const COVER_STYLE = { width: "100%", height: "100%" };
@@ -702,6 +704,7 @@ function ScrubRow({ track }) {
   const { loadingAudio } = usePlayer();
   const { settings } = useUI();
   const { registerFill, registerThumb, getRatio, onSeekRatio, currentTime, duration } = useScrubberBinding();
+  const failed = !!useActivePlaybackError();
   const remaining = Math.max(0, (duration || 0) - (currentTime || 0));
   return (
     <div className="npd-scrub">
@@ -710,8 +713,8 @@ function ScrubRow({ track }) {
         waveformSeed={settings.waveformSeekbar && track ? String(track.id || track.title || "") : null}
       />
       <div className="npd-times">
-        <span>{loadingAudio ? "\u2013\u2013" : formatTime(currentTime)}</span>
-        <span>{loadingAudio ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
+        <span>{loadingAudio || failed ? "\u2013\u2013" : formatTime(currentTime)}</span>
+        <span>{loadingAudio || failed ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
       </div>
     </div>
   );
@@ -760,6 +763,12 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
             <GlassLayers />
             <Heart size={17} fill={isLiked ? "currentColor" : "none"} />
           </button>
+          {track.source !== "local" && (
+            <button type="button" className="npd-chip" onClick={() => openDownload(track)} aria-label={t("menuDownload")} title={t("menuDownload")}>
+              <GlassLayers />
+              <Download size={17} />
+            </button>
+          )}
           <button type="button" className="npd-chip" onClick={openMenu} aria-label={t("menuMore")}>
             <GlassLayers />
             <MoreHorizontal size={17} />
@@ -768,6 +777,8 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
       </div>
 
       <LyricLine track={track} onAlbum={goAlbum} onOpenLyrics={onOpenLyrics} />
+
+      <PlaybackErrorNotice />
 
       <ScrubRow track={track} />
 

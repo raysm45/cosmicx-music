@@ -693,6 +693,7 @@ export function SettingsPage() {
 
       <SettingSection title={tt("Pemutaran", "Playback")}>
         <ToggleRow label={tt("Putar otomatis", "Autoplay")} hint={tt("Lanjut ke lagu berikutnya otomatis", "Automatically continue to the next song")} checked={settings.autoplay !== false} onChange={set("autoplay")} />
+        <ToggleRow label={tt("Laporkan lagu yang gagal diputar", "Report songs that fail to play")} hint={tt("Kirim info teknis error (tanpa data pribadi) ke dev secara otomatis supaya bisa segera diperbaiki", "Automatically send technical error info (no personal data) to the dev so it can be fixed sooner")} checked={settings.reportPlaybackErrors !== false} onChange={set("reportPlaybackErrors")} />
         <SliderRow label={tt("Crossfade", "Crossfade")} hint={tt("Detik transisi antar lagu", "Transition seconds between songs")} value={Number(settings.crossfadeSeconds) || 0} min={0} max={12} step={1} onChange={set("crossfadeSeconds")} format={(v) => `${v}s`} />
         <ToggleRow label={tt("Mix lagu", "Song mix")} hint={tt("Lagu menyatu ke lagu berikutnya tanpa jeda. Penanda di bar durasi menunjukkan di mana mix mulai (menggantikan crossfade).", "Songs blend into the next one with no gap. A marker on the progress bar shows where the mix starts (replaces crossfade).")} checked={!!settings.mixEnabled} onChange={set("mixEnabled")} />
         {settings.mixEnabled && (

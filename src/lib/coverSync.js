@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { sizedThumb } from "./brand.jsx";
 import { extractFluidColors } from "./FluidBackground.jsx";
+import { preloadImages } from "./imagePreload.js";
 
 const MAX_WAIT_MS = 1400;
 const READY_LIMIT = 80;
@@ -11,17 +12,10 @@ const pending = new Map();
 const keyOf = (src, px) => `${px}|${src}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Lewat imagePreload: gambar di-decode, objeknya ditahan (bitmap tidak cepat dibuang) dan URL-nya dicatat
+// sebagai "sudah termuat" sehingga <SmartCover> langsung tampil tanpa lazy-load / fade.
 function loadDisplayImage(url) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => {
-      if (img.decode) img.decode().then(() => resolve(true), () => resolve(true));
-      else resolve(true);
-    };
-    img.onerror = () => resolve(false);
-    img.src = url;
-  });
+  return preloadImages([url], { high: true }).then(() => true, () => false);
 }
 
 export function isCoverReady(src, px = 520) {
