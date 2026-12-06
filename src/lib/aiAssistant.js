@@ -34,6 +34,80 @@ const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); 
 function abortError() { const e = new Error("aborted"); e.name = "AbortError"; return e; }
 function throwIfAborted(signal) { if (signal?.aborted) throw abortError(); }
 
+/* ------------------------- cache track lintas giliran ------------------------- */
+
+// Cache track_id -> track dipakai bersama SEMUA giliran (bukan per giliran seperti dulu),
+// supaya model masih bisa memakai track_id yang didapat di pesan sebelumnya. Sebelumnya
+// cache dibuat baru tiap giliran, jadi id lama seperti hasil find_songs kemarin langsung
+// "tidak dikenali" walau model masih mengingatnya. Kunci selalu di-string-kan karena model
+// kadang mengirim id sebagai angka. Ukurannya dibatasi supaya tidak tumbuh tanpa henti.
+const TRACK_CACHE_MAX = 500;
+class TrackCache extends Map {
+  set(key, value) {
+    if (key == null) return this;
+    const k = String(key);
+    if (super.has(k)) super.delete(k);
+    const res = super.set(k, value);
+    if (super.size > TRACK_CACHE_MAX) super.delete(super.keys().next().value);
+    return res;
+  }
+  get(key) { return key == null ? undefined : super.get(String(key)); }
+  has(key) { return key == null ? false : super.has(String(key)); }
+}
+const SHARED_TRACK_CACHE = new TrackCache();
+
+/* ------------------- deteksi klaim aksi tanpa tool (anti-halu) ------------------- */
+
+// Model kadang menulis "I'll start playing your X playlist now" / "Playlist sudah dibuat"
+// TANPA benar-benar memanggil tool, lalu teks itu dianggap jawaban akhir dan UI hanya
+// menampilkan janji — playlist tidak pernah diputar/dibuat. Kelompok di bawah memetakan
+// frasa klaim ke tool yang seharusnya jalan; kalau tidak ada satu pun yang jalan, kita
+// tolak jawaban itu dan dorong model mengeksekusi. Sengaja butuh frasa orang pertama
+// ("aku/saya/i'll") supaya penjelasan biasa tidak ikut kena.
+const CLAIM_GROUPS = [
+  {
+    re: /\b(i'?ll (play|start|put on)|i will play|i'?m (now )?playing|i have started playing|playing (it|them|that|your|the|now)|now playing|let me play|start playing|mulai (mem)?utar|akan (mem)?utar|sedang memutar|lagi (muter|mutar|memutar)|(udah|sudah) (aku )?(putar|muter|mutar)|diputar sekarang)\b/i,
+    tools: ["play_track", "play_playlist", "play_album"],
+  },
+  {
+    re: /\b(i'?ve (created|made|built) (a|the|your)|i have (created|made|built)|created (a|the|your) playlist|made (you )?a playlist|playlist[^.!?]{0,30}(sudah|telah) (dibuat|dibikin|jadi)|(sudah|telah) (aku |saya )?(buat|buatkan|bikin|bikinin) playlist|(aku|saya) (buatkan|bikinin|bikin|buat) playlist|playlist-nya (udah |sudah )?(jadi|kelar))\b/i,
+    tools: ["create_playlist_with_tracks"],
+  },
+  {
+    re: /\b(i'?ve (added|put|stuck|queued)|i have (added|put|queued)|added (it|them|those|the songs)|(sudah|telah) (aku |saya )?(tambahkan|masukkan|tambahin|masukin)|(aku|saya) (tambahkan|masukkan|tambahin|masukin)[^.!?]{0,20}(playlist|antrean|queue)|(dimasukkan|ditambahkan|masuk) ke (playlist|antrean|queue))\b/i,
+    tools: ["create_playlist_with_tracks", "add_to_existing_playlist", "add_to_queue"],
+  },
+  {
+    re: /\b(i'?ve (liked|favorited)|i have (liked|favorited)|(sudah|telah) (aku |saya )?(sukai|like)|(aku|saya) (sukai|like) lagu)\b/i,
+    tools: ["like_track", "unlike_track"],
+  },
+  {
+    re: /\b(i'?ve (deleted|removed)|i have (deleted|removed)|(sudah|telah) (aku |saya )?(hapus|menghapus)|(aku|saya) (hapus|mengeluarkan)[^.!?]{0,20}(playlist|lagu|antrean|queue)|(dihapus|dikeluarkan) dari (playlist|antrean|queue))\b/i,
+    tools: ["delete_playlist", "remove_track_from_playlist", "remove_from_queue"],
+  },
+];
+
+/** Daftar tool yang "diklaim" sudah/akan dijalankan di teks, tapi belum benar-benar jalan. */
+export function unexecutedClaims(text, executed) {
+  const t = String(text || "").trim();
+  if (!t || t.length > 1500) return [];
+  // Pertanyaan murni bukan klaim aksi.
+  if (/\?\s*$/.test(t) || /^(mau|apakah|do you|should i|shall i|would you|kamu mau)/i.test(t)) return [];
+  const missing = new Set();
+  for (const g of CLAIM_GROUPS) {
+    if (!g.re.test(t)) continue;
+    if (!g.tools.some((n) => executed.has(n))) g.tools.forEach((n) => missing.add(n));
+  }
+  return [...missing];
+}
+
+const claimNudge = (lang) =>
+  tr(
+    lang,
+    "Kamu baru saja menulis seolah sudah/akan melakukan sesuatu, tapi tidak ada tool yang benar-benar dijalankan. JANGAN menulis janji atau ringkasan — panggil tool yang tepat SEKARANG di giliran ini, baru setelah itu beri hasilnya ke user.",
+    "You just wrote as if you did/will do something, but no tool actually ran. Do NOT write a promise or a summary — call the correct tool NOW in this turn, then report the outcome to the user.",
+  );
+
 /* ---------------------------- helpers lagu ---------------------------- */
 
 function toTrack(raw) {
@@ -81,26 +155,61 @@ const norm = (s) =>
 const NOISE_RE = /\b(karaoke|instrumental|cover|remix|slowed|sped up|reverb|nightcore|8d|tribute|8 bit)\b/;
 const STOP_TOKENS = new Set(["official", "video", "audio", "lyric", "lyrics", "mv", "feat", "ft", "the"]);
 
-/** Pilih hasil pencarian katalog yang paling cocok dengan "Artis - Judul". */
+/**
+ * Pilih hasil pencarian katalog yang paling cocok dengan "Artis - Judul".
+ * Versi lama cuma menghitung kemiripan semua token dengan ambang 0.5 dan cuma
+ * "mengurangi skor" untuk versi noise — akibatnya hasil seperti "Chen - 9" bisa
+ * nyangkut ke "Skydog (feat. Phil Chen)" milik Ben Sher (confidence 0.5) dan lagu
+ * sampah ikut masuk playlist. Sekarang: noise dibuang, nama artis wajib nyantol,
+ * dan ambang dinaikkan. Lebih baik dapat lebih sedikit lagu yang benar.
+ */
 export function pickBest(query, rows) {
   const qNorm = norm(query);
   const qTokens = qNorm.split(" ").filter((t) => t && !STOP_TOKENS.has(t));
   if (!qTokens.length) return null;
   const qHasNoise = NOISE_RE.test(qNorm);
+
+  // Pisahkan "Artis - Judul" supaya artis bisa divalidasi terpisah dari judul.
+  const parts = String(query).split(/\s+[-\u2013\u2014]\s+/);
+  const hasArtist = parts.length > 1;
+  const artistTokens = hasArtist ? norm(parts[0]).split(" ").filter((t) => t && !STOP_TOKENS.has(t)) : [];
+  const titleTokens = hasArtist
+    ? norm(parts.slice(1).join(" ")).split(" ").filter((t) => t && !STOP_TOKENS.has(t))
+    : qTokens;
+
+  const ratio = (tokens, hayTokens, hay) => {
+    if (!tokens.length) return 0;
+    let hit = 0;
+    for (const t of tokens) if (hayTokens.has(t) || (t.length >= 4 && hay.includes(t))) hit += 1;
+    return hit / tokens.length;
+  };
+
   let best = null;
-  (rows || []).slice(0, 8).forEach((row, idx) => {
+  (rows || []).slice(0, 10).forEach((row, idx) => {
     const track = fromSearchRow(row);
     if (!track) return;
-    const hay = norm(`${track.title || ""} ${artistName(track)}`);
+    const hayArtist = norm(artistName(track));
+    const hayTitle = norm(track.title || "");
+    const hay = `${hayTitle} ${hayArtist}`;
     const hayTokens = new Set(hay.split(" "));
-    let hit = 0;
-    for (const t of qTokens) if (hayTokens.has(t) || (t.length >= 4 && hay.includes(t))) hit += 1;
-    let score = hit / qTokens.length;
-    if (!qHasNoise && NOISE_RE.test(hay)) score -= 0.35;
+
+    // Versi noise (karaoke/cover/instrumental/slowed/...) langsung dibuang,
+    // kecuali user memang memintanya.
+    if (!qHasNoise && NOISE_RE.test(hay)) return;
+
+    const titleRatio = ratio(titleTokens, hayTokens, hayTitle);
+    const artistRatio = artistTokens.length
+      ? ratio(artistTokens, new Set(hayArtist.split(" ")), hayArtist)
+      : null;
+    const allRatio = ratio(qTokens, hayTokens, hay);
+
+    let score = artistRatio === null ? allRatio : titleRatio * 0.6 + artistRatio * 0.4;
+    if (artistRatio !== null && artistRatio < 0.5) score -= 0.3; // artis beda = penalti berat
+    if (titleRatio < 0.5) score -= 0.2;
     score -= idx * 0.01; // seri: urutan relevansi dari backend jadi tie-breaker
     if (!best || score > best.score) best = { track, score };
   });
-  return best && best.score >= 0.5 ? best : null;
+  return best && best.score >= 0.6 ? best : null;
 }
 
 /* ---------------------------- jaringan ---------------------------- */
@@ -123,15 +232,48 @@ async function aiGet(path, signal) {
   return data;
 }
 
-async function resolveTrack(trackId, trackCache) {
-  if (trackCache.has(trackId)) return trackCache.get(trackId);
-  try {
-    const detail = await Api.track(trackId);
-    const track = toTrack(detail);
-    if (track) trackCache.set(trackId, track);
-    return track;
-  } catch {
-    return null;
+async function resolveTrack(trackId, trackCache, ctx = null, hint = null) {
+  const cached = trackCache.get(trackId);
+  if (cached) return cached;
+  // Id yang tidak ada di cache (mis. hasil pesan sebelumnya) masih bisa diselamatkan
+  // dengan mengambil detailnya langsung ke backend.
+  if (trackId != null && String(trackId).trim()) {
+    try {
+      const detail = await Api.track(trackId);
+      const track = toTrack(detail);
+      if (track) { trackCache.set(track.id, track); return track; }
+    } catch { /* lanjut ke tebakan judul */ }
+  }
+  // Jalan terakhir: cari ulang di katalog dari judul/artis yang disebut model.
+  const title = String(hint?.title || hint?.name || "").trim();
+  if (ctx?.search && title) {
+    const artist = String(hint?.artist || "").trim();
+    try {
+      const rows = await ctx.search(`${artist ? `${artist} ` : ""}${title}`.trim());
+      const best = pickBest(artist ? `${artist} - ${title}` : title, rows);
+      if (best) { trackCache.set(best.track.id, best.track); return best.track; }
+    } catch { /* menyerah dengan tenang */ }
+  }
+  return null;
+}
+
+const RETRYABLE_SEARCH = new Set([408, 425, 429, 500, 502, 503, 504]);
+
+/** Pencarian katalog dengan backoff: /api/search punya rate limit, dan dulu error
+ *  "terlalu banyak permintaan" langsung dipakai apa adanya sehingga satu putaran AI
+ *  terbuang cuma buat gagal. Sekarang diulang diam-diam dulu. */
+async function searchWithRetry(searchFn, query, signal) {
+  let wait = 700;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await searchFn(query);
+    } catch (e) {
+      if (e?.name === "AbortError") throw e;
+      const status = Number(e?.status) || 0;
+      if (attempt >= 2 || !(status === 0 || RETRYABLE_SEARCH.has(status))) throw e;
+      await sleep(wait, signal);
+      wait *= 2;
+    }
   }
 }
 
@@ -143,7 +285,8 @@ async function bulkAddToPlaylist(playlistId, ids, ctx, env) {
   const unknown = [];
   for (const id of unique) {
     throwIfAborted(env.signal);
-    const track = env.trackCache.get(id);
+    let track = env.trackCache.get(id);
+    if (!track) track = await resolveTrack(id, env.trackCache, ctx);
     if (!track) { unknown.push(id); continue; }
     try {
       await Api.addSong(playlistId, track.videoId || track.id, {
@@ -168,6 +311,21 @@ async function bulkAddToPlaylist(playlistId, ids, ctx, env) {
     else ctx.refreshPlaylists?.();
   } catch { ctx.refreshPlaylists?.(); }
   return { added, failed, unknown };
+}
+
+/** State playlist di context bisa masih kosong (mis. user belum membuka Library),
+ *  padahal datanya ada di server — jadi ambil dari API kalau state kosong. */
+async function loadPlaylists(ctx) {
+  const current = Array.isArray(ctx.playlists) ? ctx.playlists : [];
+  if (current.length) return current;
+  try {
+    const rows = await Api.playlists();
+    const list = Array.isArray(rows) ? rows : [];
+    if (list.length) ctx.refreshPlaylists?.();
+    return list;
+  } catch {
+    return current;
+  }
 }
 
 /* ---------------------------- eksekusi tool ---------------------------- */
@@ -232,7 +390,7 @@ async function executeTool(name, input, ctx, env, callId) {
 
       await runPool(queries, FIND_CONCURRENCY, async (q, i) => {
         let hit = null;
-        try { hit = pickBest(q, await ctx.search(q)); } catch (e) { if (e?.name === "AbortError") throw e; }
+        try { hit = pickBest(q, await searchWithRetry(ctx.search, q, signal)); } catch (e) { if (e?.name === "AbortError") throw e; }
         rows[i] = { query: q, hit };
         if (hit) trackCache.set(hit.track.id, hit.track);
         emit({ type: "tool_progress", id: callId, items: liveItems(), summary: tr(lang, `${rows.filter(Boolean).length}/${queries.length} dicek`, `${rows.filter(Boolean).length}/${queries.length} checked`) });
@@ -250,7 +408,9 @@ async function executeTool(name, input, ctx, env, callId) {
     }
 
     if (name === "search_tracks") {
-      const results = await ctx.search(input.query);
+      const q = String(input.query || "").trim();
+      if (!q) return { error: "query kosong. Isi dengan nama lagu atau artis." };
+      const results = await searchWithRetry(ctx.search, q, signal);
       const mapped = (results || []).slice(0, 10).map((r) => {
         const track = fromSearchRow(r);
         if (!track) return null;
@@ -285,15 +445,16 @@ async function executeTool(name, input, ctx, env, callId) {
     }
 
     if (name === "play_track") {
-      const track = trackCache.get(input.track_id);
+      const track = await resolveTrack(input.track_id, trackCache, ctx, input);
       if (!track) return { error: "track_id tidak dikenali. Panggil find_songs / search_tracks dulu." };
       ctx.playSingle(track);
       return { ok: true, now_playing: track.title };
     }
 
     if (name === "list_playlists") {
+      const playlists = await loadPlaylists(ctx);
       return {
-        playlists: (ctx.playlists || []).map((p) => ({
+        playlists: playlists.map((p) => ({
           id: p.id,
           name: p.name,
           song_count: p.songs?.length ?? p.song_count ?? 0,
@@ -302,28 +463,44 @@ async function executeTool(name, input, ctx, env, callId) {
     }
 
     if (name === "delete_playlist") {
-      const exists = (ctx.playlists || []).some((p) => String(p.id) === String(input.playlist_id));
+      const playlists = await loadPlaylists(ctx);
+      const exists = playlists.some((p) => String(p.id) === String(input.playlist_id));
       if (!exists) return { error: "playlist_id tidak dikenali. Panggil list_playlists dulu." };
       await ctx.deletePlaylist(input.playlist_id);
       return { ok: true };
     }
 
     if (name === "rename_playlist") {
-      const ok = await ctx.updatePlaylistMeta(input.playlist_id, {
-        name: input.name,
-        description: input.description,
-        isPublic: input.is_public,
-      });
-      return ok ? { ok: true } : { error: "Gagal mengubah playlist." };
+      const patch = {};
+      if (input.name !== undefined) patch.name = input.name;
+      if (input.description !== undefined) patch.description = input.description;
+      if (input.is_public !== undefined) patch.isPublic = input.is_public;
+      if (!Object.keys(patch).length) return { error: "Tidak ada perubahan yang dikirim." };
+      try {
+        await Api.updatePlaylist(input.playlist_id, patch);
+        ctx.refreshPlaylists?.();
+        return { ok: true };
+      } catch (e) {
+        return { error: e?.message || "Gagal mengubah playlist." };
+      }
     }
 
     if (name === "remove_track_from_playlist") {
-      await ctx.removeFromPlaylist(input.playlist_id, input.track_id);
-      return { ok: true };
+      // Panggil API langsung: state playlist bisa belum memuat daftar lagu, dan
+      // ctx.removeFromPlaylist mengasumsikan `songs` sudah ada.
+      const known = trackCache.get(input.track_id);
+      const videoId = known?.videoId || known?.id || input.track_id;
+      try {
+        await Api.removeSong(input.playlist_id, videoId);
+        ctx.refreshPlaylists?.();
+        return { ok: true, removed: known?.title || null };
+      } catch (e) {
+        return { error: e?.message || "Gagal menghapus lagu dari playlist." };
+      }
     }
 
     if (name === "like_track") {
-      const track = await resolveTrack(input.track_id, trackCache);
+      const track = await resolveTrack(input.track_id, trackCache, ctx, input);
       if (!track) return { error: "track_id tidak dikenali." };
       if (ctx.liked?.has(String(track.videoId || track.id))) return { ok: true, already_liked: true };
       await ctx.toggleLike(track);
@@ -331,7 +508,7 @@ async function executeTool(name, input, ctx, env, callId) {
     }
 
     if (name === "unlike_track") {
-      const track = await resolveTrack(input.track_id, trackCache);
+      const track = await resolveTrack(input.track_id, trackCache, ctx, input);
       if (!track) return { error: "track_id tidak dikenali." };
       if (!ctx.liked?.has(String(track.videoId || track.id))) return { ok: true, already_not_liked: true };
       await ctx.toggleLike(track);
@@ -360,7 +537,7 @@ async function executeTool(name, input, ctx, env, callId) {
     }
 
     if (name === "get_similar_tracks") {
-      const seed = await resolveTrack(input.track_id, trackCache);
+      const seed = await resolveTrack(input.track_id, trackCache, ctx, input);
       if (!seed) return { error: "track_id tidak dikenali. Panggil find_songs / search_tracks dulu." };
       const res = await Api.similar({ trackId: seed.videoId || seed.id });
       const mapped = (res?.items || []).slice(0, 10).map((r) => {
@@ -422,7 +599,7 @@ async function executeTool(name, input, ctx, env, callId) {
     }
 
     if (name === "add_to_queue") {
-      const track = trackCache.get(input.track_id);
+      const track = await resolveTrack(input.track_id, trackCache, ctx, input);
       if (!track) return { error: "track_id tidak dikenali. Panggil find_songs / search_tracks dulu." };
       if (input.position === "next") ctx.playNextInQueue(track);
       else ctx.addToQueueEnd(track);
@@ -636,7 +813,7 @@ function buildMessages(messages, { withReasoning, slim }) {
 export async function runAiAssistantTurn(userText, history, ctx, opts = {}) {
   const { signal, lang = "id", onEvent } = opts;
   const emit = (ev) => { try { onEvent?.(ev); } catch { /* UI tidak boleh merusak loop */ } };
-  const env = { trackCache: new Map(), signal, lang, emit };
+  const env = { trackCache: SHARED_TRACK_CACHE, signal, lang, emit };
   const L = (id, en) => tr(lang, id, en);
 
   let messages = userText == null
@@ -646,6 +823,8 @@ export async function runAiAssistantTurn(userText, history, ctx, opts = {}) {
   // keadaan adaptif: diaktifkan hanya kalau backend/provider menolak format default
   const mode = { withReasoning: false, slim: false };
   let nudges = 0;
+  const executed = new Set();   // tool yang benar-benar dijalankan di giliran ini
+  let claimNudges = 0;          // berapa kali jawaban "janji tanpa aksi" ditolak
 
   const fail = (message, extra) => {
     const err = new AiError(message, { ...extra, history: messages.map(stripHidden) });
@@ -753,6 +932,16 @@ export async function runAiAssistantTurn(userText, history, ctx, opts = {}) {
           round, hint: L("Cek model/prompt di backend, atau coba lagi.", "Check the model/prompt on the backend, or retry."),
         });
       }
+      // Jawaban berisi klaim aksi (memutar/membuat/menambah/...) padahal tidak ada tool
+      // yang benar-benar jalan di giliran ini -> tolak sekali, lalu paksa model eksekusi.
+      const missing = unexecutedClaims(content, executed);
+      if (missing.length && claimNudges < 1) {
+        claimNudges += 1;
+        emit({ type: "thought", text: L("Sepertinya belum benar-benar dijalankan — aku eksekusi sekarang…", "That wasn't actually executed yet — doing it now…") });
+        messages.push({ ...rest, ...(reasoning ? { __reasoning: reasoning } : {}) });
+        messages.push({ role: "user", content: claimNudge(lang) });
+        continue;
+      }
       messages.push({ ...rest, ...(reasoning ? { __reasoning: reasoning } : {}) });
       return { text: content, history: messages.map(stripHidden) };
     }
@@ -802,6 +991,8 @@ export async function runAiAssistantTurn(userText, history, ctx, opts = {}) {
     }
 
     calls.forEach((c, i) => {
+      // catat tool yang benar-benar dijalankan supaya klaim aksi palsu bisa dideteksi
+      executed.add(c.name);
       messages.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify(results[i]) });
     });
   }
