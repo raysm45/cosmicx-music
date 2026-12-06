@@ -218,6 +218,15 @@ body .cosmicx-shell:not(.is-mobile) .cosmicx-sidebar.sp-side .sp-panel{
   color: color-mix(in srgb, var(--ink) 58%, transparent);
 }
 
+/* Artist & album di bar bawah desktop: tautan terpisah, garis bawah saat hover */
+.cosmicx-player .now.am-info .meta .a .am-link{
+  display: inline; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer;
+  text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 2px; text-decoration-thickness: 1px;
+  transition: color .15s var(--ease), text-decoration-color .15s var(--ease);
+}
+.cosmicx-player .now.am-info .meta .a .am-link:hover,
+.cosmicx-player .now.am-info .meta .a .am-link:focus-visible{ color: var(--ink); text-decoration-color: currentColor; outline: none; }
+
 .am-preview{
   flex: none; padding: 2px 9px; border-radius: 999px;
   font-size: 10px; line-height: 14px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;

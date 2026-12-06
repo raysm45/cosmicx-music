@@ -1004,9 +1004,12 @@ export function FlipList({ items, getKey, renderItem, className, as: Tag = "div"
   );
 }
 
-export function MarqueeText({ text, className = "", as: Tag = "span", prefix = null, suffix = null, snug = false, gap = 40, pxPerSecond = 42, always = false, onClick, style }) {
+// renderContent(isClone): isi kaya (mis. dua tautan artist & album). `text` tetap wajib sebagai kunci ukur/key.
+export function MarqueeText({ text, className = "", as: Tag = "span", prefix = null, suffix = null, snug = false, gap = 40, pxPerSecond = 42, always = false, onClick, style, renderContent = null }) {
   const isMobile = useIsMobile(860);
+  const rowRef = useRef(null);
   const wrapRef = useRef(null);
+  const trackRef = useRef(null);
   const segRef = useRef(null);
   const [overflow, setOverflow] = useState(false);
   const [duration, setDuration] = useState(10);
@@ -1042,16 +1045,50 @@ export function MarqueeText({ text, className = "", as: Tag = "span", prefix = n
 
   const animate = (isMobile || always) && overflow;
 
+  // Hover (mouse) -> teks berhenti, tapi TIDAK mendadak: kecepatan (playbackRate) diredam halus sehingga masih
+  // "melayang" sedikit sebelum diam, lalu berangsur jalan lagi saat kursor pergi. Hanya jalan saat hover/leave
+  // (tidak ada loop per-frame ketika tidak ada interaksi).
+  useEffect(() => {
+    if (!animate) return undefined;
+    const row = rowRef.current, track = trackRef.current;
+    if (!row || !track || typeof track.getAnimations !== "function") return undefined;
+    const STOP_TAU = 0.6, GO_TAU = 0.45; // detik: makin besar = makin panjang drift
+    let target = 1, rate = 1, raf = 0, last = 0;
+    const apply = () => { for (const a of track.getAnimations()) { try { a.playbackRate = rate; } catch { } } };
+    const tick = (now) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      const tau = target < rate ? STOP_TAU : GO_TAU;
+      rate += (target - rate) * (1 - Math.exp(-dt / tau));
+      if (Math.abs(target - rate) < 0.004) rate = target;
+      apply();
+      raf = rate === target ? 0 : requestAnimationFrame(tick);
+    };
+    const go = (t) => { target = t; if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    const onEnter = (e) => { if (e.pointerType && e.pointerType !== "mouse") return; go(0); };
+    const onLeave = () => go(1);
+    row.addEventListener("pointerenter", onEnter);
+    row.addEventListener("pointerleave", onLeave);
+    try { if (row.matches(":hover")) { target = 0; rate = 0; apply(); } } catch { }
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      row.removeEventListener("pointerenter", onEnter);
+      row.removeEventListener("pointerleave", onLeave);
+      rate = 1; apply();
+    };
+  }, [animate, text]);
+
   return (
-    <Tag className={`cosmicx-marquee-row ${snug ? "is-snug " : ""}${className}`} onClick={onClick} style={style}>
+    <Tag ref={rowRef} className={`cosmicx-marquee-row ${snug ? "is-snug " : ""}${className}`} onClick={onClick} style={style}>
       {prefix}
-      <span ref={wrapRef} className="cosmicx-marquee">
+      <span ref={wrapRef} className={`cosmicx-marquee ${animate ? "is-scrolling" : ""}`}>
         <span
+          ref={trackRef}
           className={`cosmicx-marquee-track ${animate ? "is-animating" : ""} ${always ? "is-always" : ""}`}
           style={animate ? { animationDuration: `${duration}s` } : undefined}
         >
-          <span ref={segRef} className="cosmicx-marquee-seg">{text}</span>
-          {animate && <span className="cosmicx-marquee-seg" aria-hidden="true">{text}</span>}
+          <span ref={segRef} className="cosmicx-marquee-seg">{renderContent ? renderContent(false) : text}</span>
+          {animate && <span className="cosmicx-marquee-seg" aria-hidden="true">{renderContent ? renderContent(true) : text}</span>}
         </span>
       </span>
       {suffix}
@@ -1592,6 +1629,17 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
   };
   const albumTitle = currentTrack ? (currentTrack.album?.title || currentTrack.albumTitle || "") : "";
   const artistLine = currentTrack ? [currentTrack.artist?.name, albumTitle].filter(Boolean).join(" \u2014 ") : "";
+  // Artist dan album masing-masing tautan sendiri (klik artist -> halaman artist, klik album -> halaman album).
+  const subParts = currentTrack ? [
+    currentTrack.artist?.name && {
+      key: "artist", label: currentTrack.artist.name,
+      go: currentTrack.artist.id ? () => navigate("artist", { params: { id: currentTrack.artist.id } }) : null,
+    },
+    albumTitle && {
+      key: "album", label: albumTitle,
+      go: currentTrack.album?.id ? () => navigate("album", { params: { id: currentTrack.album.id } }) : null,
+    },
+  ].filter(Boolean) : [];
   const remaining = Math.max(0, (duration || 0) - (currentTime || 0));
 
   const refract = supportsRefraction();
@@ -1647,7 +1695,17 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
                 ) : (
                   <MarqueeText
                     as="span" className="a" text={artistLine} always
-                    onClick={() => currentTrack.artist?.id && navigate("artist", { params: { id: currentTrack.artist.id } })} style={{ cursor: "pointer" }}
+                    renderContent={(clone) => subParts.map((p, i) => (
+                      <span key={p.key}>
+                        {i > 0 && <span className="am-sep"> {"\u2014"} </span>}
+                        {p.go ? (
+                          <button
+                            type="button" className="am-link" tabIndex={clone ? -1 : 0}
+                            onClick={(e) => { e.stopPropagation(); p.go(); }}
+                          >{p.label}</button>
+                        ) : p.label}
+                      </span>
+                    ))}
                   />
                 )}
               </div>
