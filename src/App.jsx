@@ -206,7 +206,7 @@ function AppInner() {
   );
 }
 
-const MANUAL_MAINTENANCE_MODE = true;
+const MANUAL_MAINTENANCE_MODE = false;
 
 export default function App() {
   const { down: backendDown, retryInSeconds, retryNow } = useBackendHealth({ enabled: SERVER_DOWN_MODE === "auto" });
