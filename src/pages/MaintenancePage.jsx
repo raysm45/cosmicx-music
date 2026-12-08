@@ -3,14 +3,11 @@ import { RefreshCw } from "lucide-react";
 import { CosmicxLogo } from "../lib/brand.jsx";
 import "../styles/maintenance-snow.css";
 
-/**
- * Konfigurasi status pemeliharaan Stream Lossless.
- * Ubah angka progres, tahap aktif, atau estimasi di bawah ini kapan saja.
- */
+
 export const MAINTENANCE_CONFIG = {
-  progress: 68,
-  currentStage: "Optimalisasi server & buffer Stream Lossless",
-  eta: "Segera kembali",
+  progress: 20,
+  currentStage: "download all lossless streams for instant playback",
+  eta: "no ETA",
   domain: "music.cosmicx.fun",
 };
 
@@ -242,7 +239,7 @@ export function MaintenancePage({ progress: progressProp } = {}) {
 
             <p className="msnow-desc">
               Kami sedang meningkatkan kualitas dan stabilitas server{" "}
-              <strong>Stream Lossless (FLAC)</strong> agar pemutaran musik tetap
+              <strong>Stream Lossless</strong> agar pemutaran musik tetap
               jernih tanpa gangguan. Mohon tunggu sebentar, layanan akan segera
               kembali normal.
             </p>
