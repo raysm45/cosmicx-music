@@ -2717,7 +2717,7 @@ function NpxQueueView({ active, currentTrack, onCollapse }) {
 
 export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
   const {
-    currentTrack, seekTo, isPreviewClip, audioFormat,
+    currentTrack, seekTo, isPreviewClip, audioFormat, retryPlayback,
     liked, toggleLike, loadingAudio, currentTrackHasLyrics, isPlaying, togglePlay, next, prev, playSource,
   } = usePlayer();
   const { navigate } = useRouter();
