@@ -193,6 +193,11 @@ const CODEC_NAMES = {
   alac: "ALAC", pcm: "WAV", wav: "WAV", mp4a: "AAC",
 };
 
+export function isHiResFormat(format) {
+  if (!format) return false;
+  return ((format.bitsPerSample || 0) >= 24) || ((format.sampleRateHz || format.sampleRate || 0) > 48000);
+}
+
 export function describeQuality(format, fallbackLabel) {
   const raw = String((format && format.codec) || fallbackLabel || "").trim();
   if (!raw && !(format && format.lossless)) return null;
@@ -220,7 +225,7 @@ export function describeQuality(format, fallbackLabel) {
   const trusted = GUARANTEED_LOSSLESS && (key === "flac" || key === "alac");
   const isLossless = trusted || (format ? !!format.lossless : (key === "flac" || key === "alac"));
   if (isLossless) {
-    const hires = ((format && format.sampleRateHz) || 0) > 48000;
+    const hires = isHiResFormat(format);
     return {
       main: hires ? "Hi-Res Lossless" : "Lossless",
       detail: [name, khz, bits].filter(Boolean).join(" \u00b7 "),
@@ -261,7 +266,7 @@ export function qualityDialogInfo(format, fallbackLabel, lang = "id") {
     if (format && format.bitsPerSample) parts.push(`${format.bitsPerSample} bit`);
     if (format && format.sampleRateHz) parts.push(`${decimal(format.sampleRateHz / 1000)} kHz`);
     const head = parts.join("/");
-    const hires = ((format && format.sampleRateHz) || 0) > 48000;
+    const hires = isHiResFormat(format);
     return { title: hires ? "Hi-Res Lossless" : "Lossless", line: [head, codec].filter(Boolean).join(" "), lossless: true, hires };
   }
   const kbps = resolveBitrateKbps(format);

@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, Check, X, Gem, Disc3, Music2, FileAudio } from "lucide-react";
+import { Download, Check, X, Gem, Disc3, Music2, FileAudio, Sparkles, RotateCcw } from "lucide-react";
 import { Api } from "./lib/api.js";
 import { getRememberedQuality } from "./lib/qualityMemory.js";
+import { formatSampleRateKhz, useFlacUpgrade } from "./lib/flacUpgrade.js";
 import { LosslessBadge } from "./LosslessBadge.jsx";
 import { losslessKindForTrack } from "./lib/losslessPolicy.js";
-import { useUI } from "./context.jsx";
+import { usePlayer, useUI } from "./context.jsx";
 import { SmartCover } from "./lib/brand.jsx";
 import "./styles/download-sheet.css";
 
@@ -53,8 +54,11 @@ export function DownloadSheetHost() {
   const [busy, setBusy] = useState("");
   const closeTimer = useRef(0);
   const { settings, pushToast } = useUI();
+  const { currentTrack } = usePlayer();
   const en = settings.language === "en";
+  const lang = en ? "en" : "id";
   const tx = useCallback((id, enText) => (en ? enText : id), [en]);
+  const upgrade = useFlacUpgrade(track, lang);
 
   const close = useCallback(() => {
     setShown(false);
@@ -91,6 +95,7 @@ export function DownloadSheetHost() {
 
   const last = readLast();
   const artistName = (typeof track.artist === "string" ? track.artist : track.artist?.name) || "";
+  const isCurrentPlayingTrack = !!(currentTrack && (currentTrack.id === track.id || (upgrade.videoId && currentTrack.videoId === upgrade.videoId)));
 
   const pick = async (opt) => {
     if (busy) return;
@@ -107,6 +112,86 @@ export function DownloadSheetHost() {
         : tx("Gagal memulai unduhan", "Couldn\u2019t start the download"));
     }
   };
+
+  const pickHiRes = async () => {
+    if (busy || upgrade.status === "running") return;
+    if (upgrade.status === "no_upgrade") return;
+    if (upgrade.status === "error" && !upgrade.canRetry) return;
+
+    writeLast("flac-hires");
+
+    if (upgrade.isHiRes) {
+      setBusy("flac-hires");
+      try {
+        if (upgrade.videoId) Api.invalidateStreamTicket(upgrade.videoId);
+        await Api.downloadSong(track, { format: "flac" });
+        pushToast(tx("Mengunduh sebagai FLAC Hi-Res\u2026", "Downloading as FLAC Hi-Res\u2026"));
+        close();
+      } catch (err) {
+        setBusy("");
+        pushToast(err && err.message && !/videoId/i.test(err.message)
+          ? err.message
+          : tx("Gagal memulai unduhan", "Couldn\u2019t start the download"));
+      }
+      return;
+    }
+
+    const res = await upgrade.start();
+    if (!res) return;
+
+    if (res.upgraded || res.reason === "sudah-hi-res") {
+      setBusy("flac-hires");
+      try {
+        if (upgrade.videoId) Api.invalidateStreamTicket(upgrade.videoId);
+        await Api.downloadSong(track, { format: "flac" });
+        if (res.upgraded && isCurrentPlayingTrack) {
+          pushToast(`${res.message} ${tx("Mengunduh FLAC Hi-Res\u2026", "Downloading FLAC Hi-Res\u2026")}`);
+        } else {
+          pushToast(tx("Mengunduh sebagai FLAC Hi-Res\u2026", "Downloading as FLAC Hi-Res\u2026"));
+        }
+        close();
+      } catch (err) {
+        setBusy("");
+        pushToast(err && err.message && !/videoId/i.test(err.message)
+          ? err.message
+          : tx("Gagal memulai unduhan", "Couldn\u2019t start the download"));
+      }
+    }
+  };
+
+  const showHiResOption =
+    track.source !== "local"
+    && !upgrade.disabled
+    && (upgrade.loadingInfo || upgrade.flacFormat?.lossless || upgrade.isHiRes || upgrade.status !== "idle");
+
+  let hiResSub = tx("Upgrade ke 24-bit (hingga 192 kHz) & unduh", "Upgrade to 24-bit (up to 192 kHz) & download");
+  let hiResSubErr = false;
+  let hiResBadge = null;
+  let hiResDisabled = !!busy || upgrade.status === "running" || upgrade.loadingInfo;
+
+  if (upgrade.loadingInfo) {
+    hiResSub = tx("Memeriksa ketersediaan kualitas…", "Checking quality availability…");
+  } else if (upgrade.status === "running") {
+    hiResSub = tx("Menyiapkan Hi-Res\u2026", "Preparing Hi-Res\u2026");
+  } else if (upgrade.isHiRes) {
+    const bits = upgrade.flacFormat?.bitsPerSample || upgrade.after?.bitsPerSample || 24;
+    const khz = formatSampleRateKhz(upgrade.flacFormat?.sampleRateHz || upgrade.after?.sampleRate);
+    const spec = khz ? `${bits}-bit / ${khz} kHz` : `${bits}-bit`;
+    hiResSub = `${spec} \u00b7 ${tx("Siap diunduh", "Ready to download")}`;
+    hiResDisabled = !!busy;
+  } else if (upgrade.status === "no_upgrade") {
+    hiResSub = `${upgrade.message} \u2014 ${tx("gunakan FLAC di bawah", "use FLAC below")}`;
+    hiResDisabled = true;
+  } else if (upgrade.status === "error") {
+    hiResSub = upgrade.message;
+    hiResSubErr = true;
+    if (upgrade.canRetry) {
+      hiResBadge = tx("Coba lagi", "Try again");
+      hiResDisabled = !!busy;
+    } else {
+      hiResDisabled = true;
+    }
+  }
 
   return createPortal(
     <div className={`cosmicx-dl-layer ${shown ? "shown" : ""}`} role="presentation">
@@ -125,6 +210,34 @@ export function DownloadSheetHost() {
         </div>
 
         <div className="cosmicx-dl-list">
+          {showHiResOption && (
+            <button
+              type="button"
+              disabled={hiResDisabled}
+              className={`cosmicx-dl-row is-hires ${last === "flac-hires" ? "is-last" : ""} ${(upgrade.status === "no_upgrade" || (upgrade.status === "error" && !upgrade.canRetry)) ? "is-muted" : ""}`.trim()}
+              onClick={pickHiRes}
+            >
+              <span className="cosmicx-dl-ico"><Sparkles size={19} /></span>
+              <span className="cosmicx-dl-txt">
+                <span className="t">
+                  FLAC Hi-Res
+                  <LosslessBadge tier="hires" size="md" onDark />
+                  {hiResBadge && <span className="cosmicx-dl-badge">{hiResBadge}</span>}
+                </span>
+                <span className={`s ${hiResSubErr ? "is-err" : ""}`}>{hiResSub}</span>
+              </span>
+              <span className="cosmicx-dl-end">
+                {(busy === "flac-hires" || upgrade.status === "running")
+                  ? <span className="cosmicx-dl-spin" aria-hidden="true" />
+                  : upgrade.status === "error" && upgrade.canRetry
+                  ? <RotateCcw size={17} />
+                  : last === "flac-hires" && upgrade.isHiRes
+                  ? <Check size={18} />
+                  : <Download size={17} />}
+              </span>
+            </button>
+          )}
+
           {DOWNLOAD_OPTIONS.map((opt) => {
             const loading = busy === opt.id;
             const Icon = opt.Icon;
@@ -142,7 +255,7 @@ export function DownloadSheetHost() {
                 <span className="cosmicx-dl-txt">
                   <span className="t">
                     {en ? opt.title[1] : opt.title[0]}
-                    {showLossless && <LosslessBadge tier={rq?.tier === "hires" ? "hires" : "lossless"} size="md" onDark />}
+                    {showLossless && <LosslessBadge tier={(rq?.tier === "hires" || upgrade.isHiRes) ? "hires" : "lossless"} size="md" onDark />}
                     {badge && <span className="cosmicx-dl-badge">{badge}</span>}
                   </span>
                   <span className="s">{en ? opt.sub[1] : opt.sub[0]}</span>

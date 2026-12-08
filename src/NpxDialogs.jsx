@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Check, Search, AudioLines } from "lucide-react";
 import { StarLoader } from "./lib/brand.jsx";
+import { HiResUpgradeControl } from "./lib/flacUpgrade.js";
 
 export const NPX_LYRICS_ID = "cosmicx-am-lyrics-mobile";
 const EXIT_MS = 220;
@@ -42,7 +43,7 @@ export function LosslessGlyph({ className = "", ...rest }) {
   );
 }
 
-export function QualityDialog({ open, info, tx, onSettings, onClose }) {
+export function QualityDialog({ open, info, track, tx, onReplay, onSettings, onClose }) {
   const { mounted, shown } = useMountTransition(open);
   useEscape(open, onClose);
   if (!mounted || !info || typeof document === "undefined") return null;
@@ -56,6 +57,14 @@ export function QualityDialog({ open, info, tx, onSettings, onClose }) {
             : <AudioLines className="npx-dlg-ico is-plain" strokeWidth={2} aria-hidden="true" />}
           <h2 id="npx-dlg-title" className="npx-dlg-title">{info.title}</h2>
           {info.line ? <p id="npx-dlg-line" className="npx-dlg-line">{info.line}</p> : null}
+          {track ? (
+            <HiResUpgradeControl
+              track={track}
+              tx={tx}
+              onReplay={onReplay ? () => { onClose?.(); onReplay(); } : null}
+              variant="dialog"
+            />
+          ) : null}
         </div>
         <div className="npx-dlg-actions">
           <button type="button" className="npx-dlg-btn" onClick={onSettings}>{tx("Pengaturan", "Settings")}</button>

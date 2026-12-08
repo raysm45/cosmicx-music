@@ -38,6 +38,19 @@
 .cosmicx-dl-row:active:not(:disabled){ transform: scale(.985); }
 .cosmicx-dl-row:disabled{ opacity: .45; cursor: default; }
 .cosmicx-dl-row.is-last{ background: rgba(255,255,255,.12); }
+.cosmicx-dl-row.is-hires{
+  background: linear-gradient(135deg, rgba(242,191,77,.16), rgba(255,255,255,.07));
+  box-shadow: inset 0 0 0 1px rgba(242,191,77,.32);
+}
+.cosmicx-dl-row.is-hires:hover:not(:disabled){
+  background: linear-gradient(135deg, rgba(242,191,77,.24), rgba(255,255,255,.1));
+}
+.cosmicx-dl-row.is-hires .cosmicx-dl-ico{
+  background: rgba(242,191,77,.2);
+  color: #ffe39b;
+}
+.cosmicx-dl-row.is-muted{ opacity: .56; }
+.cosmicx-dl-txt .s.is-err{ color: #fca5a5; }
 .cosmicx-dl-ico{ flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.14); color: rgba(255,255,255,.9); }
 .cosmicx-dl-txt{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .cosmicx-dl-txt .t{ display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; line-height: 1.3; }

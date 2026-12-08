@@ -21,8 +21,10 @@ import {
   useReconciledFormat, useTrackMenuItems, GlassLayers,
 } from "./components.jsx";
 import { AudioOutputSheet, AudioPipelineCard, LyricsProviderSheet, NPD_LYRICS_ID } from "./NpdSheets.jsx";
-import { describeQuality, resolveBitrateKbps } from "./lib/audioFormat.js";
+import { describeQuality, qualityDialogInfo, resolveBitrateKbps } from "./lib/audioFormat.js";
 import { openDownload } from "./DownloadSheet.jsx";
+import { HiResUpgradeControl } from "./lib/flacUpgrade.js";
+import { QualityDialog } from "./NpxDialogs.jsx";
 import { PlaybackErrorNotice, useActivePlaybackError } from "./PlaybackErrorNotice.jsx";
 import "./styles/nowplaying-desktop.css";
 
@@ -415,12 +417,14 @@ function CoverCrossfade({ layerKey, reduce, children }) {
 }
 
 function FullPlayer({ shown, onClose }) {
-  const { currentTrack, currentTrackHasLyrics, shuffle, toggleShuffle, repeat, cycleRepeat, room, isPlaying, next, prev, upNext, suggestedQueue } = usePlayer();
+  const { currentTrack, currentTrackHasLyrics, shuffle, toggleShuffle, repeat, cycleRepeat, room, isPlaying, next, prev, upNext, suggestedQueue, isPreviewClip, audioFormat, retryPlayback } = usePlayer();
   const { settings, updateSettings, t, authUser } = useUI();
+  const { navigate } = useRouter();
   const [view, setView] = useState("controls");
   const [outputOpen, setOutputOpen] = useState(false);
   const [pipelineOpen, setPipelineOpen] = useState(false);
   const [providersOpen, setProvidersOpen] = useState(false);
+  const [qualityOpen, setQualityOpen] = useState(false);
   const [lyricsReady, setLyricsReady] = useState(true);
   const rootRef = useRef(null);
   const drag = useDragToClose(rootRef, onClose);
@@ -441,6 +445,15 @@ function FullPlayer({ shown, onClose }) {
   }, [shown]);
 
   const tx = useCallback((idText, enText) => (settings.language === "en" ? enText : idText), [settings.language]);
+  const formatLabel = audioFormat && audioFormat !== "unavailable" ? audioFormat.label : null;
+  const { format: techFormat } = useReconciledFormat(currentTrack);
+  const qualityInfo = qualityDialogInfo(techFormat, formatLabel, settings.language === "en" ? "en" : "id");
+  const openAudioSettings = () => {
+    setQualityOpen(false);
+    try { window.sessionStorage.setItem("cosmicx.settingsTab", "audio"); } catch {}
+    onClose();
+    navigate("settings");
+  };
   const reduceMotion = !!settings.reducedMotion || (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const lyricsDisabled = !currentTrack || !currentTrackHasLyrics;
   const pane = usePaneTransition(view, reduceMotion);
@@ -509,7 +522,11 @@ function FullPlayer({ shown, onClose }) {
           >
             <div className={`npd-cover ${isPlaying ? "" : "is-paused"}`}>
               <CoverCrossfade layerKey={coverTrack.cover || `t:${coverTrack.id}`} reduce={reduceMotion}>{cover}</CoverCrossfade>
-              <QualityLine track={currentTrack} visible={view === "controls"} />
+              <QualityLine
+                track={currentTrack}
+                visible={view === "controls"}
+                onClick={!isPreviewClip ? () => setQualityOpen(true) : null}
+              />
             </div>
           </div>
 
@@ -587,11 +604,20 @@ function FullPlayer({ shown, onClose }) {
       )}
       {outputOpen && pipelineOpen && <AudioPipelineCard track={currentTrack} tx={tx} onClose={() => setPipelineOpen(false)} />}
       {providersOpen && <LyricsProviderSheet tx={tx} onClose={() => setProvidersOpen(false)} />}
+      <QualityDialog
+        open={qualityOpen}
+        info={qualityInfo}
+        track={currentTrack}
+        tx={tx}
+        onReplay={retryPlayback}
+        onClose={() => setQualityOpen(false)}
+        onSettings={openAudioSettings}
+      />
     </div>
   );
 }
 
-function QualityLine({ track, visible }) {
+function QualityLine({ track, visible, onClick }) {
   const { audioFormat } = usePlayer();
   const { format } = useReconciledFormat(track);
   const label = audioFormat && audioFormat !== "unavailable" ? audioFormat.label : null;
@@ -608,7 +634,20 @@ function QualityLine({ track, visible }) {
     parts.push(q.main);
     if (q.detail) parts.push(q.detail);
   }
-  return <div className={`npd-quality ${visible ? "on" : ""}`}>{parts.join(" \u00b7 ")}</div>;
+  const text = parts.join(" \u00b7 ");
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        className={`npd-quality is-clickable ${visible ? "on" : ""}`}
+        onClick={(e) => { e.stopPropagation(); onClick(); }}
+        aria-haspopup="dialog"
+      >
+        {text}
+      </button>
+    );
+  }
+  return <div className={`npd-quality ${visible ? "on" : ""}`}>{text}</div>;
 }
 
 function chNameShort(n) {
@@ -721,7 +760,7 @@ function ScrubRow({ track }) {
 }
 
 function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
-  const { isPlaying, togglePlay, next, prev, room, liked, toggleLike, playSource } = usePlayer();
+  const { isPlaying, togglePlay, next, prev, room, liked, toggleLike, playSource, isPreviewClip, retryPlayback } = usePlayer();
   const { authUser, t, openContextMenu } = useUI();
   const { navigate } = useRouter();
   const menuItems = useTrackMenuItems(track || {});
@@ -779,6 +818,15 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
       <LyricLine track={track} onAlbum={goAlbum} onOpenLyrics={onOpenLyrics} />
 
       <PlaybackErrorNotice />
+
+      {!isPreviewClip && (
+        <HiResUpgradeControl
+          track={track}
+          tx={tx}
+          onReplay={retryPlayback}
+          variant="inline"
+        />
+      )}
 
       <ScrubRow track={track} />
 

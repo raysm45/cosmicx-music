@@ -16,12 +16,21 @@ function withAuth(headers) {
 
 async function throwApiError(res) {
   let message = `${res.status} ${res.statusText}`;
+  let code = null;
   try {
     const data = await res.json();
-    if (data?.error) message = data.error;
+    if (typeof data?.error === "string") message = data.error;
+    else if (data?.error && typeof data.error === "object") {
+      if (data.error.message) message = data.error.message;
+      if (data.error.code) code = data.error.code;
+    } else if (data?.message) {
+      message = data.message;
+    }
+    if (!code && data?.code) code = data.code;
   } catch { }
   const err = new Error(message);
   err.status = res.status;
+  if (code) err.code = code;
   throw err;
 }
 
@@ -283,8 +292,17 @@ export const Api = {
     return { url, type };
   },
 
-  trackAudioInfo: (videoId, format) =>
-    apiGet(`/api/track/audio-info?videoId=${encodeURIComponent(videoId || "")}&quality=${getPreferredAudioQuality()}&format=${encodeURIComponent(format || getPreferredAudioFormat())}`),
+  trackAudioInfo: (videoId, format, qualityOverride = "") =>
+    apiGet(`/api/track/audio-info?videoId=${encodeURIComponent(videoId || "")}&quality=${encodeURIComponent(qualityOverride || getPreferredAudioQuality())}&format=${encodeURIComponent(format || getPreferredAudioFormat())}`),
+
+  flacAudioInfo: (videoId) =>
+    apiGet(`/api/track/audio-info?videoId=${encodeURIComponent(videoId || "")}&format=flac&quality=full`),
+
+  startFlacUpgrade: ({ videoId, title, artist }) =>
+    apiSend("/api/flac/upgrade", "POST", { videoId, title, artist }),
+
+  flacUpgradeStatus: (videoId) =>
+    apiGet(`/api/flac/upgrade/status?videoId=${encodeURIComponent(videoId || "")}`),
 
   me: () => apiGet("/auth/me"),
   logout: () => {

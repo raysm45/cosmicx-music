@@ -104,6 +104,8 @@
   opacity: 0; transition: opacity .25s ease;
 }
 .npd-quality.on{ opacity: 1; }
+button.npd-quality.is-clickable{ width: 100%; border: none; font-family: inherit; pointer-events: auto; cursor: pointer; }
+button.npd-quality.is-clickable:hover{ color: #fff; }
 
 .npd-dock{
   position: absolute; left: 0; right: 0; bottom: clamp(30px, 6vh, 70px);

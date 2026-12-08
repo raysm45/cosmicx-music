@@ -80,7 +80,7 @@ export function getRememberedQuality(track) {
   const m = load();
   for (const k of qualityKeys(track)) {
     const v = m.get(k);
-    if (v) return { tier: v[0] > 48000 ? "hires" : "lossless", sampleRateHz: v[0], bitsPerSample: v[1] };
+    if (v) return { tier: (v[1] >= 24 || v[0] > 48000) ? "hires" : "lossless", sampleRateHz: v[0], bitsPerSample: v[1] };
   }
   return null;
 }
