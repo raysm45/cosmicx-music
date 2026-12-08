@@ -1,11 +1,14 @@
 {
   "enabled": true,
-  "id": "lossless-ready-2026-12",
+  "id": "hires-lossless-max-24bit-96khz-soon",
   "type": "info",
-  "badge": "Pengumuman",
-  "title": "Stream Lossless Telah Aktif Kembali",
-  "message": "Pemeliharaan server selesai — nikmati kembali streaming audio jernih yang lebih stabil.",
-  "ctaLabel": "Dengarkan Sekarang",
-  "ctaUrl": "/beranda",
+  "badge": "Segera Hadir",
+  "badgeEn": "Coming Soon",
+  "title": "Hi-Res Lossless & Hi-Res Lossless MAX",
+  "titleEn": "Hi-Res Lossless & Hi-Res Lossless MAX",
+  "message": "Sebentar lagi cosmicx akan mendukung kualitas audio hingga Hi-Res Lossless dan Hi-Res Lossless MAX (24-bit / 96 kHz).",
+  "messageEn": "Soon cosmicx will support audio quality up to Hi-Res Lossless and Hi-Res Lossless MAX (24-bit / 96 kHz).",
+  "ctaLabel": "",
+  "ctaUrl": "",
   "dismissible": true
 }
