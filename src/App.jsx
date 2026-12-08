@@ -206,12 +206,15 @@ function AppInner() {
   );
 }
 
-const MANUAL_MAINTENANCE_MODE = false;
+const MANUAL_MAINTENANCE_MODE = true;
 
 export default function App() {
   const { down: backendDown, retryInSeconds, retryNow } = useBackendHealth({ enabled: SERVER_DOWN_MODE === "auto" });
+  const previewMaintenance =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("maintenance") === "1";
 
-  if (MANUAL_MAINTENANCE_MODE) {
+  if (MANUAL_MAINTENANCE_MODE || previewMaintenance) {
     return <Suspense fallback={null}><MaintenancePage /></Suspense>;
   }
 
