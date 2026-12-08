@@ -204,6 +204,7 @@ body .cosmicx-shell:not(.is-mobile) .cosmicx-sidebar.sp-side .sp-panel{
   height: 52px; padding-right: 34px;
   transition: filter .22s var(--ease), opacity .22s var(--ease);
 }
+.cosmicx-player .am-display.has-upgrade .now.am-info{ padding-right: 62px; }
 .am-display:has(.cosmicx-scrubber-row:hover) .am-info,
 .am-display:has(.cosmicx-scrubber.dragging) .am-info{ filter: blur(5px); opacity: .42; }
 
@@ -234,7 +235,13 @@ body .cosmicx-shell:not(.is-mobile) .cosmicx-sidebar.sp-side .sp-panel{
   background: color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
-/* tombol "..." menempel di kanan area info */
+/* tombol upgrade & "..." menempel di kanan area info */
+.cosmicx-player .am-upgrade-btn{
+  position: absolute; right: 24px; top: 12px; width: 28px; height: 28px; z-index: 2;
+  transition: opacity .2s var(--ease), color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.am-display:has(.cosmicx-scrubber-row:hover) .am-upgrade-btn:not(:hover),
+.am-display:has(.cosmicx-scrubber.dragging) .am-upgrade-btn:not(:hover){ opacity: 0; }
 .cosmicx-player .am-more-btn{
   position: absolute; right: -6px; top: 12px; width: 28px; height: 28px; z-index: 2;
   transition: opacity .2s var(--ease), color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);

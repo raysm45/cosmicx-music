@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { RotateCcw, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { Api } from "./api.js";
 import {
   clearAudioFormatCache,
@@ -240,6 +239,34 @@ function setJob(videoId, patch) {
   return next;
 }
 
+function attachNotifier(videoId, fn) {
+  if (!videoId || typeof fn !== "function") return;
+  const cur = jobs.get(videoId);
+  if (!cur) return;
+  if (!cur.notifiers) cur.notifiers = new Set();
+  cur.notifiers.add(fn);
+}
+
+function flushNotifiers(videoId, finalState) {
+  if (!videoId) return finalState;
+  const cur = jobs.get(videoId);
+  const notifiers = cur?.notifiers;
+  if (notifiers && notifiers.size) {
+    const list = Array.from(notifiers);
+    notifiers.clear();
+    if (finalState?.message && finalState?.code !== "QOBUZ_DISABLED") {
+      list.forEach((fn) => {
+        try {
+          fn(finalState.message, finalState);
+        } catch {
+          /* ignore notifier errors */
+        }
+      });
+    }
+  }
+  return finalState;
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function refreshTrackAudioInfo(track, videoId) {
@@ -264,7 +291,7 @@ async function refreshTrackAudioInfo(track, videoId) {
   }
 }
 
-export async function runFlacUpgrade(track, { lang = "id" } = {}) {
+export async function runFlacUpgrade(track, { lang = "id", onNotify = null } = {}) {
   if (qobuzDisabled) {
     return { status: "error", code: "QOBUZ_DISABLED", canRetry: false, message: "" };
   }
@@ -272,14 +299,26 @@ export async function runFlacUpgrade(track, { lang = "id" } = {}) {
   const target = await resolveTrackUpgradeTarget(track);
   if (!target) {
     const mapped = mapUpgradeError("NO_METADATA", "", lang);
-    return { status: "error", ...mapped };
+    const errObj = { status: "error", ...mapped };
+    if (typeof onNotify === "function" && mapped.message) {
+      try {
+        onNotify(mapped.message, errObj);
+      } catch {
+        /* ignore notifier errors */
+      }
+    }
+    return errObj;
   }
 
   const { videoId, title, artist } = target;
   const existing = jobs.get(videoId);
   if (existing && existing.status === "running" && existing.promise) {
+    attachNotifier(videoId, onNotify);
     return existing.promise;
   }
+
+  const notifiers = new Set();
+  if (typeof onNotify === "function") notifiers.add(onNotify);
 
   const promise = (async () => {
     setJob(videoId, {
@@ -291,6 +330,7 @@ export async function runFlacUpgrade(track, { lang = "id" } = {}) {
       message: "",
       after: null,
       reason: null,
+      notifiers,
     });
 
     try {
@@ -299,11 +339,11 @@ export async function runFlacUpgrade(track, { lang = "id" } = {}) {
       if (err?.status === 503 || err?.code === "QOBUZ_DISABLED") {
         setQobuzDisabled(true);
         const mapped = mapUpgradeError("QOBUZ_DISABLED", err?.message, lang);
-        return setJob(videoId, { status: "error", ...mapped, promise: null });
+        return flushNotifiers(videoId, setJob(videoId, { status: "error", ...mapped, promise: null }));
       }
       const code = err?.code || (err?.status === 400 ? "BAD_ID" : "QOBUZ_NETWORK");
       const mapped = mapUpgradeError(code, err?.message, lang);
-      return setJob(videoId, { status: "error", ...mapped, promise: null });
+      return flushNotifiers(videoId, setJob(videoId, { status: "error", ...mapped, promise: null }));
     }
 
     for (let i = 0; i < MAX_POLL_ATTEMPTS; i++) {
@@ -315,7 +355,7 @@ export async function runFlacUpgrade(track, { lang = "id" } = {}) {
         if (err?.status === 503 || err?.code === "QOBUZ_DISABLED") {
           setQobuzDisabled(true);
           const mapped = mapUpgradeError("QOBUZ_DISABLED", err?.message, lang);
-          return setJob(videoId, { status: "error", ...mapped, promise: null });
+          return flushNotifiers(videoId, setJob(videoId, { status: "error", ...mapped, promise: null }));
         }
         continue;
       }
@@ -330,47 +370,53 @@ export async function runFlacUpgrade(track, { lang = "id" } = {}) {
           Api.invalidateStreamTicket(videoId);
           clearAudioFormatCache();
           await refreshTrackAudioInfo(track, videoId);
-          return setJob(videoId, {
-            status: "upgraded",
-            upgraded: true,
-            needsReplay: true,
-            after: result.after || null,
-            reason: null,
-            code: null,
-            canRetry: false,
-            message: buildUpgradeResultMessage(result, lang),
-            promise: null,
-          });
+          return flushNotifiers(
+            videoId,
+            setJob(videoId, {
+              status: "upgraded",
+              upgraded: true,
+              needsReplay: true,
+              after: result.after || null,
+              reason: null,
+              code: null,
+              canRetry: false,
+              message: buildUpgradeResultMessage(result, lang),
+              promise: null,
+            })
+          );
         }
 
         if (result.reason === "sudah-hi-res") {
           await refreshTrackAudioInfo(track, videoId);
         }
-        return setJob(videoId, {
-          status: "no_upgrade",
-          upgraded: false,
-          needsReplay: false,
-          reason: result.reason || "",
-          code: null,
-          canRetry: false,
-          message: buildUpgradeResultMessage(result, lang),
-          promise: null,
-        });
+        return flushNotifiers(
+          videoId,
+          setJob(videoId, {
+            status: "no_upgrade",
+            upgraded: false,
+            needsReplay: false,
+            reason: result.reason || "",
+            code: null,
+            canRetry: false,
+            message: buildUpgradeResultMessage(result, lang),
+            promise: null,
+          })
+        );
       }
 
       if (st.status === "error") {
         const code = st.error?.code || "";
         if (code === "QOBUZ_DISABLED") setQobuzDisabled(true);
         const mapped = mapUpgradeError(code, st.error?.message, lang);
-        return setJob(videoId, { status: "error", ...mapped, promise: null });
+        return flushNotifiers(videoId, setJob(videoId, { status: "error", ...mapped, promise: null }));
       }
     }
 
     const timeoutMapped = mapUpgradeError("CLIENT_TIMEOUT", "", lang);
-    return setJob(videoId, { status: "error", ...timeoutMapped, promise: null });
+    return flushNotifiers(videoId, setJob(videoId, { status: "error", ...timeoutMapped, promise: null }));
   })();
 
-  setJob(videoId, { promise });
+  setJob(videoId, { promise, notifiers });
   return promise;
 }
 
@@ -449,10 +495,40 @@ export function useFlacUpgrade(track, lang = "id") {
   const job = resolvedId ? jobs.get(resolvedId) || { status: "idle" } : { status: "idle" };
   const isHiRes = isHiResFormat(flacFormat);
   const eligible = !qobuzDisabled && !!resolvedId && isEligibleForUpgrade(flacFormat);
+  const status = job.status || "idle";
+  const isRunning = status === "running";
+  const isRetry = status === "error" && !!job.canRetry;
+  const actionVisible =
+    !qobuzDisabled &&
+    !!track &&
+    track.source !== "local" &&
+    (isRunning || isRetry || (status === "idle" && eligible));
+  const actionLabel = isRunning
+    ? lang === "en"
+      ? "Preparing Hi-Res\u2026"
+      : "Menyiapkan Hi-Res\u2026"
+    : isRetry
+      ? lang === "en"
+        ? "Retry Hi-Res Upgrade"
+        : "Coba lagi Upgrade Hi-Res"
+      : lang === "en"
+        ? "Upgrade to Hi-Res"
+        : "Upgrade ke Hi-Res";
 
   const start = useCallback(
-    () => runFlacUpgrade(track, { lang }),
+    (onNotify = null) => runFlacUpgrade(track, { lang, onNotify }),
     [track, lang]
+  );
+  const trigger = useCallback(
+    (notifyFn) => {
+      if (qobuzDisabled || !track || track.source === "local") return undefined;
+      const alreadyRunning = !!(resolvedId && jobs.get(resolvedId)?.status === "running");
+      if (typeof notifyFn === "function" && !alreadyRunning) {
+        notifyFn(lang === "en" ? "Preparing Hi-Res\u2026" : "Menyiapkan Hi-Res\u2026");
+      }
+      return runFlacUpgrade(track, { lang, onNotify: notifyFn });
+    },
+    [track, lang, resolvedId]
   );
   const markReplayed = useCallback(() => {
     if (resolvedId) clearUpgradeReplayFlag(resolvedId);
@@ -465,7 +541,11 @@ export function useFlacUpgrade(track, lang = "id") {
     flacFormat,
     isHiRes,
     eligible,
-    status: job.status || "idle",
+    status,
+    isRunning,
+    isRetry,
+    actionVisible,
+    actionLabel,
     upgraded: !!job.upgraded,
     needsReplay: !!job.needsReplay,
     canRetry: !!job.canRetry,
@@ -474,102 +554,7 @@ export function useFlacUpgrade(track, lang = "id") {
     after: job.after || null,
     reason: job.reason || null,
     start,
+    trigger,
     markReplayed,
   };
-}
-
-export function HiResUpgradeControl({ track, tx, onReplay, variant = "dialog" }) {
-  const lang = tx && tx("id", "en") === "en" ? "en" : "id";
-  const up = useFlacUpgrade(track, lang);
-
-  if (!track || track.source === "local" || up.disabled) return null;
-
-  const showRunning = up.status === "running";
-  const showUpgraded = up.status === "upgraded";
-  const showNoUpgrade = up.status === "no_upgrade";
-  const showError = up.status === "error";
-  const showButton = !showRunning && !showUpgraded && !showNoUpgrade && !showError && up.eligible;
-
-  if (!showRunning && !showUpgraded && !showNoUpgrade && !showError && !showButton) {
-    return null;
-  }
-
-  const labelIdle = tx ? tx("Upgrade ke Hi-Res", "Upgrade to Hi-Res") : "Upgrade ke Hi-Res";
-  const labelRunning = tx ? tx("Menyiapkan Hi-Res\u2026", "Preparing Hi-Res\u2026") : "Menyiapkan Hi-Res\u2026";
-  const labelRetry = tx ? tx("Coba lagi", "Try again") : "Coba lagi";
-  const labelReplay = tx ? tx("Putar ulang", "Replay") : "Putar ulang";
-
-  const e = React.createElement;
-
-  let body = null;
-  if (showRunning) {
-    body = e(
-      "button",
-      { type: "button", className: "cx-hru-btn", disabled: true },
-      e("span", { className: "cx-hru-spin", "aria-hidden": "true" }),
-      e("span", null, labelRunning)
-    );
-  } else if (showButton) {
-    body = e(
-      "button",
-      {
-        type: "button",
-        className: "cx-hru-btn",
-        onClick: () => {
-          up.start();
-        },
-      },
-      e(Sparkles, { "aria-hidden": "true" }),
-      e("span", null, labelIdle)
-    );
-  } else if (showUpgraded) {
-    body = e(
-      "div",
-      { className: "cx-hru-status", role: "status" },
-      e("p", { className: "cx-hru-msg is-success" }, up.message),
-      up.needsReplay && onReplay
-        ? e(
-            "button",
-            {
-              type: "button",
-              className: "cx-hru-subbtn",
-              onClick: () => {
-                up.markReplayed();
-                onReplay();
-              },
-            },
-            e(RotateCcw, { "aria-hidden": "true" }),
-            e("span", null, labelReplay)
-          )
-        : null
-    );
-  } else if (showNoUpgrade) {
-    body = e(
-      "div",
-      { className: "cx-hru-status", role: "status" },
-      e("p", { className: "cx-hru-msg is-muted" }, up.message)
-    );
-  } else if (showError) {
-    body = e(
-      "div",
-      { className: "cx-hru-status", role: "status" },
-      e("p", { className: "cx-hru-msg is-error" }, up.message),
-      up.canRetry
-        ? e(
-            "button",
-            {
-              type: "button",
-              className: "cx-hru-subbtn",
-              onClick: () => {
-                up.start();
-              },
-            },
-            e(RotateCcw, { "aria-hidden": "true" }),
-            e("span", null, labelRetry)
-          )
-        : null
-    );
-  }
-
-  return e("div", { className: `cx-hru is-${variant}` }, body);
 }

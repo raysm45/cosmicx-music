@@ -30,7 +30,7 @@ import { unifyAudioInfoFields, formatBadgeText, describeQuality, isAudioInfoSett
 import { QualityDialog, LyricsProviderMobileSheet } from "./NpxDialogs.jsx";
 import { LosslessMark } from "./LosslessBadge.jsx";
 import { openDownload } from "./DownloadSheet.jsx";
-import { HiResUpgradeControl } from "./lib/flacUpgrade.js";
+import { useFlacUpgrade } from "./lib/flacUpgrade.js";
 import { PlaybackErrorNotice, PlaybackErrorInline, useActivePlaybackError } from "./PlaybackErrorNotice.jsx";
 import { registerNowPlayingSheet, sheetPeekStart, sheetPeekMove, sheetPeekEnd } from "./lib/sheetPeek.js";
 import { MeshGradient, useCoverPalette } from "./lib/MeshGradient.jsx";
@@ -469,7 +469,7 @@ function TrackMenuArtistRow({ artist, onGo }) {
 
 function TrackMenuSheet({ menu, onClose }) {
   const { liked, toggleLike, addToQueueEnd, playNextInQueue, playSingle } = usePlayer();
-  const { openAddToPlaylist, pushToast, t } = useUI();
+  const { openAddToPlaylist, pushToast, t, settings } = useUI();
   const { navigate } = useRouter();
   const track = menu.track;
   const isLiked = liked.has(String(track.videoId || track.id));
@@ -478,6 +478,7 @@ function TrackMenuSheet({ menu, onClose }) {
   const artistName = artists.map((a) => a.name).filter(Boolean).join(", ");
   const albumTitle = track.album?.title || track.albumTitle || "";
   const removeItem = menu.items?.removeItem || null;
+  const up = useFlacUpgrade(track?.source !== "local" ? track : null, settings?.language === "en" ? "en" : "id");
   const run = (fn) => () => { onClose(); fn && fn(); };
 
   return createPortal(
@@ -507,6 +508,17 @@ function TrackMenuSheet({ menu, onClose }) {
           <button className="cosmicx-trackmenu-item" onClick={run(() => openAddToPlaylist(track))}>
             <ListPlus size={20} /><span>{t("menuAddPlaylist")}</span><ChevronRight size={18} className="chev" />
           </button>
+          {up.actionVisible && (
+            <button className="cosmicx-trackmenu-item" disabled={up.isRunning} onClick={run(() => up.trigger(pushToast))}>
+              {up.isRunning ? <RefreshCw size={20} className="cx-up-spin" /> : up.isRetry ? <RefreshCw size={20} /> : <Sparkles size={20} />}
+              <span>{up.actionLabel}</span>
+            </button>
+          )}
+          {track.source !== "local" && (
+            <button className="cosmicx-trackmenu-item" onClick={run(() => openDownload(track))}>
+              <Download size={20} /><span>{t("menuDownload")}</span>
+            </button>
+          )}
           <button className="cosmicx-trackmenu-item" onClick={run(() => { shareTrack(track, pushToast, t); })}>
             <Share2 size={20} /><span>{t("menuShareSong")}</span>
           </button>
@@ -1520,12 +1532,13 @@ export function TransportButtons({ big = false, minimal = false, variant = "defa
 }
 
 /* ===== Menu "..." di player bar (View Credits / Share / Copy Link / Copy Embed Code) ===== */
-const AM_PMENU_W = 188;
+const AM_PMENU_W = 214;
 const amIcon = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
 const AmIconInfo = () => (<svg {...amIcon}><circle cx="12" cy="12" r="9.2" /><path d="M12 11v5.2" /><circle cx="12" cy="7.9" r=".6" fill="currentColor" /></svg>);
 const AmIconShare = () => (<svg {...amIcon}><path d="M8.2 10.2H7a1.8 1.8 0 0 0-1.8 1.8v6.6A1.8 1.8 0 0 0 7 20.4h10a1.8 1.8 0 0 0 1.8-1.8V12a1.8 1.8 0 0 0-1.8-1.8h-1.2" /><path d="M12 14.6V3.6" /><path d="m8.6 6.8 3.4-3.4 3.4 3.4" /></svg>);
 const AmIconLink = () => (<svg {...amIcon}><path d="M10.2 13.8a4.4 4.4 0 0 0 6.2 0l3.1-3.1a4.4 4.4 0 0 0-6.2-6.2l-1 1" /><path d="M13.8 10.2a4.4 4.4 0 0 0-6.2 0l-3.1 3.1a4.4 4.4 0 0 0 6.2 6.2l1-1" /></svg>);
 const AmIconCode = () => (<svg {...amIcon}><path d="m7.4 8-4 4 4 4" /><path d="m16.6 8 4 4-4 4" /><path d="m13.6 5.2-3.2 13.6" /></svg>);
+const AmIconUpgrade = () => (<svg {...amIcon}><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8-1.8 4.7-1.8-4.7-4.7-1.8 4.7-1.8z" /><path d="M18.2 16.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" /></svg>);
 
 function buildEmbedCode(track) {
   const url = buildShareUrl(track);
@@ -1533,7 +1546,7 @@ function buildEmbedCode(track) {
   return `<iframe src="${url}" title="${title}" width="100%" height="175" frameborder="0" allow="autoplay; encrypted-media" style="border-radius:10px;overflow:hidden"></iframe>`;
 }
 
-function PlayerMoreMenu({ track, onOpenQuality }) {
+function PlayerMoreMenu({ track, upgrade }) {
   const { t, openCredits, pushToast } = useUI();
   const [pos, setPos] = useState(null);
   const btnRef = useRef(null);
@@ -1575,8 +1588,14 @@ function PlayerMoreMenu({ track, onOpenQuality }) {
     pushToast(t(msgKey, fallback));
   };
   const items = track ? [
+    ...(upgrade?.actionVisible ? [{
+      key: "upgrade",
+      label: upgrade.actionLabel,
+      disabled: upgrade.isRunning,
+      icon: upgrade.isRunning ? <RefreshCw size={15} className="cx-up-spin" /> : upgrade.isRetry ? <RefreshCw size={15} /> : <AmIconUpgrade />,
+      run: () => upgrade.trigger(pushToast),
+    }] : []),
     ...(track.source !== "local" ? [{ label: t("menuDownload"), icon: <Download size={15} />, run: () => openDownload(track) }] : []),
-    ...(onOpenQuality ? [{ label: t("audioQuality", "Kualitas Audio"), icon: <AudioLines size={15} />, run: onOpenQuality }] : []),
     { label: t("menuViewCredits", "View Credits"), icon: <AmIconInfo />, run: () => openCredits(track) },
     { label: t("menuShareShort", "Share"), icon: <AmIconShare />, run: () => { shareTrack(track, pushToast, t); } },
     { label: t("menuCopyLinkShort", "Copy Link"), icon: <AmIconLink />, run: () => copy(buildShareUrl(track), "linkCopied", "Link copied") },
@@ -1594,7 +1613,7 @@ function PlayerMoreMenu({ track, onOpenQuality }) {
       {open && createPortal(
         <div ref={menuRef} className="am-pmenu" role="menu" style={{ left: pos.left, bottom: pos.bottom, width: AM_PMENU_W }}>
           {items.map((it) => (
-            <button key={it.label} type="button" role="menuitem" className="am-pmenu-item" onClick={() => { close(); it.run(); }}>
+            <button key={it.key || it.label} type="button" role="menuitem" className="am-pmenu-item" disabled={it.disabled} onClick={() => { close(); it.run(); }}>
               <span className="lbl">{it.label}</span>
               <span className="ico">{it.icon}</span>
             </button>
@@ -1607,21 +1626,13 @@ function PlayerMoreMenu({ track, onOpenQuality }) {
 }
 
 export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
-  const { currentTrack, isPreviewClip, loadingAudio, isPlaying, upNext, audioFormat, retryPlayback } = usePlayer();
+  const { currentTrack, isPreviewClip, loadingAudio, isPlaying, upNext } = usePlayer();
   const { navigate } = useRouter();
   const {
-    mobileQueueOpen, openMobileQueue, closeMobileQueue, t, settings,
+    mobileQueueOpen, openMobileQueue, closeMobileQueue, t, settings, pushToast,
   } = useUI();
-  const [qualityOpen, setQualityOpen] = useState(false);
-  const { format: techFormat } = useReconciledFormat(currentTrack);
-  const formatLabel = audioFormat && audioFormat !== "unavailable" ? audioFormat.label : null;
-  const tx = (idText, enText) => (settings.language === "en" ? enText : idText);
-  const qualityInfo = qualityDialogInfo(techFormat, formatLabel, settings.language === "en" ? "en" : "id");
-  const openAudioSettings = () => {
-    setQualityOpen(false);
-    try { window.sessionStorage.setItem("cosmicx.settingsTab", "audio"); } catch {}
-    navigate("settings");
-  };
+  const up = useFlacUpgrade(!isPreviewClip ? currentTrack : null, settings.language === "en" ? "en" : "id");
+  const showUpgrade = !!(currentTrack && !isPreviewClip && up.actionVisible);
   const { registerFill, registerThumb, getRatio, onSeekRatio, currentTime, duration } = useScrubberBinding();
   const playFailed = !!useActivePlaybackError();
 
@@ -1687,7 +1698,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
       <div className="cosmicx-player-transport">
         <TransportButtons />
       </div>
-      <div className={`cosmicx-player-display am-display ${currentTrack ? "is-clickable" : ""}`} onClick={handleDisplayClick}>
+      <div className={`cosmicx-player-display am-display ${currentTrack ? "is-clickable" : ""} ${showUpgrade ? "has-upgrade" : ""}`} onClick={handleDisplayClick}>
         <div className={`now am-info ${currentTrack ? "" : "is-empty"}`}>
           {currentTrack ? (
             <>
@@ -1730,7 +1741,19 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
         </div>
         {currentTrack && (
           <>
-            <PlayerMoreMenu track={currentTrack} onOpenQuality={!isPreviewClip ? () => setQualityOpen(true) : null} />
+            {showUpgrade && (
+              <button
+                type="button"
+                className="cosmicx-icon-btn sm am-upgrade-btn"
+                disabled={up.isRunning}
+                onClick={(e) => { e.stopPropagation(); up.trigger(pushToast); }}
+                aria-label={up.actionLabel}
+                title={up.actionLabel}
+              >
+                {up.isRunning ? <RefreshCw size={15} className="cx-up-spin" /> : up.isRetry ? <RefreshCw size={15} /> : <Sparkles size={16} />}
+              </button>
+            )}
+            <PlayerMoreMenu track={currentTrack} upgrade={!isPreviewClip ? up : null} />
             <span className="am-time left font-mono">{loadingAudio || playFailed ? "\u2013\u2013" : formatTime(currentTime)}</span>
             <span className="am-time right font-mono">{loadingAudio || playFailed ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
             <div className="cosmicx-scrubber-row">
@@ -1743,21 +1766,9 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
         )}
       </div>
       <div className="cosmicx-player-right">
-        {currentTrack && !isPreviewClip && (
-          <QualityPill track={currentTrack} fallbackLabel={formatLabel} onClick={() => setQualityOpen(true)} />
-        )}
         <button className={`cosmicx-icon-btn sm ${mobileQueueOpen ? "active" : ""}`} onClick={handleQueueClick} aria-label={t("lyricsQueueBtn")} aria-pressed={mobileQueueOpen} title={t("lyricsQueueBtn")}><ListMusic size={17} /></button>
         <VolumeControl popover />
       </div>
-      <QualityDialog
-        open={qualityOpen}
-        info={qualityInfo}
-        track={currentTrack}
-        tx={tx}
-        onReplay={retryPlayback}
-        onClose={() => setQualityOpen(false)}
-        onSettings={openAudioSettings}
-      />
     </div>
   );
 }
@@ -3161,9 +3172,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
       <QualityDialog
         open={qualityOpen}
         info={qualityInfo}
-        track={currentTrack}
         tx={tx}
-        onReplay={retryPlayback}
         onClose={() => setQualityOpen(false)}
         onSettings={openAudioSettings}
       />
@@ -3173,6 +3182,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
         open={moreOpen}
         track={currentTrack}
         formatLabel={formatBadge}
+        isPreviewClip={isPreviewClip}
         onClose={() => setMoreOpen(false)}
         onOpenDetail={() => { setMoreOpen(false); setDetailOpen(true); }}
         onOpenAod={() => { setMoreOpen(false); setAodOpen(true); }}
@@ -3197,15 +3207,16 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
   );
 }
 
-export function TrackOptionsSheet({ open, track, formatLabel, onClose, onOpenDetail, onOpenAod, onNavigate, onReloadArtwork }) {
+export function TrackOptionsSheet({ open, track, formatLabel, isPreviewClip = false, onClose, onOpenDetail, onOpenAod, onNavigate, onReloadArtwork }) {
   const { navigate } = useRouter();
-  const { t, pushToast, openAddToPlaylist } = useUI();
+  const { t, pushToast, openAddToPlaylist, settings } = useUI();
   const { promptCast, volume, muted } = usePlayer();
   const sheetRef = useRef(null);
   const [resolvingArtist, setResolvingArtist] = useState(false);
   const [resolvingAlbum, setResolvingAlbum] = useState(false);
   const [page, setPage] = useState("main");
-  const { settings } = useUI();
+  const isLocal = !track || track.source === "local";
+  const up = useFlacUpgrade(!isLocal && !isPreviewClip ? track : null, settings.language === "en" ? "en" : "id");
   const closeAll = onNavigate || onClose;
   const volumePct = Math.round((muted ? 0 : volume) * 100);
 
@@ -3295,8 +3306,6 @@ export function TrackOptionsSheet({ open, track, formatLabel, onClose, onOpenDet
     navigate("album", { params: { id: track.album.id } });
   };
 
-  const isLocal = track.source === "local";
-
   const gridItems = [
     !isLocal && { key: "cast", icon: <Cast size={20} />, label: t("npCast"), onSelect: handleCast },
     { key: "playlist", icon: <ListPlus size={20} />, label: t("npAddToPlaylist"), onSelect: handleAddToPlaylist },
@@ -3315,10 +3324,21 @@ export function TrackOptionsSheet({ open, track, formatLabel, onClose, onOpenDet
   const fxTt = (id, en) => (settings.language === "en" ? en : id);
   const fx = fxSummary(settings, fxTt);
   const infoItems = [
+    up.actionVisible && {
+      key: "upgradeHires",
+      icon: up.isRetry ? <RefreshCw size={18} /> : <Sparkles size={18} />,
+      label: up.actionLabel,
+      busy: up.isRunning,
+      disabled: up.isRunning,
+      onSelect: () => {
+        onClose();
+        up.trigger(pushToast);
+      },
+    },
     { key: "detail", icon: <Info size={18} />, label: t("npDetail"), onSelect: onOpenDetail },
     { key: "eq", icon: <SlidersHorizontal size={18} />, label: t("npEqualizer"), onSelect: () => setPage("eq"), meta: fx.eq },
     { key: "tempo", icon: <Gauge size={18} />, label: t("npTempoPitch"), onSelect: () => setPage("tempo"), meta: fx.tempo },
-  ];
+  ].filter(Boolean);
 
   return (
     <>
@@ -3376,10 +3396,12 @@ export function TrackOptionsSheet({ open, track, formatLabel, onClose, onOpenDet
           {infoItems.map((item) => (
             <button
               key={item.key} type="button"
-              className="cosmicx-optsheet-listrow" onClick={item.onSelect} disabled={item.disabled}
+              className={`cosmicx-optsheet-listrow ${item.busy ? "is-busy" : ""}`}
+              onClick={item.onSelect} disabled={item.disabled || item.busy}
             >
               {item.icon}<span>{item.label}</span>
-              {item.meta ? <span className="cosmicx-optsheet-badge is-on">{item.meta}</span> : null}
+              {item.busy && <span className="cosmicx-actionsheet-spinner" aria-hidden="true"><StarLoader size={20} color="currentColor" /></span>}
+              {!item.busy && item.meta ? <span className="cosmicx-optsheet-badge is-on">{item.meta}</span> : null}
             </button>
           ))}
         </div>
@@ -3552,11 +3574,8 @@ export function QualityPill({ track, fallbackLabel = null, className = "", onCli
 }
 
 function TrackDetailTechnicalTab({ track, isPreviewClip }) {
-  const { t, pushToast, settings } = useUI();
-  const { currentTrack, retryPlayback } = usePlayer();
+  const { t, pushToast } = useUI();
   const copy = (value) => { if (!value) return; navigator.clipboard?.writeText(String(value)); pushToast(t("copiedToClipboard")); };
-  const tx = (idText, enText) => (settings.language === "en" ? enText : idText);
-  const isCurrent = !!(track && currentTrack && currentTrack.id === track.id);
 
   const { format, loading: loadingInfo } = useReconciledFormat(track);
   const isFlac = !!format?.flac;
@@ -3603,25 +3622,17 @@ function TrackDetailTechnicalTab({ track, isPreviewClip }) {
   ];
 
   return (
-    <>
-      <HiResUpgradeControl
-        track={track}
-        tx={tx}
-        onReplay={isCurrent ? retryPlayback : null}
-        variant="card"
-      />
-      <div className="cosmicx-detailsheet-list">
-        {rows.map((r, i) => (
-          <div key={i} className="cosmicx-detailsheet-row">
-            <div style={{ minWidth: 0 }}>
-              <div className="lbl">{r.label}</div>
-              <div className="val">{r.value}</div>
-            </div>
-            <button className="cosmicx-icon-btn sm" onClick={() => copy(r.value)} aria-label={t("copiedToClipboard")}><Copy size={15} /></button>
+    <div className="cosmicx-detailsheet-list">
+      {rows.map((r, i) => (
+        <div key={i} className="cosmicx-detailsheet-row">
+          <div style={{ minWidth: 0 }}>
+            <div className="lbl">{r.label}</div>
+            <div className="val">{r.value}</div>
           </div>
-        ))}
-      </div>
-    </>
+          <button className="cosmicx-icon-btn sm" onClick={() => copy(r.value)} aria-label={t("copiedToClipboard")}><Copy size={15} /></button>
+        </div>
+      ))}
+    </div>
   );
 }
 

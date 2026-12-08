@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import {
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Heart, MoreHorizontal,
   ChevronRight, Infinity as InfinityIcon,
-  AudioLines, Trash2, Globe, Languages, Download,
+  AudioLines, Trash2, Globe, Languages, Download, Sparkles, RefreshCw,
 } from "lucide-react";
 import { usePlayer, usePlayerTime, useUI } from "./context.jsx";
 import { useRouter } from "./router.jsx";
@@ -21,10 +21,9 @@ import {
   useReconciledFormat, useTrackMenuItems, GlassLayers,
 } from "./components.jsx";
 import { AudioOutputSheet, AudioPipelineCard, LyricsProviderSheet, NPD_LYRICS_ID } from "./NpdSheets.jsx";
-import { describeQuality, qualityDialogInfo, resolveBitrateKbps } from "./lib/audioFormat.js";
+import { describeQuality, resolveBitrateKbps } from "./lib/audioFormat.js";
 import { openDownload } from "./DownloadSheet.jsx";
-import { HiResUpgradeControl } from "./lib/flacUpgrade.js";
-import { QualityDialog } from "./NpxDialogs.jsx";
+import { useFlacUpgrade } from "./lib/flacUpgrade.js";
 import { PlaybackErrorNotice, useActivePlaybackError } from "./PlaybackErrorNotice.jsx";
 import "./styles/nowplaying-desktop.css";
 
@@ -417,14 +416,12 @@ function CoverCrossfade({ layerKey, reduce, children }) {
 }
 
 function FullPlayer({ shown, onClose }) {
-  const { currentTrack, currentTrackHasLyrics, shuffle, toggleShuffle, repeat, cycleRepeat, room, isPlaying, next, prev, upNext, suggestedQueue, isPreviewClip, audioFormat, retryPlayback } = usePlayer();
+  const { currentTrack, currentTrackHasLyrics, shuffle, toggleShuffle, repeat, cycleRepeat, room, isPlaying, next, prev, upNext, suggestedQueue } = usePlayer();
   const { settings, updateSettings, t, authUser } = useUI();
-  const { navigate } = useRouter();
   const [view, setView] = useState("controls");
   const [outputOpen, setOutputOpen] = useState(false);
   const [pipelineOpen, setPipelineOpen] = useState(false);
   const [providersOpen, setProvidersOpen] = useState(false);
-  const [qualityOpen, setQualityOpen] = useState(false);
   const [lyricsReady, setLyricsReady] = useState(true);
   const rootRef = useRef(null);
   const drag = useDragToClose(rootRef, onClose);
@@ -445,15 +442,6 @@ function FullPlayer({ shown, onClose }) {
   }, [shown]);
 
   const tx = useCallback((idText, enText) => (settings.language === "en" ? enText : idText), [settings.language]);
-  const formatLabel = audioFormat && audioFormat !== "unavailable" ? audioFormat.label : null;
-  const { format: techFormat } = useReconciledFormat(currentTrack);
-  const qualityInfo = qualityDialogInfo(techFormat, formatLabel, settings.language === "en" ? "en" : "id");
-  const openAudioSettings = () => {
-    setQualityOpen(false);
-    try { window.sessionStorage.setItem("cosmicx.settingsTab", "audio"); } catch {}
-    onClose();
-    navigate("settings");
-  };
   const reduceMotion = !!settings.reducedMotion || (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const lyricsDisabled = !currentTrack || !currentTrackHasLyrics;
   const pane = usePaneTransition(view, reduceMotion);
@@ -522,11 +510,7 @@ function FullPlayer({ shown, onClose }) {
           >
             <div className={`npd-cover ${isPlaying ? "" : "is-paused"}`}>
               <CoverCrossfade layerKey={coverTrack.cover || `t:${coverTrack.id}`} reduce={reduceMotion}>{cover}</CoverCrossfade>
-              <QualityLine
-                track={currentTrack}
-                visible={view === "controls"}
-                onClick={!isPreviewClip ? () => setQualityOpen(true) : null}
-              />
+              <QualityLine track={currentTrack} visible={view === "controls"} />
             </div>
           </div>
 
@@ -604,20 +588,11 @@ function FullPlayer({ shown, onClose }) {
       )}
       {outputOpen && pipelineOpen && <AudioPipelineCard track={currentTrack} tx={tx} onClose={() => setPipelineOpen(false)} />}
       {providersOpen && <LyricsProviderSheet tx={tx} onClose={() => setProvidersOpen(false)} />}
-      <QualityDialog
-        open={qualityOpen}
-        info={qualityInfo}
-        track={currentTrack}
-        tx={tx}
-        onReplay={retryPlayback}
-        onClose={() => setQualityOpen(false)}
-        onSettings={openAudioSettings}
-      />
     </div>
   );
 }
 
-function QualityLine({ track, visible, onClick }) {
+function QualityLine({ track, visible }) {
   const { audioFormat } = usePlayer();
   const { format } = useReconciledFormat(track);
   const label = audioFormat && audioFormat !== "unavailable" ? audioFormat.label : null;
@@ -635,18 +610,6 @@ function QualityLine({ track, visible, onClick }) {
     if (q.detail) parts.push(q.detail);
   }
   const text = parts.join(" \u00b7 ");
-  if (onClick) {
-    return (
-      <button
-        type="button"
-        className={`npd-quality is-clickable ${visible ? "on" : ""}`}
-        onClick={(e) => { e.stopPropagation(); onClick(); }}
-        aria-haspopup="dialog"
-      >
-        {text}
-      </button>
-    );
-  }
   return <div className={`npd-quality ${visible ? "on" : ""}`}>{text}</div>;
 }
 
@@ -760,10 +723,11 @@ function ScrubRow({ track }) {
 }
 
 function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
-  const { isPlaying, togglePlay, next, prev, room, liked, toggleLike, playSource, isPreviewClip, retryPlayback } = usePlayer();
-  const { authUser, t, openContextMenu } = useUI();
+  const { isPlaying, togglePlay, next, prev, room, liked, toggleLike, playSource, isPreviewClip } = usePlayer();
+  const { authUser, t, openContextMenu, pushToast, settings } = useUI();
   const { navigate } = useRouter();
   const menuItems = useTrackMenuItems(track || {});
+  const up = useFlacUpgrade(!isPreviewClip ? track : null, settings?.language === "en" ? "en" : "id");
 
   const isHost = !room || !authUser || room.hostId === authUser.id;
   const locked = !!(room && room.hostOnlyControl && !isHost);
@@ -808,6 +772,19 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
               <Download size={17} />
             </button>
           )}
+          {!isPreviewClip && up.actionVisible && (
+            <button
+              type="button"
+              className="npd-chip"
+              disabled={up.isRunning}
+              onClick={() => up.trigger(pushToast)}
+              aria-label={up.actionLabel}
+              title={up.actionLabel}
+            >
+              <GlassLayers />
+              {up.isRunning ? <RefreshCw size={16} className="npd-spin" /> : up.isRetry ? <RefreshCw size={16} /> : <Sparkles size={17} />}
+            </button>
+          )}
           <button type="button" className="npd-chip" onClick={openMenu} aria-label={t("menuMore")}>
             <GlassLayers />
             <MoreHorizontal size={17} />
@@ -818,15 +795,6 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
       <LyricLine track={track} onAlbum={goAlbum} onOpenLyrics={onOpenLyrics} />
 
       <PlaybackErrorNotice />
-
-      {!isPreviewClip && (
-        <HiResUpgradeControl
-          track={track}
-          tx={tx}
-          onReplay={retryPlayback}
-          variant="inline"
-        />
-      )}
 
       <ScrubRow track={track} />
 
