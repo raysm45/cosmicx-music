@@ -21,6 +21,7 @@ import { FluidBackground } from "./lib/FluidBackground.jsx";
 import { useSyncedCoverTrack } from "./lib/coverSync.js";
 import { DownloadSheetHost } from "./DownloadSheet.jsx";
 import { ImpersonateBanner } from "./ImpersonateBanner.jsx";
+import { AnnouncementBanner } from "./AnnouncementBanner.jsx";
 import { LandingPage, LoginPage } from "./pages/AuthPages.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { NewTrendingPage, BestAlbumsPage, EditorsPicksPage } from "./pages/FeedPages.jsx";
@@ -152,14 +153,23 @@ function AppInner() {
     return () => window.removeEventListener("popstate", onPop);
   }, [settings.interceptBackToCloseModals]);
 
-  if (name === "donate") return <Suspense fallback={<div className="cosmicx-boot"><ViewLoading /></div>}><DonatePage /></Suspense>;
+  if (name === "donate") {
+    return (
+      <>
+        <AnnouncementBanner standalone />
+        <Suspense fallback={<div className="cosmicx-boot"><ViewLoading /></div>}><DonatePage /></Suspense>
+      </>
+    );
+  }
   if (!authChecked) return <div className="cosmicx-boot"><ViewLoading /></div>;
-  if (name === "landing") return <LandingPage />;
-  if (name === "login")
-    return <LoginPage />;
+  if (name === "landing") return <><AnnouncementBanner standalone /><LandingPage /></>;
+  if (name === "login") {
+    return <><AnnouncementBanner standalone /><LoginPage /></>;
+  }
 
-  if (!authUser)
-    return <LoginPage />;
+  if (!authUser) {
+    return <><AnnouncementBanner standalone /><LoginPage /></>;
+  }
 
   const Page = PAGE_BY_ROUTE[name] || HomePage;
   const isImmersiveShorts = isMobile && name === "shorts";
@@ -177,12 +187,15 @@ function AppInner() {
       {showAppFluid && <AppFluidBackdrop track={currentTrack} paused={fullPlayerOpen} />}
       {!isMobile && <Sidebar />}
       <main className="cosmicx-main">
-        {!isImmersiveShorts && name !== "search" && <TopBar isMobile={isMobile} />}
-        <div id="cosmicx-content-scroll" className={`cosmicx-content cosmicx-scroll ${isMobile ? "is-mobile" : ""} ${name === "shorts" ? "no-pad" : ""} ${FULL_BLEED_ROUTES.has(name) ? "home-full" : ""}`}
-          style={{ paddingBottom: name === "shorts" ? 0 : (isMobile ? (currentTrack ? "calc(var(--sp-tab-h) + var(--sp-mini-h) + var(--sp-mini-gap) + var(--safe-b) + 24px)" : "calc(var(--sp-tab-h) + var(--safe-b) + 24px)") : (currentTrack ? 98 : 24)) }}>
-          <ErrorBoundary key={name + JSON.stringify(params)}>
-            <Suspense fallback={<ViewLoading />}><Page /></Suspense>
-          </ErrorBoundary>
+        <AnnouncementBanner />
+        <div className="cosmicx-main-stage">
+          {!isImmersiveShorts && name !== "search" && <TopBar isMobile={isMobile} />}
+          <div id="cosmicx-content-scroll" className={`cosmicx-content cosmicx-scroll ${isMobile ? "is-mobile" : ""} ${name === "shorts" ? "no-pad" : ""} ${FULL_BLEED_ROUTES.has(name) ? "home-full" : ""}`}
+            style={{ paddingBottom: name === "shorts" ? 0 : (isMobile ? (currentTrack ? "calc(var(--sp-tab-h) + var(--sp-mini-h) + var(--sp-mini-gap) + var(--safe-b) + 24px)" : "calc(var(--sp-tab-h) + var(--safe-b) + 24px)") : (currentTrack ? 98 : 24)) }}>
+            <ErrorBoundary key={name + JSON.stringify(params)}>
+              <Suspense fallback={<ViewLoading />}><Page /></Suspense>
+            </ErrorBoundary>
+          </div>
         </div>
       </main>
       {!isMobile && <PlayerBar onOpenNowPlaying={() => setNowPlayingOpen(true)} onOpenFullscreen={() => setFullPlayerOpen(true)} />}

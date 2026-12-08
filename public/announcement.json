@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "id": "lossless-ready-2026-12",
+  "type": "info",
+  "badge": "Pengumuman",
+  "title": "Stream Lossless Telah Aktif Kembali",
+  "message": "Pemeliharaan server selesai — nikmati kembali streaming audio jernih yang lebih stabil.",
+  "ctaLabel": "Dengarkan Sekarang",
+  "ctaUrl": "/beranda",
+  "dismissible": true
+}

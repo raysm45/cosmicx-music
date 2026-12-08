@@ -1,0 +1,228 @@
+/* =====================================================================
+ *  cosmicx Music — Top Announcement Banner
+ *  Scoped under .cx-ann* & .cosmicx-main-stage. Adapts to dark & light themes.
+ * ===================================================================== */
+
+.cosmicx-main-stage {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.cx-ann {
+  --ann-c: #38bdf8;
+  --ann-bg: color-mix(in srgb, var(--ann-c) 12%, var(--bg-elev, #0b0b0b));
+  --ann-border: color-mix(in srgb, var(--ann-c) 28%, var(--line, #262626));
+  --ann-ink: var(--ink, #f2f2f2);
+  --ann-dim: var(--ink-dim, #a6a6a6);
+  --ann-badge-bg: color-mix(in srgb, var(--ann-c) 18%, transparent);
+  --ann-badge-ink: color-mix(in srgb, var(--ann-c) 72%, var(--ink, #ffffff));
+
+  position: relative;
+  z-index: 35;
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 14px 7px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--ann-bg);
+  border-bottom: 1px solid var(--ann-border);
+  color: var(--ann-ink);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+.cx-ann.is-standalone {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 120;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* Variants */
+.cx-ann--info {
+  --ann-c: #38bdf8;
+}
+
+.cx-ann--success {
+  --ann-c: #46e2b5;
+}
+
+.cx-ann--warning {
+  --ann-c: #fbbf24;
+}
+
+.cx-ann--urgent {
+  --ann-c: #f87171;
+}
+
+.cx-ann--christmas {
+  --ann-c: #fbbf24;
+}
+
+.cx-ann--christmas::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, #ef4444 0%, #fbbf24 48%, #22c55e 100%);
+  pointer-events: none;
+}
+
+/* Light themes contrast adjustment */
+:root[data-theme="white"] .cx-ann,
+:root[data-theme="latte"] .cx-ann,
+:root[data-theme="salmon"] .cx-ann,
+:root[data-theme="premium"] .cx-ann {
+  --ann-bg: color-mix(in srgb, var(--ann-c) 14%, var(--bg-elev, #ffffff));
+  --ann-border: color-mix(in srgb, var(--ann-c) 34%, var(--line, #e5e7eb));
+  --ann-badge-ink: color-mix(in srgb, var(--ann-c) 76%, #000000);
+}
+
+.cx-ann-inner {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.cx-ann-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ann-badge-bg);
+  border: 1px solid color-mix(in srgb, var(--ann-c) 36%, transparent);
+  color: var(--ann-badge-ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cx-ann-badge svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.cx-ann-text {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 7px;
+  min-width: 0;
+  text-align: center;
+}
+
+.cx-ann-title {
+  font-weight: 700;
+  color: var(--ann-ink);
+}
+
+.cx-ann-msg {
+  color: var(--ann-dim);
+  font-weight: 450;
+}
+
+.cx-ann-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ann-c) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ann-c) 42%, transparent);
+  color: var(--ann-badge-ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background 150ms ease, transform 130ms ease;
+}
+
+.cx-ann-cta:hover {
+  background: color-mix(in srgb, var(--ann-c) 30%, transparent);
+}
+
+.cx-ann-cta:active {
+  transform: scale(0.97);
+}
+
+.cx-ann-cta svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.cx-ann-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--ann-dim);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.cx-ann-close:hover {
+  background: color-mix(in srgb, var(--ann-ink) 12%, transparent);
+  color: var(--ann-ink);
+}
+
+.cx-ann-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 720px) {
+  .cx-ann {
+    padding: calc(7px + var(--safe-t, 0px)) 10px 8px 14px;
+    gap: 8px;
+    font-size: 12.2px;
+    align-items: flex-start;
+  }
+
+  .cosmicx-shell.is-mobile .cx-ann + .cosmicx-main-stage {
+    --safe-t: 0px;
+  }
+
+  .cx-ann-inner {
+    justify-content: flex-start;
+    gap: 5px 8px;
+  }
+
+  .cx-ann-text {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .cx-ann-close {
+    width: 32px;
+    height: 32px;
+    margin-top: -2px;
+  }
+}
