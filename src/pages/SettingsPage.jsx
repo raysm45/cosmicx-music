@@ -1,7 +1,7 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  Palette, LayoutPanelLeft, Speaker, Cog,
-  LogOut, RotateCcw, SlidersHorizontal, Gauge, Check, FileUp, FileDown, Cookie,
+  Palette, LayoutPanelLeft, Speaker, UserRound, Disc3,
+  RotateCcw, Check, FileUp, FileDown, Cookie, LogOut, ChevronDown, Info,
 } from "lucide-react";
 import { useUI, usePlayer, EQ_BANDS_HZ, EQ_PRESETS, TEMPO_MIN, TEMPO_MAX, PITCH_MIN, PITCH_MAX, pitchSupported } from "../context.jsx";
 import { Api } from "../lib/api.js";
@@ -12,23 +12,55 @@ import {
   FONT_FILE_ACCEPT, FONT_URL_PLACEHOLDER, FREE_FONT_SOURCES, MAX_FONT_FILE_BYTES,
 } from "../lib/fonts.js";
 
-const THEME_SWATCHES = {
-  system: ["#000000", "#ffffff", "#f2f2f0"],
-  black: ["#000000", "#ffffff", "#f2f2f0"],
-  white: ["#ffffff", "#141414", "#141414"],
-  ocean: ["#0b1220", "#dfe9f5", "#dfe9f5"],
-  purple: ["#13101e", "#eae4f6", "#eae4f6"],
-  mocha: ["#1e1e2e", "#cdd6f4", "#cdd6f4"],
-  macchiato: ["#24273a", "#cad3f5", "#cad3f5"],
-  frappe: ["#303446", "#c6d0f5", "#c6d0f5"],
-  latte: ["#eff1f5", "#4c4f69", "#4c4f69"],
-  salmon: ["#fdebe7", "#e8736a", "#4a2b2b"],
-  premium: ["#f6f2ec", "#1c1814", "#c9b48f"],
-  halloween: ["#0d0714", "#ff7a18", "#9b5de5"],
+/* ------------------------------------------------------------------ */
+/* Data                                                                */
+/* ------------------------------------------------------------------ */
+
+const TAB_IDS = ["appearance", "player", "interface", "audio", "system"];
+
+// Warna pratinjau tema (diambil dari token tema di global.css).
+const THEME_PREVIEW = {
+  black:     { bg: "#000000", panel: "#151515", ink: "#F2F2F2", accent: "#E6E6E6" },
+  ocean:     { bg: "#0B1220", panel: "#16233A", ink: "#DFE9F5", accent: "#DFE9F5" },
+  purple:    { bg: "#13101E", panel: "#211A33", ink: "#EAE4F6", accent: "#EAE4F6" },
+  mocha:     { bg: "#1E1E2E", panel: "#313244", ink: "#CDD6F4", accent: "#CDD6F4" },
+  macchiato: { bg: "#24273A", panel: "#363A4F", ink: "#CAD3F5", accent: "#CAD3F5" },
+  frappe:    { bg: "#303446", panel: "#414559", ink: "#C6D0F5", accent: "#C6D0F5" },
+  halloween: { bg: "#0D0714", panel: "#1D1129", ink: "#F7ECDD", accent: "#FF7A18" },
+  white:     { bg: "#FAFAFA", panel: "#F1F1F1", ink: "#121212", accent: "#1F1F1F" },
+  latte:     { bg: "#EFF1F5", panel: "#E6E9EF", ink: "#4C4F69", accent: "#4C4F69" },
+  salmon:    { bg: "#FDEBE7", panel: "#FADCD5", ink: "#4A2B2B", accent: "#E8736A" },
+  premium:   { bg: "#F6F2EC", panel: "#ECE5DA", ink: "#1C1814", accent: "#C9B48F" },
 };
 
+const THEME_NAMES = {
+  black: "Black", ocean: "Ocean", purple: "Purple", mocha: "Mocha", macchiato: "Macchiato",
+  frappe: "Frappé", halloween: "Halloween", white: "White", latte: "Latte", salmon: "Salmon", premium: "Premium",
+};
+
+const DARK_THEMES = ["black", "ocean", "purple", "mocha", "macchiato", "frappe", "halloween"];
+const LIGHT_THEMES = ["white", "latte", "salmon", "premium"];
+
+const COMMUNITY_THEMES = [
+  {
+    id: "nord", name: "Nordic",
+    preview: { bg: "#2E3440", panel: "#3B4252", ink: "#ECEFF4", accent: "#88C0D0" },
+    css: ":root{--bg:#2E3440;--bg-elev:#3B4252;--bg-elev-2:#434C5E;--bg-elev-3:#4C566A;--line:#4C566A;--line-soft:#3B4252;--ink:#ECEFF4;--ink-dim:#D8DEE9;--ink-faint:#7B88A1;--accent:#88C0D0;--accent-strong:#8FBCBB;--accent-ink:#2E3440;}",
+  },
+  {
+    id: "rosepine", name: "Rosé Pine",
+    preview: { bg: "#191724", panel: "#26233A", ink: "#E0DEF4", accent: "#C4A7E7" },
+    css: ":root{--bg:#191724;--bg-elev:#1F1D2E;--bg-elev-2:#26233A;--bg-elev-3:#302C46;--line:#403D52;--line-soft:#26233A;--ink:#E0DEF4;--ink-dim:#908CAA;--ink-faint:#6E6A86;--accent:#C4A7E7;--accent-strong:#DFCCF3;--accent-ink:#191724;}",
+  },
+  {
+    id: "gruvbox", name: "Gruvbox",
+    preview: { bg: "#282828", panel: "#3C3836", ink: "#FBF1C7", accent: "#D8A657" },
+    css: ":root{--bg:#282828;--bg-elev:#32302F;--bg-elev-2:#3C3836;--bg-elev-3:#504945;--line:#504945;--line-soft:#3C3836;--ink:#FBF1C7;--ink-dim:#BDAE93;--ink-faint:#7C6F64;--accent:#D8A657;--accent-strong:#E3B76E;--accent-ink:#282828;}",
+  },
+];
+
 const FONT_OPTIONS = [
-  { value: "default", label: "Outfit + Inter (Default)" },
+  { value: "default", label: null }, // label diisi di komponen (perlu terjemahan)
   { value: "inter", label: "Inter" },
   { value: "applemusic", label: "Apple Music" },
   { value: "roboto", label: "Roboto" },
@@ -39,22 +71,9 @@ const FONT_OPTIONS = [
   { value: "systemui", label: "System UI" },
 ];
 
-const VISUALIZER_STYLES = [
-  { value: "lcd", label: "LCD" },
-  { value: "pixels", label: "Pixels" },
-  { value: "particles", label: "Particles" },
-  { value: "unknown", label: "Unknown Pleasures" },
-  { value: "butterchurn", label: "Butterchurn (Milkdrop)" },
-  { value: "kawarp", label: "Kawarp" },
-];
+const LYRIC_SIZES = ["sm", "md", "lg", "xl", "max"];
 
-const VISUALIZER_PRESETS = [
-  { value: "auto", label: "Otomatis" },
-  { value: "ocean", label: "Ocean Surface" },
-  { value: "martian", label: "Martian" },
-  { value: "sunset", label: "Sunset" },
-  { value: "kaleido", label: "Kaleidoscope" },
-];
+const cx = (...parts) => parts.filter(Boolean).join(" ");
 
 function downloadJson(filename, data) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -68,78 +87,267 @@ function downloadJson(filename, data) {
   setTimeout(() => URL.revokeObjectURL(url), 400);
 }
 
-function SettingSection({ title, children, desc }) {
+/* ------------------------------------------------------------------ */
+/* Building blocks                                                     */
+/* ------------------------------------------------------------------ */
+
+function Group({ title, desc, note, children }) {
   return (
-    <section className="cosmicx-settings-section">
-      <h2 className="cosmicx-settings-title">{title}</h2>
-      {desc && <p className="cosmicx-settings-desc">{desc}</p>}
-      <div className="cosmicx-settings-group">{children}</div>
+    <section className="st-group">
+      {title ? <h2 className="st-group-title">{title}</h2> : null}
+      {desc ? <p className="st-group-desc">{desc}</p> : null}
+      <div className="st-card">{children}</div>
+      {note ? (
+        <p className="st-note"><Info size={16} aria-hidden="true" /><span>{note}</span></p>
+      ) : null}
     </section>
   );
 }
 
-function ToggleRow({ label, hint, checked, onChange }) {
-  const { settings } = useUI();
-  return (
-    <div className="cosmicx-settings-row">
-      <div><div className="label">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
-      <span className={`cosmicx-switch ${checked ? "on" : ""}`} onClick={() => onChange(!checked)} role="switch" aria-checked={checked} tabIndex={0}
-        onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); onChange(!checked); } }}>
-        <span className="knob" />
-      </span>
-    </div>
-  );
+function SubLabel({ children }) {
+  return <div className="st-sublabel">{children}</div>;
 }
 
-function SelectRow({ label, hint, value, options, onChange }) {
-  const { settings } = useUI();
+function Row({ id, label, hint, hintError, children, inline, stack, indent, disabled, onClick, className }) {
   return (
-    <div className="cosmicx-settings-row">
-      <div><div className="label">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
-      <CustomSelect className="cosmicx-settings-select" value={value} options={options} onChange={onChange} aria-label={settings.language === "en" ? label : undefined} />
-    </div>
-  );
-}
-
-function SliderRow({ label, hint, value, min, max, step, onChange, format }) {
-  return (
-    <div className="cosmicx-settings-row">
-      <div><div className="label">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="cosmicx-range" />
-        <span className="font-mono" style={{ fontSize: 12, minWidth: 52, textAlign: "right", color: "var(--ink-faint)" }}>{format ? format(value) : value}</span>
+    <div
+      className={cx("st-row", inline && "is-inline", stack && "is-stack", indent && "is-indent", disabled && "is-disabled", onClick && "is-click", className)}
+      onClick={onClick}
+    >
+      <div className="st-row-text">
+        <div className="st-label" id={id ? `${id}-l` : undefined}>{label}</div>
+        {hint ? <div className="st-hint" id={id ? `${id}-h` : undefined}>{hint}</div> : null}
+        {hintError ? <div className="st-hint is-error" role="alert">{hintError}</div> : null}
       </div>
+      {children != null ? <div className="st-control">{children}</div> : null}
     </div>
   );
 }
 
-function TextRow({ label, hint, value, onChange, type = "text", placeholder, mono }) {
+function ToggleRow({ label, hint, checked, onChange, indent, disabled }) {
+  const id = useId();
+  const flip = () => { if (!disabled) onChange(!checked); };
   return (
-    <div className="cosmicx-settings-row">
-      <div><div className="label">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
-      <input
-        className={`cosmicx-settings-input ${mono ? "mono" : ""}`}
-        type={type}
-        value={value ?? ""}
-        placeholder={placeholder}
-        autoComplete="off"
-        spellCheck={false}
-        onChange={(e) => onChange(e.target.value)}
-      />
+    <Row id={id} label={label} hint={hint} inline indent={indent} disabled={disabled} onClick={flip}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={!!checked}
+        aria-labelledby={`${id}-l`}
+        aria-describedby={hint ? `${id}-h` : undefined}
+        disabled={disabled}
+        className={cx("st-switch", checked && "is-on")}
+        onClick={(e) => { e.stopPropagation(); flip(); }}
+      >
+        <span className="st-knob" />
+      </button>
+    </Row>
+  );
+}
+
+function SliderRow({ label, hint, value, min, max, step, onChange, format, indent, disabled }) {
+  const id = useId();
+  const v = Number.isFinite(value) ? value : min;
+  const pct = max > min ? Math.min(100, Math.max(0, ((v - min) / (max - min)) * 100)) : 0;
+  const shown = format ? format(v) : v;
+  return (
+    <Row id={id} label={label} hint={hint} indent={indent} disabled={disabled}>
+      <div className="st-slider">
+        <input
+          type="range"
+          className="st-range"
+          min={min} max={max} step={step} value={v}
+          disabled={disabled}
+          style={{ "--p": `${pct}%` }}
+          aria-labelledby={`${id}-l`}
+          aria-describedby={hint ? `${id}-h` : undefined}
+          aria-valuetext={String(shown)}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+        <output className="st-value">{shown}</output>
+      </div>
+    </Row>
+  );
+}
+
+function Segmented({ value, options, onChange, labelledBy, describedBy }) {
+  const refs = useRef([]);
+  const found = options.findIndex((o) => o.value === value);
+  const current = found < 0 ? 0 : found;
+  const move = (dir) => {
+    const next = (current + dir + options.length) % options.length;
+    onChange(options[next].value);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div
+      className="st-seg"
+      role="radiogroup"
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); move(1); }
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+      }}
+    >
+      {options.map((o, i) => (
+        <button
+          key={o.value}
+          ref={(el) => { refs.current[i] = el; }}
+          type="button"
+          role="radio"
+          aria-checked={found === i}
+          tabIndex={i === current ? 0 : -1}
+          className={cx("st-seg-btn", found === i && "is-on")}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }
+
+function SegRow({ label, hint, value, options, onChange, indent }) {
+  const id = useId();
+  return (
+    <Row id={id} label={label} hint={hint} indent={indent}>
+      <Segmented value={value} options={options} onChange={onChange} labelledBy={`${id}-l`} describedBy={hint ? `${id}-h` : undefined} />
+    </Row>
+  );
+}
+
+function SelectRow({ label, hint, value, options, onChange, indent }) {
+  const id = useId();
+  return (
+    <Row id={id} label={label} hint={hint} indent={indent}>
+      <CustomSelect className="st-select" value={value} options={options} onChange={onChange} />
+    </Row>
+  );
+}
+
+const Btn = React.forwardRef(function Btn({ tone, icon: Icon, className, children, ...rest }, ref) {
+  return (
+    <button ref={ref} type="button" {...rest} className={cx("st-btn", tone && `is-${tone}`, className)}>
+      {Icon ? <Icon size={15} aria-hidden="true" /> : null}
+      {children}
+    </button>
+  );
+});
+
+function ActionRow({ label, hint, actions }) {
+  const id = useId();
+  return (
+    <Row id={id} label={label} hint={hint} inline className="is-actions">
+      <div className="st-actions">
+        {actions.map((a, i) => (
+          <Btn key={i} tone={a.tone} icon={a.icon} disabled={a.disabled} onClick={a.onClick}>{a.text}</Btn>
+        ))}
+      </div>
+    </Row>
+  );
+}
+
+// Tombol berbahaya: klik pertama minta konfirmasi, supaya tidak terhapus karena salah pencet.
+function DangerRow({ label, hint, buttonText, confirmText, cancelText, onConfirm }) {
+  const id = useId();
+  const [armed, setArmed] = useState(false);
+  const cancelRef = useRef(null);
+  useEffect(() => {
+    if (!armed) return undefined;
+    cancelRef.current?.focus();
+    const timer = setTimeout(() => setArmed(false), 8000);
+    return () => clearTimeout(timer);
+  }, [armed]);
+  return (
+    <Row id={id} label={label} hint={hint} inline className="is-actions">
+      <div className="st-actions">
+        {armed ? (
+          <>
+            <Btn ref={cancelRef} onClick={() => setArmed(false)}>{cancelText}</Btn>
+            <Btn tone="danger-solid" onClick={() => { setArmed(false); onConfirm(); }}>{confirmText}</Btn>
+          </>
+        ) : (
+          <Btn tone="danger" onClick={() => setArmed(true)}>{buttonText}</Btn>
+        )}
+      </div>
+    </Row>
+  );
+}
+
+// Bagian "Lanjutan": disembunyikan dulu supaya halaman tidak terasa penuh.
+function Disclosure({ title, hint, defaultOpen = false, children }) {
+  const id = useId();
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className={cx("st-disc", open && "is-open")}>
+      <button type="button" className="st-disc-head" aria-expanded={open} aria-controls={`${id}-p`} onClick={() => setOpen((o) => !o)}>
+        <span className="st-row-text">
+          <span className="st-label">{title}</span>
+          {hint ? <span className="st-hint">{hint}</span> : null}
+        </span>
+        <ChevronDown size={18} className="st-chev" aria-hidden="true" />
+      </button>
+      {open ? <div className="st-disc-body" id={`${id}-p`}>{children}</div> : null}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Theme picker                                                        */
+/* ------------------------------------------------------------------ */
+
+function ThemeArt({ p }) {
+  return (
+    <span className="st-art" style={{ "--a-bg": p.bg, "--a-panel": p.panel, "--a-ink": p.ink, "--a-accent": p.accent }}>
+      <i className="st-art-side" />
+      <i className="st-art-title" />
+      <i className="st-art-line" />
+      <i className="st-art-line is-short" />
+      <i className="st-art-pill" />
+    </span>
+  );
+}
+
+function ThemeTile({ name, active, onClick, children, dashed }) {
+  return (
+    <button type="button" className={cx("st-theme", active && "is-active", dashed && "is-dashed")} aria-pressed={active} onClick={onClick}>
+      <span className="st-theme-art">{children}</span>
+      <span className="st-theme-name">
+        <span>{name}</span>
+        {active ? <Check size={14} aria-hidden="true" /> : null}
+      </span>
+    </button>
+  );
+}
+
+function ThemeGrid({ title, action, children }) {
+  return (
+    <div className="st-theme-block">
+      <div className="st-theme-head">
+        <span className="st-sublabel is-plain">{title}</span>
+        {action}
+      </div>
+      <div className="st-theme-grid">{children}</div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Font (lanjutan)                                                     */
+/* ------------------------------------------------------------------ */
 
 function FontUrlRow({ value, onCommit, tt }) {
+  const id = useId();
   const [draft, setDraft] = useState(value || "");
   const [error, setError] = useState("");
-  React.useEffect(() => { setDraft(value || ""); setError(""); }, [value]);
+  useEffect(() => { setDraft(value || ""); setError(""); }, [value]);
 
   const reasons = {
-    invalid: tt("URL tidak valid.", "Invalid URL."),
-    insecure: tt("Gunakan URL https://.", "Use an https:// URL."),
+    invalid: tt("Link tidak valid.", "That link isn't valid."),
+    insecure: tt("Link harus diawali https://", "The link must start with https://"),
     paid: tt(
-      "Situs font berbayar (mis. MyFonts, Fonts.com, Adobe Fonts) tidak didukung. Pakai sumber gratis.",
+      "Situs font berbayar (mis. MyFonts, Fonts.com, Adobe Fonts) belum didukung. Pakai sumber gratis.",
       "Paid font sites (e.g. MyFonts, Fonts.com, Adobe Fonts) aren't supported. Use a free source."
     ),
   };
@@ -154,37 +362,39 @@ function FontUrlRow({ value, onCommit, tt }) {
   };
 
   return (
-    <div className="cosmicx-settings-row">
-      <div>
-        <div className="label">{tt("Font dari URL (gratis)", "Font from URL (free)")}</div>
-        <div className="hint">
-          {tt(
-            `Tempel link CSS atau file font (.woff2/.woff/.ttf/.otf) dari sumber gratis: ${FREE_FONT_SOURCES}. Font berbayar tidak didukung.`,
-            `Paste a CSS link or font file (.woff2/.woff/.ttf/.otf) from a free source: ${FREE_FONT_SOURCES}. Paid fonts aren't supported.`
-          )}
-        </div>
-        {error && <div className="hint" style={{ color: "var(--danger, #e5484d)" }}>{error}</div>}
-      </div>
+    <Row
+      id={id}
+      label={tt("Font dari link", "Font from a link")}
+      hint={tt(
+        `Tempel link font gratis, misalnya dari ${FREE_FONT_SOURCES}. Font berbayar tidak didukung.`,
+        `Paste a link to a free font, for example from ${FREE_FONT_SOURCES}. Paid fonts aren't supported.`
+      )}
+      hintError={error}
+    >
       <input
-        className="cosmicx-settings-input mono"
+        className="st-input is-mono"
         type="url"
         value={draft}
         placeholder={FONT_URL_PLACEHOLDER}
         autoComplete="off"
         spellCheck={false}
+        aria-labelledby={`${id}-l`}
+        aria-describedby={`${id}-h`}
         onChange={(e) => { setDraft(e.target.value); if (error) setError(""); }}
         onBlur={commit}
         onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
       />
-    </div>
+    </Row>
   );
 }
 
 function LocalFontRows({ localFont, onActivate, tt, pushToast }) {
+  const idFile = useId();
+  const idName = useId();
   const fileRef = useRef(null);
   const [draft, setDraft] = useState(localFont?.kind === "installed" ? localFont.name : "");
   const [warn, setWarn] = useState(false);
-  React.useEffect(() => {
+  useEffect(() => {
     setDraft(localFont?.kind === "installed" ? localFont.name : "");
     setWarn(false);
   }, [localFont]);
@@ -201,7 +411,7 @@ function LocalFontRows({ localFont, onActivate, tt, pushToast }) {
       const msgs = {
         type: tt("Format harus .woff2, .woff, .ttf, atau .otf.", "File must be .woff2, .woff, .ttf or .otf."),
         size: tt(`Ukuran file maksimal ${Math.round(MAX_FONT_FILE_BYTES / 1048576)} MB.`, `Max file size is ${Math.round(MAX_FONT_FILE_BYTES / 1048576)} MB.`),
-        storage: tt("Gagal menyimpan font di perangkat.", "Couldn't store the font on this device."),
+        storage: tt("Font gagal disimpan di perangkat ini.", "Couldn't store the font on this device."),
       };
       pushToast(msgs[err?.message] || tt("File font tidak valid.", "Invalid font file."));
     }
@@ -217,66 +427,51 @@ function LocalFontRows({ localFont, onActivate, tt, pushToast }) {
 
   return (
     <>
-      <div className="cosmicx-settings-row">
-        <div>
-          <div className="label">{tt("Font dari file lokal", "Font from local file")}</div>
-          <div className="hint">
-            {localFont?.kind === "file"
-              ? tt(`Dipakai: ${localFont.name}. Disimpan di perangkat ini saja.`, `In use: ${localFont.name}. Stored on this device only.`)
-              : tt("Pilih file .woff2/.woff/.ttf/.otf dari perangkat kamu. Disimpan di perangkat ini saja.", "Pick a .woff2/.woff/.ttf/.otf file from your device. Stored on this device only.")}
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+      <Row
+        id={idFile}
+        label={tt("Font dari file", "Font from a file")}
+        hint={localFont?.kind === "file"
+          ? tt(`Sedang dipakai: ${localFont.name}. Hanya tersimpan di perangkat ini.`, `In use: ${localFont.name}. Stored on this device only.`)
+          : tt("Pilih file font (.ttf, .otf, .woff, .woff2) dari perangkatmu. Hanya tersimpan di perangkat ini.", "Choose a font file (.ttf, .otf, .woff, .woff2) from your device. Stored on this device only.")}
+        inline
+        className="is-actions"
+      >
+        <div className="st-actions">
           <input ref={fileRef} type="file" accept={FONT_FILE_ACCEPT} onChange={onPickFile} hidden />
-          <button className="cosmicx-btn-ghost sm" onClick={() => fileRef.current?.click()}>
-            <FileUp size={14} />{tt("Pilih file", "Choose file")}
-          </button>
-          {localFont?.kind === "file" && (
-            <button className="cosmicx-btn-danger sm" onClick={clearLocalFont}>{tt("Hapus", "Remove")}</button>
-          )}
+          <Btn icon={FileUp} onClick={() => fileRef.current?.click()}>{tt("Pilih file", "Choose file")}</Btn>
+          {localFont?.kind === "file" ? <Btn tone="danger" onClick={clearLocalFont}>{tt("Lepas", "Remove")}</Btn> : null}
         </div>
-      </div>
-      <div className="cosmicx-settings-row">
-        <div>
-          <div className="label">{tt("Font terpasang di perangkat", "Font installed on device")}</div>
-          <div className="hint">
-            {tt("Ketik nama font yang sudah terpasang di sistem (mis. Segoe UI, Helvetica Neue, Menlo).", "Type the name of a font already installed on your system (e.g. Segoe UI, Helvetica Neue, Menlo).")}
-          </div>
-          {warn && (
-            <div className="hint" style={{ color: "var(--danger, #e5484d)" }}>
-              {tt("Font ini sepertinya tidak terpasang di perangkat ini, jadi tampilan memakai font cadangan.", "This font doesn't seem to be installed on this device, so a fallback font is shown.")}
-            </div>
-          )}
-        </div>
+      </Row>
+      <Row
+        id={idName}
+        label={tt("Font yang sudah ada di perangkat", "Font already on your device")}
+        hint={tt("Ketik nama font yang terpasang di komputer atau HP-mu, misalnya Segoe UI atau Helvetica Neue.", "Type the name of a font installed on your computer or phone, for example Segoe UI or Helvetica Neue.")}
+        hintError={warn ? tt("Font ini sepertinya belum terpasang di perangkat ini, jadi dipakai font cadangan.", "This font doesn't seem to be installed on this device, so a fallback font is used.") : null}
+      >
         <input
-          className="cosmicx-settings-input"
+          className="st-input"
           type="text"
           value={draft}
           placeholder="Segoe UI"
           autoComplete="off"
           spellCheck={false}
+          aria-labelledby={`${idName}-l`}
+          aria-describedby={`${idName}-h`}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commitInstalled}
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
         />
-      </div>
+      </Row>
     </>
   );
 }
 
-function ActionRow({ label, hint, tone = "ghost", buttonText, onAction, disabled, icon: Icon }) {
-  const cls = tone === "danger" ? "cosmicx-btn-danger" : "cosmicx-btn-ghost";
-  return (
-    <div className="cosmicx-settings-row">
-      <div><div className="label">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
-      <button className={`${cls} sm`} disabled={disabled} onClick={onAction}>{Icon ? <Icon size={14} /> : null}{buttonText}</button>
-    </div>
-  );
-}
+/* ------------------------------------------------------------------ */
+/* Equalizer                                                           */
+/* ------------------------------------------------------------------ */
 
 function matchPreset(bands) {
-  const entries = Object.entries(EQ_PRESETS);
-  for (const [key, vals] of entries) {
+  for (const [key, vals] of Object.entries(EQ_PRESETS)) {
     if (vals.every((v, i) => v === (bands?.[i] ?? 0))) return key;
   }
   return "custom";
@@ -294,44 +489,70 @@ function EqualizerPanel({ eq, onChange, tt }) {
     onChange({ ...eq, preset: key, bands: [...(EQ_PRESETS[key] || EQ_PRESETS.flat)] });
   };
   const presetOptions = [
-    { value: "flat", label: "Flat" },
-    { value: "bass", label: "Bass Boost" },
-    { value: "treble", label: "Treble Boost" },
+    { value: "flat", label: tt("Normal (Flat)", "Flat") },
+    { value: "bass", label: tt("Penguat bass", "Bass boost") },
+    { value: "treble", label: tt("Penguat treble", "Treble boost") },
     { value: "vocal", label: tt("Vokal", "Vocal") },
     { value: "electronic", label: tt("Elektronik", "Electronic") },
-    { value: "custom", label: "Custom" },
+    { value: "custom", label: tt("Atur sendiri", "Custom") },
   ];
   const freqLabel = (hz) => (hz >= 1000 ? `${hz / 1000}k` : `${hz}`);
+  const sign = (n) => (n > 0 ? "+" : "");
 
   return (
     <>
-      <ToggleRow label={tt("Aktifkan equalizer", "Enable equalizer")} hint={tt("Sesuaikan karakter suara pemutaran", "Fine-tune playback sound")} checked={eq.enabled} onChange={(v) => onChange({ ...eq, enabled: v })} />
-      <SelectRow label="Preset" value={eq.preset || matchPreset(bands)} onChange={setPreset} options={presetOptions} />
-      <SliderRow label="Preamp" value={eq.preamp || 0} min={-12} max={12} step={1}
-        onChange={(v) => onChange({ ...eq, preamp: v })} format={(v) => `${v > 0 ? "+" : ""}${v}dB`} />
-      <div className="cosmicx-settings-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 10, opacity: eq.enabled ? 1 : 0.45 }}>
-        <div className="label">{tt("Band frekuensi", "Frequency bands")}</div>
-        <div className="cosmicx-eq-bands">
-          {EQ_BANDS_HZ.map((hz, i) => (
-            <div className="cosmicx-eq-band" key={hz}>
-              <span className="cosmicx-eq-val font-mono">{(bands[i] ?? 0) > 0 ? "+" : ""}{bands[i] ?? 0}</span>
-              <input
-                type="range" className="cosmicx-eq-slider" min={-12} max={12} step={1}
-                value={bands[i] ?? 0} disabled={!eq.enabled}
-                onChange={(e) => setBand(i, Number(e.target.value))}
-                aria-label={`${freqLabel(hz)}Hz`}
-                orient="vertical"
-              />
-              <span className="cosmicx-eq-freq font-mono">{freqLabel(hz)}</span>
+      <ToggleRow
+        label={tt("Aktifkan equalizer", "Turn on equalizer")}
+        hint={tt("Atur karakter suara: bass, vokal, dan treble.", "Shape the sound: bass, vocals and treble.")}
+        checked={!!eq.enabled}
+        onChange={(v) => onChange({ ...eq, enabled: v })}
+      />
+      {eq.enabled ? (
+        <>
+          <SelectRow label={tt("Gaya suara", "Sound preset")} value={eq.preset || matchPreset(bands)} onChange={setPreset} options={presetOptions} />
+          <SliderRow
+            label={tt("Volume dasar (preamp)", "Base volume (preamp)")}
+            hint={tt("Turunkan kalau suara pecah setelah menaikkan bass atau treble.", "Lower this if the sound distorts after boosting bass or treble.")}
+            value={eq.preamp || 0} min={-12} max={12} step={1}
+            onChange={(v) => onChange({ ...eq, preamp: v })}
+            format={(v) => `${sign(v)}${v} dB`}
+          />
+          <div className="st-row is-stack">
+            <div className="st-row-text"><div className="st-label">{tt("Atur per frekuensi", "Adjust by frequency")}</div></div>
+            <div className="st-eq" role="group" aria-label={tt("Band frekuensi", "Frequency bands")}>
+              <div className="st-eq-bands">
+                {EQ_BANDS_HZ.map((hz, i) => (
+                  <div className="st-eq-band" key={hz}>
+                    <span className="st-eq-val">{sign(bands[i] ?? 0)}{bands[i] ?? 0}</span>
+                    <input
+                      type="range" className="st-eq-slider" min={-12} max={12} step={1}
+                      value={bands[i] ?? 0}
+                      onChange={(e) => setBand(i, Number(e.target.value))}
+                      aria-label={`${freqLabel(hz)} Hz`}
+                      orient="vertical"
+                    />
+                    <span className="st-eq-freq">{freqLabel(hz)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="st-eq-scale" aria-hidden="true">
+                <span>{tt("Bass", "Bass")}</span><span>{tt("Vokal", "Mid")}</span><span>{tt("Treble", "Treble")}</span>
+              </div>
             </div>
-          ))}
-        </div>
-      </div>
-      <ActionRow label={tt("Reset equalizer", "Reset equalizer")} buttonText={tt("Reset", "Reset")} icon={RotateCcw}
-        onAction={() => onChange({ enabled: eq.enabled, preset: "flat", preamp: 0, bands: [...EQ_PRESETS.flat] })} />
+          </div>
+          <ActionRow
+            label={tt("Kembalikan equalizer ke normal", "Reset equalizer")}
+            actions={[{ text: tt("Reset", "Reset"), icon: RotateCcw, onClick: () => onChange({ enabled: eq.enabled, preset: "flat", preamp: 0, bands: [...EQ_PRESETS.flat] }) }]}
+          />
+        </>
+      ) : null}
     </>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Page                                                                */
+/* ------------------------------------------------------------------ */
 
 export function SettingsPage() {
   const { settings, updateSettings, resetSettings, authUser, logout, loggingOut, pushToast, t } = useUI();
@@ -341,12 +562,16 @@ export function SettingsPage() {
   const [tab, setTab] = useState(() => {
     try {
       const want = window.sessionStorage.getItem("cosmicx.settingsTab");
-      if (want) { window.sessionStorage.removeItem("cosmicx.settingsTab"); return want; }
+      if (want) {
+        window.sessionStorage.removeItem("cosmicx.settingsTab");
+        if (TAB_IDS.includes(want)) return want;
+      }
     } catch {}
     return "appearance";
   });
   const fileInputRef = useRef(null);
   const importModeRef = useRef("backup");
+  const tabRefs = useRef({});
 
   const tt = useMemo(() => {
     const en = settings.language === "en";
@@ -357,9 +582,10 @@ export function SettingsPage() {
 
   const tabs = [
     { id: "appearance", label: tt("Tampilan", "Appearance"), icon: Palette },
-    { id: "interface", label: tt("Antarmuka", "Interface"), icon: LayoutPanelLeft },
+    { id: "player", label: tt("Pemutar", "Player"), icon: Disc3 },
+    { id: "interface", label: tt("Beranda & Menu", "Home & Menus"), icon: LayoutPanelLeft },
     { id: "audio", label: "Audio", icon: Speaker },
-    { id: "system", label: tt("Sistem", "System"), icon: Cog },
+    { id: "system", label: tt("Akun & Data", "Account & Data"), icon: UserRound },
   ];
 
   if (!authUser) {
@@ -367,6 +593,8 @@ export function SettingsPage() {
   }
 
   const eq = settings.equalizer || { enabled: false, preset: "flat", preamp: 0, bands: [...EQ_PRESETS.flat] };
+
+  /* ---------- data actions ---------- */
 
   const openImport = (mode) => {
     importModeRef.current = mode;
@@ -382,34 +610,36 @@ export function SettingsPage() {
       if (importModeRef.current === "settings") {
         if (!json || typeof json !== "object") throw new Error("bad");
         updateSettings(json);
-        pushToast(tt("Setting diimpor", "Settings imported"));
+        pushToast(tt("Pengaturan dipulihkan", "Settings restored"));
       } else {
         const patch = {};
         if (json.settings && typeof json.settings === "object") Object.assign(patch, json.settings);
         if (json.theme) patch.theme = json.theme;
         updateSettings(patch);
-        pushToast(tt("Backup dipulihkan (setting diterapkan)", "Backup restored (settings applied)"));
+        pushToast(tt("Cadangan dipulihkan (bagian pengaturan)", "Backup restored (settings part)"));
       }
     } catch {
-      pushToast(tt("File backup tidak valid", "Invalid backup file"));
+      pushToast(tt("File cadangan tidak valid", "Invalid backup file"));
     }
   };
 
   const exportBackup = () => {
+    // `liked` di player berupa Set; Set tidak ikut tersimpan oleh JSON.stringify, jadi diubah ke array dulu.
+    const likedList = player?.liked instanceof Set ? Array.from(player.liked) : (Array.isArray(player?.liked) ? player.liked : []);
     downloadJson(`cosmicx-backup-${new Date().toISOString().slice(0, 10)}.json`, {
       app: "cosmicx",
       version: 1,
       exportedAt: new Date().toISOString(),
       settings,
       playlists: player?.playlists || [],
-      liked: player?.liked || [],
+      liked: likedList,
       history: Array.isArray(player?.history) ? player.history.slice(0, 200) : [],
     });
-    pushToast(tt("Backup diekspor", "Backup exported"));
+    pushToast(tt("Cadangan disimpan", "Backup saved"));
   };
   const exportAllSettings = () => {
     downloadJson(`cosmicx-settings-${new Date().toISOString().slice(0, 10)}.json`, settings);
-    pushToast(tt("Semua setting diekspor", "All settings exported"));
+    pushToast(tt("Pengaturan disimpan", "Settings saved"));
   };
 
   const clearCache = () => {
@@ -422,7 +652,7 @@ export function SettingsPage() {
       }
       keys.forEach((k) => { localStorage.removeItem(k); n++; });
     } catch {}
-    pushToast(n ? tt(`Cache dibersihkan (${n})`, `Cache cleared (${n})`) : tt("Cache sudah bersih", "Cache already clean"));
+    pushToast(n ? tt(`Data sementara dibersihkan (${n})`, `Temporary data cleared (${n})`) : tt("Tidak ada data sementara", "No temporary data to clear"));
   };
 
   const resetLocalData = () => {
@@ -434,366 +664,556 @@ export function SettingsPage() {
       }
       keys.forEach((k) => localStorage.removeItem(k));
     } catch {}
-    pushToast(tt("Data lokal dihapus, memuat ulang…", "Local data cleared, reloading…"));
+    pushToast(tt("Data di perangkat dihapus, memuat ulang…", "Device data cleared, reloading…"));
     setTimeout(() => window.location.reload(), 900);
   };
 
   const clearCloudData = async () => {
-    try { await Api.resetSettings(); pushToast(tt("Data awan dibersihkan", "Cloud data cleared")); }
-    catch { pushToast(tt("Gagal membersihkan data awan", "Failed to clear cloud data")); }
+    try { await Api.resetSettings(); pushToast(tt("Pengaturan di akun dihapus", "Account settings deleted")); }
+    catch { pushToast(tt("Gagal menghapus pengaturan di akun", "Couldn't delete account settings")); }
   };
 
-  const applyCommunityTheme = (css) => {
-    updateSettings({ theme: "custom", customThemeCss: css });
-  };
-  const unapplyCommunityTheme = () => {
-    updateSettings({ theme: "black", customThemeCss: "" });
-  };
+  /* ---------- theme ---------- */
 
-  const communityThemes = [
-    {
-      id: "nord", name: "Nordic",
-      css: ":root{--bg:#2E3440;--bg-elev:#3B4252;--bg-elev-2:#434C5E;--bg-elev-3:#4C566A;--line:#4C566A;--line-soft:#3B4252;--ink:#ECEFF4;--ink-dim:#D8DEE9;--ink-faint:#7B88A1;--accent:#88C0D0;--accent-strong:#8FBCBB;--accent-ink:#2E3440;}",
-    },
-    {
-      id: "rosepine", name: "Rosé Pine",
-      css: ":root{--bg:#191724;--bg-elev:#1F1D2E;--bg-elev-2:#26233A;--bg-elev-3:#302C46;--line:#403D52;--line-soft:#26233A;--ink:#E0DEF4;--ink-dim:#908CAA;--ink-faint:#6E6A86;--accent:#C4A7E7;--accent-strong:#DFCCF3;--accent-ink:#191724;}",
-    },
-    {
-      id: "gruvbox", name: "Gruvbox",
-      css: ":root{--bg:#282828;--bg-elev:#32302F;--bg-elev-2:#3C3836;--bg-elev-3:#504945;--line:#504945;--line-soft:#3C3836;--ink:#FBF1C7;--ink-dim:#BDAE93;--ink-faint:#7C6F64;--accent:#D8A657;--accent-strong:#E3B76E;--accent-ink:#282828;}",
-    },
+  const activeCommunity = settings.theme === "custom" ? COMMUNITY_THEMES.find((c) => c.css === settings.customThemeCss) : null;
+  const applyCommunityTheme = (css) => updateSettings({ theme: "custom", customThemeCss: css });
+  const unapplyCommunityTheme = () => updateSettings({ theme: "black", customThemeCss: "" });
+
+  const fontOptions = FONT_OPTIONS.map((o) => (o.value === "default" ? { ...o, label: tt("Outfit + Inter (bawaan)", "Outfit + Inter (default)") } : o));
+  const fontIsDefault = (settings.fontFamily || "default") === "default" && !settings.fontUrl && !localFont && (Number(settings.fontScale) || 100) === 100;
+  const customFontActive = !!settings.fontUrl || !!localFont;
+
+  const formatOptions = [
+    { value: "flac", label: "FLAC" },
+    { value: "opus", label: "Opus" },
+    { value: "aac", label: "AAC" },
   ];
+  const formatHints = {
+    flac: tt("FLAC: kualitas terbaik tanpa kompresi yang menghilangkan detail (lossless). Ukurannya besar, jadi paling banyak memakai kuota.", "FLAC: the best quality, with no detail lost (lossless). Files are large, so it uses the most data."),
+    opus: tt("Opus: hemat kuota dengan kualitas yang tetap bagus.", "Opus: saves data while still sounding good."),
+    aac: tt("AAC: seimbang antara kualitas dan ukuran, didukung hampir semua perangkat.", "AAC: a balance of quality and size, supported on almost every device."),
+  };
+
+  const tiltSpeedLabel = (v) => (v < 150 ? tt("Cepat", "Fast") : v < 350 ? tt("Sedang", "Medium") : tt("Lambat", "Slow"));
+  const lyricLabels = [tt("Kecil", "Small"), tt("Sedang", "Medium"), tt("Besar", "Large"), tt("Sangat besar", "Extra large"), tt("Maksimal (±3 baris)", "Max (~3 lines)")];
+  const pitchOk = pitchSupported();
+  const sec = (v) => tt(`${v} dtk`, `${v}s`);
+
+  /* ---------- tabs ---------- */
 
   const renderAppearance = () => (
     <>
-      <SettingSection title={tt("Bahasa", "Language")}>
-        <SelectRow
-          label={tt("Bahasa Aplikasi", "App Language")}
-          hint={tt("Mengubah semua teks di aplikasi", "Changes all text throughout the app")}
+      <Group title={tt("Bahasa", "Language")}>
+        <SegRow
+          label={tt("Bahasa aplikasi", "App language")}
+          hint={tt("Mengubah semua teks di aplikasi.", "Changes all the text in the app.")}
           value={settings.language || "en"}
           onChange={set("language")}
-          options={[
-            { value: "id", label: "Bahasa Indonesia" },
-            { value: "en", label: "English" },
-          ]}
+          options={[{ value: "id", label: "Bahasa Indonesia" }, { value: "en", label: "English" }]}
         />
-      </SettingSection>
+      </Group>
 
-      <SettingSection title={tt("Tema", "Theme")}>
-        <div className="cosmicx-themes-grid">
-          {[
-            ["system", tt("Sistem", "System")],
-            ["black", "Black"],
-            ["white", "White"],
-            ["premium", "✦ Premium"],
-            ["ocean", "Ocean"],
-            ["purple", "Purple"],
-            ["mocha", "Mocha"],
-            ["macchiato", "Macchiato"],
-            ["frappe", "Frappé"],
-            ["latte", "Latte"],
-            ["halloween", "🎃 Halloween"],
-            ["salmon", "Salmon"],
-            ["custom", tt("Kustom", "Custom")],
-          ].map(([value, label]) => (
-            <button key={value} className={`cosmicx-theme-card ${settings.theme === value ? "active" : ""}`} onClick={() => set("theme")(value)}>
-              <span className="cosmicx-theme-swatch">
-                {(THEME_SWATCHES[value] || ["var(--bg)", "var(--accent)", "var(--ink)"]).map((c, i) => (
-                  <i key={i} style={{ background: c }} />
-                ))}
+      <Group
+        title={tt("Tema", "Theme")}
+        desc={tt(
+          "Pilih warna aplikasi. Kalau layar gelap terasa menyilaukan, coba Mocha atau Frappé yang lebih lembut. Tema terang cocok di ruangan yang terang.",
+          "Choose the app's colors. If dark mode feels harsh, try Mocha or Frappé, which are softer. Light themes work well in bright rooms."
+        )}
+      >
+        <div className="st-theme-wrap">
+          <ThemeGrid title={tt("Gelap", "Dark")}>
+            {DARK_THEMES.map((id) => (
+              <ThemeTile key={id} name={THEME_NAMES[id]} active={settings.theme === id} onClick={() => set("theme")(id)}>
+                <ThemeArt p={THEME_PREVIEW[id]} />
+              </ThemeTile>
+            ))}
+          </ThemeGrid>
+          <ThemeGrid title={tt("Terang", "Light")}>
+            {LIGHT_THEMES.map((id) => (
+              <ThemeTile key={id} name={THEME_NAMES[id]} active={settings.theme === id} onClick={() => set("theme")(id)}>
+                <ThemeArt p={THEME_PREVIEW[id]} />
+              </ThemeTile>
+            ))}
+          </ThemeGrid>
+          <ThemeGrid
+            title={tt("Tema komunitas", "Community themes")}
+            action={activeCommunity ? <Btn className="is-small" onClick={unapplyCommunityTheme}>{tt("Lepas tema", "Remove theme")}</Btn> : null}
+          >
+            {COMMUNITY_THEMES.map((th) => (
+              <ThemeTile key={th.id} name={th.name} active={activeCommunity?.id === th.id} onClick={() => applyCommunityTheme(th.css)}>
+                <ThemeArt p={th.preview} />
+              </ThemeTile>
+            ))}
+          </ThemeGrid>
+          <ThemeGrid title={tt("Lainnya", "More")}>
+            <ThemeTile name={tt("Ikuti perangkat", "Match device")} active={settings.theme === "system"} onClick={() => set("theme")("system")}>
+              <span className="st-art-split">
+                <ThemeArt p={THEME_PREVIEW.black} />
+                <span className="st-art-half"><ThemeArt p={THEME_PREVIEW.white} /></span>
               </span>
-              <span className="cosmicx-theme-card-name">
-                {label}
-                {settings.theme === value && <Check size={14} className="cosmicx-theme-check" />}
-              </span>
-            </button>
-          ))}
+            </ThemeTile>
+            <ThemeTile
+              name={tt("Buat sendiri", "Your own")}
+              dashed
+              active={settings.theme === "custom" && !activeCommunity}
+              onClick={() => set("theme")("custom")}
+            >
+              <ThemeArt p={{ bg: "var(--bg)", panel: "var(--bg-elev-2)", ink: "var(--ink)", accent: "var(--accent)" }} />
+            </ThemeTile>
+          </ThemeGrid>
         </div>
-        {settings.theme === "custom" && (
-          <div className="cosmicx-settings-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
-            <div>
-              <div className="label">{tt("Tema Kustom (CSS)", "Custom Theme (CSS)")}</div>
-              <div className="hint">{tt("Definisikan variabel CSS atau gaya kustom di sini.", "Define your CSS variables or custom styles here.")}</div>
-            </div>
+        {settings.theme === "custom" ? (
+          <Row
+            stack
+            id="st-css"
+            label={tt("Kode warna sendiri", "Your own color code")}
+            hint={tt(
+              "Untuk kamu yang paham CSS. Ubah warna lewat variabel: --bg (latar), --ink (teks), --accent (warna tombol aktif). Hasilnya langsung terlihat.",
+              "For those who know CSS. Change colors with variables: --bg (background), --ink (text), --accent (active buttons). Changes show right away."
+            )}
+          >
             <textarea
-              className="cosmicx-settings-textarea"
+              className="st-textarea"
               value={settings.customThemeCss || ""}
-              placeholder={':root {\n  --bg: #101010;\n  --accent: #e6e6e6;\n}'}
+              placeholder={":root {\n  --bg: #1b1b22;\n  --ink: #e8e8ee;\n  --accent: #8ab4f8;\n}"}
+              aria-labelledby="st-css-l"
+              aria-describedby="st-css-h"
               onChange={(e) => set("customThemeCss")(e.target.value)}
               spellCheck={false}
             />
-          </div>
-        )}
-      </SettingSection>
+          </Row>
+        ) : null}
+      </Group>
 
-      <SettingSection title={tt("Tema Komunitas", "Community Themes")} desc={tt("Terapkan tema buatan komunitas yang sudah tersedia.", "Apply built-in community-made themes.")}>
-        <div className="cosmicx-settings-row">
-          <div><div className="label">{tt("Terpasang", "Applied")}</div><div className="hint">{settings.customThemeCss ? tt("Tema komunitas aktif lewat tema Kustom", "Active via the Custom theme") : tt("Belum ada tema komunitas yang diterapkan", "No community theme applied")}</div></div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
-            {communityThemes.map((th) => (
-              <button key={th.id} className="cosmicx-btn-ghost sm" onClick={() => applyCommunityTheme(th.css)}>{th.name}</button>
-            ))}
-            {settings.customThemeCss && (
-              <button className="cosmicx-btn-danger sm" onClick={unapplyCommunityTheme}>{tt("Lepas Tema", "Unapply Theme")}</button>
-            )}
-          </div>
-        </div>
-      </SettingSection>
-
-      <SettingSection title={tt("Font", "Font")}>
-        <SelectRow
-          label={tt("Jenis font", "Font")}
-          value={settings.fontFamily || "default"}
-          onChange={set("fontFamily")}
-          options={FONT_OPTIONS}
-        />
-        <FontUrlRow
-          value={settings.fontUrl || ""}
-          tt={tt}
-          onCommit={(v) => { if (v) clearLocalFont(); set("fontUrl")(v); }}
-        />
-        <LocalFontRows
-          localFont={localFont}
-          tt={tt}
-          pushToast={pushToast}
-          onActivate={() => { if (settings.fontUrl) set("fontUrl")(""); }}
-        />
+      <Group title={tt("Teks", "Text")}>
+        <SelectRow label={tt("Jenis font", "Font")} value={settings.fontFamily || "default"} onChange={set("fontFamily")} options={fontOptions} />
         <SliderRow
-          label={tt("Ukuran font", "Font size")}
-          value={Number(settings.fontScale) || 100}
-          min={50} max={200} step={5}
-          onChange={set("fontScale")}
-          format={(v) => `${v}%`}
+          label={tt("Ukuran teks", "Text size")}
+          hint={tt("Memperbesar atau memperkecil semua teks di aplikasi.", "Makes all text in the app bigger or smaller.")}
+          value={Number(settings.fontScale) || 100} min={50} max={200} step={5}
+          onChange={set("fontScale")} format={(v) => `${v}%`}
         />
+        <Disclosure
+          title={tt("Pakai font sendiri", "Use your own font")}
+          hint={tt("Lanjutan: dari link, file, atau font di perangkatmu", "Advanced: from a link, a file, or a font on your device")}
+          defaultOpen={customFontActive}
+        >
+          <FontUrlRow
+            value={settings.fontUrl || ""}
+            tt={tt}
+            onCommit={(v) => { if (v) clearLocalFont(); set("fontUrl")(v); }}
+          />
+          <LocalFontRows
+            localFont={localFont}
+            tt={tt}
+            pushToast={pushToast}
+            onActivate={() => { if (settings.fontUrl) set("fontUrl")(""); }}
+          />
+        </Disclosure>
         <ActionRow
-          label={tt("Reset font", "Reset font")}
-          buttonText={tt("Reset", "Reset")}
-          icon={RotateCcw}
-          onAction={() => { clearLocalFont(); updateSettings({ fontFamily: "default", fontUrl: "", fontScale: 100 }); }}
+          label={tt("Kembalikan teks ke bawaan", "Reset text to default")}
+          hint={tt("Font dan ukuran teks kembali seperti awal.", "Font and text size go back to the original.")}
+          actions={[{ text: tt("Reset", "Reset"), icon: RotateCcw, disabled: fontIsDefault, onClick: () => { clearLocalFont(); updateSettings({ fontFamily: "default", fontUrl: "", fontScale: 100 }); } }]}
         />
-      </SettingSection>
+      </Group>
 
-      <SettingSection title={tt("Efek Kaca", "Glass Effect")}>
+      <Group title={tt("Efek transparan", "Glass effect")}>
         <ToggleRow
           label="Liquid Glass"
+          hint={tt("Panel dan pemutar tampil seperti kaca bening. Efek terbaik ada di Chrome dan Edge. Matikan kalau aplikasi terasa berat.", "Panels and the player look like clear glass. Works best in Chrome and Edge. Turn it off if the app feels slow.")}
           checked={settings.liquidGlass === true}
           onChange={set("liquidGlass")}
         />
-      </SettingSection>
+      </Group>
+    </>
+  );
 
-      <SettingSection title={tt("Tampilan Pemutar", "Player Look")}>
-        <ToggleRow label={tt("Seekbar waveform", "Waveform Seekbar")} hint={tt("Tampilkan bentuk gelombang di progress bar (pola bentuk-tetap per lagu, bukan hasil decode audio asli)", "Show a waveform shape on the progress bar (a per-track fixed pattern, not decoded from the actual audio)")} checked={!!settings.waveformSeekbar} onChange={set("waveformSeekbar")} />
-        <ToggleRow label={tt("Background sampul album", "Album Cover Background")} hint={tt("Pakai sampul sebagai background blur di layar penuh", "Use the album cover as a blurred background on the fullscreen player")} checked={settings.coverBackground !== false} onChange={set("coverBackground")} />
-        <ToggleRow label={tt("Theme ikut warna lagu", "Theme Follows Song Color")} hint={tt("Hanya warna aksen (tombol aktif, progress bar, lirik) yang ikut sampul; aktifkan Warna dinamis untuk seluruh aplikasi", "Only accent colors (active buttons, progress bars, lyrics) follow the cover; enable Dynamic Colors for the whole app")} checked={settings.coverTheme !== false} onChange={set("coverTheme")} />
-        <ToggleRow label={tt("Warna dinamis", "Dynamic Colors")} hint={tt("Seluruh aplikasi (latar, kartu, teks, aksen) ikut warna sampul lagu dan sidebar jadi kaca; di layar penuh mobile, cahaya sampul juga ikut", "The whole app (background, cards, text, accent) follows the playing cover and the sidebar turns to glass; on mobile fullscreen the cover glow follows too")} checked={!!settings.dynamicColors} onChange={set("dynamicColors")} />
-        <ToggleRow label={tt("Sampul tanpa sudut bulat", "No Round Album Cover")} checked={!!settings.noRoundCover} onChange={set("noRoundCover")} />
-        <ToggleRow label={tt("Efek tilt 3D pada sampul", "Vanilla Tilt Album Cover")} hint={tt("Efek kemiringan 3D di layar penuh saat kursor digerakkan", "3D tilt effect on the fullscreen cover as you move the cursor")} checked={!!settings.tiltCover} onChange={set("tiltCover")} />
-        <SliderRow label={tt("Jarak tilt", "Tilt Distance")} hint={tt("Maksimum kemiringan (default 10)", "Max tilt distance (default: 10)")} value={Number(settings.tiltDistance) || 10} min={1} max={30} step={1} onChange={set("tiltDistance")} />
-        <SliderRow label={tt("Kecepatan tilt", "Tilt Speed")} hint="ms" value={Number(settings.tiltSpeed) || 240} min={50} max={600} step={10} onChange={set("tiltSpeed")} format={(v) => `${v}`} />
-        <ToggleRow label={tt("Sampul CD berputar", "CD Album Cover")} hint={tt("Sampul berputar seperti CD saat lagu diputar", "Spin the cover like a CD while a song is playing")} checked={!!settings.cdCoverSpin} onChange={set("cdCoverSpin")} />
-        <SliderRow label={tt("Ukuran teks lirik", "Lyrics Text Size")} hint={tt("Dari terkecil sampai terbesar (hanya muat sekitar 3 baris lirik di layar)", "From smallest to largest (only about 3 lyric lines fit on screen)")}
-          value={Math.max(0, ["sm", "md", "lg", "xl", "max"].indexOf(settings.lyricsFontSize || "md"))} min={0} max={4} step={1}
-          onChange={(v) => set("lyricsFontSize")(["sm", "md", "lg", "xl", "max"][v] || "md")}
-          format={(v) => [tt("Kecil", "Small"), tt("Sedang", "Medium"), tt("Besar", "Large"), tt("XL", "XL"), tt("3 baris", "3 lines")][v]} />
-        <ToggleRow label={tt("Sampul animasi", "Animated Artwork")} checked={!!settings.animatedArtwork} onChange={set("animatedArtwork")} />
-      </SettingSection>
+  const renderPlayer = () => (
+    <>
+      <Group title={tt("Sampul album", "Album cover")}>
+        <ToggleRow label={tt("Latar dari sampul album", "Cover as background")} hint={tt("Sampul diburamkan jadi latar di layar penuh.", "The cover is blurred into the background in fullscreen.")} checked={settings.coverBackground !== false} onChange={set("coverBackground")} />
+        <ToggleRow label={tt("Sampul bersudut kotak", "Square cover corners")} hint={tt("Matikan lengkungan di sudut sampul.", "Turns off the rounded corners on covers.")} checked={!!settings.noRoundCover} onChange={set("noRoundCover")} />
+        <ToggleRow label={tt("Sampul berputar seperti CD", "Spinning CD cover")} hint={tt("Sampul berputar pelan saat lagu diputar.", "The cover slowly spins while a song plays.")} checked={!!settings.cdCoverSpin} onChange={set("cdCoverSpin")} />
+        <ToggleRow label={tt("Sampul bergerak", "Moving cover art")} hint={tt("Putar sampul animasi kalau lagunya punya.", "Play animated cover art when a song has it.")} checked={!!settings.animatedArtwork} onChange={set("animatedArtwork")} />
+        <ToggleRow label={tt("Sampul miring 3D", "3D tilting cover")} hint={tt("Di layar penuh, sampul ikut miring saat kursor digerakkan.", "In fullscreen, the cover tilts as you move the cursor.")} checked={!!settings.tiltCover} onChange={set("tiltCover")} />
+        {settings.tiltCover ? (
+          <>
+            <SliderRow indent label={tt("Seberapa miring", "Tilt amount")} hint={tt("Sudut kemiringan maksimal.", "The maximum tilt angle.")} value={Number(settings.tiltDistance) || 10} min={1} max={30} step={1} onChange={set("tiltDistance")} format={(v) => `${v}°`} />
+            <SliderRow indent label={tt("Kehalusan gerak", "Motion smoothness")} hint={tt("Makin ke kanan, gerakannya makin pelan dan halus.", "Further right means slower, smoother movement.")} value={Number(settings.tiltSpeed) || 240} min={50} max={600} step={10} onChange={set("tiltSpeed")} format={tiltSpeedLabel} />
+          </>
+        ) : null}
+      </Group>
 
-      <SettingSection title="Visualizer" desc={tt("Visualizer canvas ringan berbasis Web Audio — gaya Butterchurn/Kawarp di sini adalah interpretasi kustom, bukan library Milkdrop asli.", "A lightweight Web-Audio canvas visualizer — the Butterchurn/Kawarp styles here are custom interpretations, not the original Milkdrop library.")}>
-        <ToggleRow label={tt("Visualizer layar penuh", "Full-screen Visualizer")} checked={!!settings.visualizerEnabled} onChange={set("visualizerEnabled")} />
-        <SelectRow label={tt("Gaya visualizer", "Visualizer Style")} value={settings.visualizerStyle || "butterchurn"} onChange={set("visualizerStyle")} options={VISUALIZER_STYLES} />
-        <SelectRow label={tt("Mode visualizer", "Visualizer Mode")} value={settings.visualizerMode || "solid"} onChange={set("visualizerMode")}
-          options={[{ value: "solid", label: tt("Background solid", "Solid Background") }, { value: "blended", label: tt("Menyatu dengan sampul", "Blended on Cover Art") }]} />
-        <SliderRow label={tt("Sensitivitas visualizer", "Visualizer Sensitivity")} hint={tt("Hati-hati: sensitivitas tinggi bisa memicu fotosensitif", "Warning: high sensitivity may cause flashing lights")} value={Number(settings.visualizerSensitivity) || 60} min={10} max={200} step={5} onChange={set("visualizerSensitivity")} format={(v) => `${v}%`} />
-        <SliderRow label={tt("Kecerahan visualizer", "Visualizer Brightness")} value={Number(settings.visualizerBrightness) || 100} min={20} max={200} step={5} onChange={set("visualizerBrightness")} format={(v) => `${v}%`} />
-        <ToggleRow label={tt("Ganti preset otomatis", "Cycle Presets")} checked={!!settings.cyclePresets} onChange={set("cyclePresets")} />
-        <SelectRow label={tt("Preset saat ini", "Current Preset")} value={VISUALIZER_PRESETS.some((x) => x.value === settings.visualizerPreset) ? settings.visualizerPreset : "auto"} onChange={set("visualizerPreset")} options={VISUALIZER_PRESETS} />
-        <SliderRow label={tt("Durasi siklus", "Cycle Duration")} hint={tt("Detik antar pergantian preset", "Seconds between preset changes")} value={Number(settings.cycleDuration) || 30} min={5} max={120} step={5} onChange={set("cycleDuration")} format={(v) => `${v}s`} />
-        <ToggleRow label={tt("Acak preset", "Randomize Presets")} hint={tt("Preset berikutnya dipilih acak", "Pick the next preset randomly")} checked={!!settings.randomizePresets} onChange={set("randomizePresets")} />
-      </SettingSection>
+      <Group title={tt("Warna", "Colors")}>
+        <ToggleRow label={tt("Warna aksen mengikuti lagu", "Accent follows the song")} hint={tt("Tombol aktif, bar progres, dan lirik ikut warna sampul.", "Active buttons, the progress bar and lyrics take the cover's color.")} checked={settings.coverTheme !== false} onChange={set("coverTheme")} />
+        <ToggleRow label={tt("Seluruh aplikasi mengikuti warna lagu", "Whole app follows the song")} hint={tt("Latar, kartu, dan teks ikut berubah warna, dan sidebar jadi seperti kaca. Di HP, cahaya di layar penuh juga ikut berwarna.", "Background, cards and text change color too, and the sidebar turns glassy. On phones, the fullscreen glow follows as well.")} checked={!!settings.dynamicColors} onChange={set("dynamicColors")} />
+      </Group>
 
-      <SettingSection title={tt("Bagian Beranda", "Home Sections")}>
-        <ToggleRow label={tt("Tampilkan lagu rekomendasi", "Show Recommended Songs")} checked={settings.showRecommendedSongs !== false} onChange={set("showRecommendedSongs")} />
-        <ToggleRow label={tt("Tampilkan album rekomendasi", "Show Recommended Albums")} checked={settings.showRecommendedAlbums !== false} onChange={set("showRecommendedAlbums")} />
-        <ToggleRow label={tt("Tampilkan artist rekomendasi", "Show Recommended Artists")} checked={settings.showRecommendedArtists !== false} onChange={set("showRecommendedArtists")} />
-        <ToggleRow label={tt("Tampilkan Lanjutkan Dengerin", "Show Jump Back In")} checked={settings.showJumpBackIn !== false} onChange={set("showJumpBackIn")} />
-        <ToggleRow label={tt("Tampilkan Pilihan Editor", "Show Editor's Picks")} checked={!!settings.showEditorsPicks} onChange={set("showEditorsPicks")} />
-        <ToggleRow label={tt("Acak urutan Pilihan Editor", "Shuffle Editor's Picks")} checked={!!settings.shuffleEditorsPicks} onChange={set("shuffleEditorsPicks")} />
-        <SelectRow label={tt("Sumber Pilihan Editor", "Editor's Picks Source")} value={settings.editorsPicksSource || "current"} onChange={set("editorsPicksSource")}
-          options={[{ value: "current", label: tt("Utama", "Current") }, { value: "alt", label: tt("Alternatif", "Alternative") }]} />
-      </SettingSection>
+      <Group title={tt("Lirik & bar durasi", "Lyrics & progress bar")}>
+        <SliderRow
+          label={tt("Ukuran teks lirik", "Lyrics size")}
+          hint={tt("Di ukuran terbesar, hanya sekitar 3 baris lirik yang muat di layar.", "At the largest size, only about 3 lines of lyrics fit on screen.")}
+          value={Math.max(0, LYRIC_SIZES.indexOf(settings.lyricsFontSize || "md"))} min={0} max={4} step={1}
+          onChange={(v) => set("lyricsFontSize")(LYRIC_SIZES[v] || "md")}
+          format={(v) => lyricLabels[v]}
+        />
+        <ToggleRow
+          label={tt("Bar durasi bergelombang", "Wavy progress bar")}
+          hint={tt("Bar progres tampil seperti gelombang suara. Ini hanya hiasan: bentuknya tetap untuk tiap lagu, bukan gelombang suara yang sebenarnya.", "The progress bar looks like a sound wave. It's decorative: the shape is fixed for each song, not the real waveform.")}
+          checked={!!settings.waveformSeekbar}
+          onChange={set("waveformSeekbar")}
+        />
+      </Group>
+
+      <Group title={tt("Layar penuh & sampul kecil", "Fullscreen & mini cover")}>
+        <SelectRow
+          label={tt("Saat sampul kecil di pemutar diklik", "When the small cover in the player is clicked")}
+          value={settings.nowPlayingView || "album"} onChange={set("nowPlayingView")}
+          options={[
+            { value: "album", label: tt("Buka halaman album", "Open the album page") },
+            { value: "fullscreen", label: tt("Buka layar penuh", "Open fullscreen") },
+            { value: "lyrics", label: tt("Buka panel lirik", "Open the lyrics panel") },
+          ]}
+        />
+        <SelectRow
+          label={tt("Saat sampul di layar penuh diklik", "When the cover in fullscreen is clicked")}
+          value={settings.fullscreenCoverClick || "exit"} onChange={set("fullscreenCoverClick")}
+          options={[
+            { value: "exit", label: tt("Keluar dari layar penuh", "Exit fullscreen") },
+            { value: "hide", label: tt("Sembunyikan tombol dan teks", "Hide buttons and text") },
+            { value: "pause", label: tt("Jeda atau lanjutkan lagu", "Pause or resume") },
+            { value: "next", label: tt("Lagu berikutnya", "Next song") },
+            { value: "prev", label: tt("Lagu sebelumnya", "Previous song") },
+            { value: "none", label: tt("Tidak melakukan apa-apa", "Do nothing") },
+          ]}
+        />
+      </Group>
+
+      <Group
+        title="Visualizer"
+        desc={tt("Animasi yang bergerak mengikuti musik di layar penuh.", "Animations that move with the music in fullscreen.")}
+      >
+        <ToggleRow label={tt("Tampilkan visualizer di layar penuh", "Show the visualizer in fullscreen")} checked={!!settings.visualizerEnabled} onChange={set("visualizerEnabled")} />
+        {settings.visualizerEnabled ? (
+          <>
+            <SelectRow
+              label={tt("Gaya", "Style")}
+              value={settings.visualizerStyle || "butterchurn"} onChange={set("visualizerStyle")}
+              options={[
+                { value: "lcd", label: "LCD" },
+                { value: "pixels", label: "Pixels" },
+                { value: "particles", label: "Particles" },
+                { value: "unknown", label: "Unknown Pleasures" },
+                { value: "butterchurn", label: tt("Butterchurn (terinspirasi Milkdrop)", "Butterchurn (Milkdrop-inspired)") },
+                { value: "kawarp", label: "Kawarp" },
+              ]}
+            />
+            <SegRow
+              label={tt("Latar", "Background")}
+              value={settings.visualizerMode || "solid"} onChange={set("visualizerMode")}
+              options={[{ value: "solid", label: tt("Polos", "Solid") }, { value: "blended", label: tt("Menyatu dengan sampul", "Blend with cover") }]}
+            />
+            <SelectRow
+              label={tt("Suasana visual", "Visual mood")}
+              value={["auto", "ocean", "martian", "sunset", "kaleido"].includes(settings.visualizerPreset) ? settings.visualizerPreset : "auto"}
+              onChange={set("visualizerPreset")}
+              options={[
+                { value: "auto", label: tt("Otomatis", "Automatic") },
+                { value: "ocean", label: "Ocean Surface" },
+                { value: "martian", label: "Martian" },
+                { value: "sunset", label: "Sunset" },
+                { value: "kaleido", label: "Kaleidoscope" },
+              ]}
+            />
+            <ToggleRow label={tt("Ganti suasana otomatis", "Change mood automatically")} checked={!!settings.cyclePresets} onChange={set("cyclePresets")} />
+            {settings.cyclePresets ? (
+              <>
+                <SliderRow indent label={tt("Ganti setiap", "Change every")} value={Number(settings.cycleDuration) || 30} min={5} max={120} step={5} onChange={set("cycleDuration")} format={sec} />
+                <ToggleRow indent label={tt("Urutan acak", "Random order")} checked={!!settings.randomizePresets} onChange={set("randomizePresets")} />
+              </>
+            ) : null}
+            <SliderRow
+              label={tt("Kepekaan terhadap musik", "Reaction to music")}
+              hint={tt("Nilai tinggi bisa membuat layar berkedip cepat. Hati-hati kalau kamu sensitif terhadap cahaya berkedip.", "High values can make the screen flash quickly. Be careful if you're sensitive to flashing lights.")}
+              value={Number(settings.visualizerSensitivity) || 60} min={10} max={200} step={5}
+              onChange={set("visualizerSensitivity")} format={(v) => `${v}%`}
+            />
+            <SliderRow label={tt("Kecerahan", "Brightness")} value={Number(settings.visualizerBrightness) || 100} min={20} max={200} step={5} onChange={set("visualizerBrightness")} format={(v) => `${v}%`} />
+          </>
+        ) : null}
+      </Group>
     </>
   );
 
   const renderInterface = () => (
     <>
-      <SettingSection title={tt("Tata Letak", "Layout")}>
-        <ToggleRow label={tt("Artist ringkas", "Compact Artists")} hint={tt("Kartu artist lebih padat & horizontal", "Artist cards in a compact, horizontal layout")} checked={!!settings.compactArtists} onChange={set("compactArtists")} />
-        <ToggleRow label={tt("Banner artist", "Artist Banners")} hint={tt("Tampilkan banner di halaman artist", "Show the banner image on artist pages")} checked={settings.artistBanners !== false} onChange={set("artistBanners")} />
-        <ToggleRow label={tt("Album ringkas", "Compact Albums")} checked={!!settings.compactAlbums} onChange={set("compactAlbums")} />
-        <ToggleRow label={tt("Baris lebih rapat", "Denser rows")} hint={tt("Bikin daftar lagu lebih padat", "Make song lists more compact")} checked={!!settings.compactRows} onChange={set("compactRows")} />
-      </SettingSection>
+      <Group title={tt("Beranda", "Home")} desc={tt("Pilih bagian yang mau ditampilkan di halaman Beranda.", "Choose which sections show on the Home page.")}>
+        <ToggleRow label={tt("Lanjutkan dengerin", "Jump back in")} checked={settings.showJumpBackIn !== false} onChange={set("showJumpBackIn")} />
+        <ToggleRow label={tt("Lagu rekomendasi", "Recommended songs")} checked={settings.showRecommendedSongs !== false} onChange={set("showRecommendedSongs")} />
+        <ToggleRow label={tt("Album rekomendasi", "Recommended albums")} checked={settings.showRecommendedAlbums !== false} onChange={set("showRecommendedAlbums")} />
+        <ToggleRow label={tt("Artis rekomendasi", "Recommended artists")} checked={settings.showRecommendedArtists !== false} onChange={set("showRecommendedArtists")} />
+        <ToggleRow label={tt("Pilihan Editor", "Editor's picks")} hint={tt("Daftar lagu pilihan yang diperbarui tiap hari.", "A list of picked songs that refreshes every day.")} checked={!!settings.showEditorsPicks} onChange={set("showEditorsPicks")} />
+        {settings.showEditorsPicks ? (
+          <>
+            <SegRow
+              indent
+              label={tt("Pilihan dari", "Picks from")}
+              hint={tt("Seluruh dunia atau khusus Indonesia.", "Worldwide or Indonesia only.")}
+              value={settings.editorsPicksSource === "alt" ? "alt" : "current"} onChange={set("editorsPicksSource")}
+              options={[{ value: "current", label: "Global" }, { value: "alt", label: "Indonesia" }]}
+            />
+            <ToggleRow indent label={tt("Acak urutan", "Shuffle order")} checked={!!settings.shuffleEditorsPicks} onChange={set("shuffleEditorsPicks")} />
+          </>
+        ) : null}
+      </Group>
 
-      <SettingSection title={tt("Navigasi Samping — Atas", "Sidebar Top Section")}>
+      <Group title={tt("Tampilan daftar", "Lists & cards")}>
+        <ToggleRow label={tt("Daftar lagu lebih rapat", "Denser song lists")} hint={tt("Baris lagu dibuat lebih pendek supaya muat lebih banyak.", "Song rows are shorter so more fit on screen.")} checked={!!settings.compactRows} onChange={set("compactRows")} />
+        <ToggleRow label={tt("Kartu album lebih ringkas", "Compact album cards")} checked={!!settings.compactAlbums} onChange={set("compactAlbums")} />
+        <ToggleRow label={tt("Kartu artis lebih ringkas", "Compact artist cards")} hint={tt("Kartu artis dibuat lebih padat dan memanjang ke samping.", "Artist cards are tighter and laid out horizontally.")} checked={!!settings.compactArtists} onChange={set("compactArtists")} />
+        <ToggleRow label={tt("Banner di halaman artis", "Artist page banners")} hint={tt("Tampilkan gambar besar di bagian atas halaman artis.", "Show the large image at the top of artist pages.")} checked={settings.artistBanners !== false} onChange={set("artistBanners")} />
+      </Group>
+
+      <Group title={tt("Menu samping", "Sidebar")} desc={tt("Pilih menu yang tampil di sidebar.", "Choose which items appear in the sidebar.")}>
+        <SubLabel>{tt("Menu utama", "Main menu")}</SubLabel>
         <ToggleRow label={t("navHome")} checked={settings.showNavHome !== false} onChange={set("showNavHome")} />
         <ToggleRow label={t("navSearch")} checked={settings.showNavSearch !== false} onChange={set("showNavSearch")} />
         <ToggleRow label={t("navLibrary")} checked={settings.showNavLibrary !== false} onChange={set("showNavLibrary")} />
         <ToggleRow label={t("navRooms")} checked={settings.showNavRooms !== false} onChange={set("showNavRooms")} />
         <ToggleRow label={t("navShorts")} checked={settings.showNavShorts !== false} onChange={set("showNavShorts")} />
-      </SettingSection>
-
-      <SettingSection title={tt("Navigasi Samping — Bawah", "Sidebar Bottom Section")}>
-        <ToggleRow label={tt("Tautan Tentang", "About link")} checked={!!settings.showSideAbout} onChange={set("showSideAbout")} />
+        <SubLabel>{tt("Tautan tambahan", "Extra links")}</SubLabel>
+        <ToggleRow label={tt("Tentang", "About")} checked={!!settings.showSideAbout} onChange={set("showSideAbout")} />
         <ToggleRow label="Discord" checked={!!settings.showSideDiscord} onChange={set("showSideDiscord")} />
         <ToggleRow label="GitHub" checked={!!settings.showSideGithub} onChange={set("showSideGithub")} />
-        <ToggleRow label={tt("Pengingat donasi", "Donation Reminders")} hint={tt("Kadang muncul notifikasi ajakan dukung Cosmicx", "Occasionally show a notification inviting you to support Cosmicx")} checked={!!settings.donationReminders} onChange={set("donationReminders")} />
-      </SettingSection>
+      </Group>
 
-      <SettingSection title={tt("Perilaku Navigasi", "Navigation Behavior")}>
-        <ToggleRow label={tt("Tutup modal saat pindah halaman", "Close Modals on Navigation")} hint={tt("Panel terbuka (lirik, antrean) ditutup saat navigasi", "Open modals/panels close when navigating")} checked={!!settings.closeModalsOnNavigation} onChange={set("closeModalsOnNavigation")} />
-        <ToggleRow label={tt("Tombol back tutup modal dulu", "Intercept Back to Close Modals")} hint={tt("Tekan back: modal ditutup dulu, tekan lagi baru pindah halaman", "Pressing back closes modals first without navigating")} checked={!!settings.interceptBackToCloseModals} onChange={set("interceptBackToCloseModals")} />
-      </SettingSection>
+      <Group title={tt("Panel & tombol Kembali", "Panels & the Back button")}>
+        <ToggleRow label={tt("Tutup panel saat pindah halaman", "Close panels when changing page")} hint={tt("Panel yang terbuka (lirik, antrean) ikut tertutup saat kamu membuka halaman lain.", "Open panels (lyrics, queue) close when you go to another page.")} checked={!!settings.closeModalsOnNavigation} onChange={set("closeModalsOnNavigation")} />
+        <ToggleRow label={tt("Tombol Kembali menutup panel dulu", "Back button closes panels first")} hint={tt("Saat ada panel terbuka, tombol Kembali menutup panelnya dulu, baru pindah halaman di penekanan berikutnya.", "When a panel is open, Back closes it first, then goes back on the next press.")} checked={!!settings.interceptBackToCloseModals} onChange={set("interceptBackToCloseModals")} />
+      </Group>
 
-      <SettingSection title={tt("Layar Penuh & Now Playing", "Fullscreen & Now Playing")}>
-        <SelectRow label={tt("Tampilan klik sampul mini", "Now Playing View Mode")} hint={tt("Yang muncul saat sampul kecil diklik", "What appears when clicking the small album art")}
-          value={settings.nowPlayingView || "album"} onChange={set("nowPlayingView")}
-          options={[
-            { value: "album", label: tt("Ke halaman album", "Go to Album") },
-            { value: "fullscreen", label: tt("Mode layar penuh", "Fullscreen Mode") },
-            { value: "lyrics", label: tt("Panel lirik", "Lyrics Panel") },
-          ]} />
-        <SelectRow label={tt("Aksi klik sampul layar penuh", "Fullscreen Cover Click Action")}
-          value={settings.fullscreenCoverClick || "exit"} onChange={set("fullscreenCoverClick")}
-          options={[
-            { value: "exit", label: tt("Keluar layar penuh", "Exit fullscreen mode") },
-            { value: "hide", label: tt("Sembunyikan UI", "Hide UI") },
-            { value: "pause", label: tt("Jeda / lanjut", "Pause/resume track") },
-            { value: "next", label: tt("Skip lagu", "Skip song") },
-            { value: "prev", label: tt("Lagu sebelumnya", "Previous song") },
-            { value: "none", label: tt("Tidak melakukan apa pun", "Do nothing") },
-          ]} />
-      </SettingSection>
+      <Group title={tt("Dukungan", "Support")}>
+        <ToggleRow label={tt("Pengingat dukungan", "Support reminders")} hint={tt("Sesekali muncul ajakan untuk mendukung Cosmicx lewat donasi.", "Now and then, a note invites you to support Cosmicx with a donation.")} checked={!!settings.donationReminders} onChange={set("donationReminders")} />
+      </Group>
     </>
   );
 
   const renderAudio = () => (
     <>
-      <SettingSection title={tt("Streaming", "Streaming")}>
-        <SelectRow label={tt("Kualitas audio", "Audio quality")}
+      <Group title={tt("Kualitas suara", "Sound quality")}>
+        <SegRow
+          label={tt("Kualitas audio", "Audio quality")}
+          hint={tt("Pratinjau memutar cuplikan resmi 30 detik. Penuh memutar lagu utuh, tapi masih tahap percobaan, jadi sesekali ada lagu yang gagal diputar.", "Preview plays the official 30-second clip. Full plays the whole song, but it's still experimental, so some songs may occasionally fail to play.")}
           value={settings.audioQuality || "full"} onChange={set("audioQuality")}
-          options={[{ value: "preview", label: tt("Pratinjau", "Preview") }, { value: "full", label: tt("Penuh", "Full") }]} />
-        <SelectRow label={tt("Format audio", "Audio format")}
+          options={[{ value: "preview", label: tt("Pratinjau 30 dtk", "30s preview") }, { value: "full", label: tt("Penuh", "Full") }]}
+        />
+        <SegRow
+          label={tt("Format audio", "Audio format")}
+          hint={formatHints[settings.audioFormat || "flac"] || formatHints.flac}
           value={settings.audioFormat || "flac"} onChange={set("audioFormat")}
-          options={[
-            { value: "aac", label: tt("AAC (m4a)", "AAC (m4a)") },
-            { value: "opus", label: tt("Opus (webm)", "Opus (webm)") },
-            { value: "flac", label: tt("FLAC (lossless)", "FLAC (lossless)") },
-          ]} />
-      </SettingSection>
+          options={formatOptions}
+        />
+      </Group>
 
-      <SettingSection title={tt("Pemutaran", "Playback")}>
-        <ToggleRow label={tt("Putar otomatis", "Autoplay")} hint={tt("Lanjut ke lagu berikutnya otomatis", "Automatically continue to the next song")} checked={settings.autoplay !== false} onChange={set("autoplay")} />
-        <ToggleRow label={tt("Laporkan lagu yang gagal diputar", "Report songs that fail to play")} hint={tt("Kirim info teknis error (tanpa data pribadi) ke dev secara otomatis supaya bisa segera diperbaiki", "Automatically send technical error info (no personal data) to the dev so it can be fixed sooner")} checked={settings.reportPlaybackErrors !== false} onChange={set("reportPlaybackErrors")} />
-        <SliderRow label={tt("Crossfade", "Crossfade")} hint={tt("Detik transisi antar lagu", "Transition seconds between songs")} value={Number(settings.crossfadeSeconds) || 0} min={0} max={12} step={1} onChange={set("crossfadeSeconds")} format={(v) => `${v}s`} />
-        <ToggleRow label={tt("Mix lagu", "Song mix")} hint={tt("Lagu menyatu ke lagu berikutnya tanpa jeda. Penanda di bar durasi menunjukkan di mana mix mulai (menggantikan crossfade).", "Songs blend into the next one with no gap. A marker on the progress bar shows where the mix starts (replaces crossfade).")} checked={!!settings.mixEnabled} onChange={set("mixEnabled")} />
-        {settings.mixEnabled && (
-          <SliderRow label={tt("Durasi mix", "Mix length")} hint={tt("Berapa detik akhir lagu yang tumpang tindih dengan lagu berikutnya", "How many seconds at the end of a song overlap with the next one")} value={Number(settings.mixSeconds) || 8} min={2} max={15} step={1} onChange={set("mixSeconds")} format={(v) => `${v}s`} />
-        )}
-        <ToggleRow label={tt("Ratakan volume (ReplayGain)", "ReplayGain Normalize")} hint={tt("Samain kerasnya volume antar lagu", "Even out loudness between songs")} checked={!!settings.normalizeVolume} onChange={set("normalizeVolume")} />
+      <Group title={tt("Pemutaran", "Playback")}>
+        <ToggleRow label={tt("Putar lagu berikutnya otomatis", "Play the next song automatically")} hint={tt("Setelah satu lagu selesai, lagu berikutnya langsung diputar.", "When a song ends, the next one starts right away.")} checked={settings.autoplay !== false} onChange={set("autoplay")} />
+        <SliderRow
+          label={tt("Transisi antar lagu (crossfade)", "Fade between songs (crossfade)")}
+          hint={settings.mixEnabled
+            ? tt("Tidak dipakai selama Mix lagu aktif.", "Not used while Song mix is on.")
+            : tt("Lagu berikutnya mulai pelan-pelan sebelum lagu sekarang selesai. 0 berarti tanpa transisi.", "The next song fades in before the current one ends. 0 means no fade.")}
+          value={Number(settings.crossfadeSeconds) || 0} min={0} max={12} step={1} onChange={set("crossfadeSeconds")} format={sec}
+        />
+        <ToggleRow
+          label={tt("Mix lagu", "Song mix")}
+          hint={tt("Lagu menyatu ke lagu berikutnya tanpa jeda. Penanda di bar durasi menunjukkan di mana mix dimulai. Ini menggantikan crossfade.", "Songs blend into the next one with no gap. A marker on the progress bar shows where the mix starts. This replaces crossfade.")}
+          checked={!!settings.mixEnabled} onChange={set("mixEnabled")}
+        />
+        {settings.mixEnabled ? (
+          <SliderRow indent label={tt("Lama mix", "Mix length")} hint={tt("Berapa detik akhir lagu yang tumpang tindih dengan lagu berikutnya.", "How many seconds at the end of a song overlap with the next one.")} value={Number(settings.mixSeconds) || 8} min={2} max={15} step={1} onChange={set("mixSeconds")} format={sec} />
+        ) : null}
+        <ToggleRow label={tt("Samakan volume antar lagu", "Even out volume between songs")} hint={tt("Lagu yang terlalu keras atau terlalu pelan disesuaikan supaya terdengar sama (ReplayGain).", "Songs that are too loud or too quiet are adjusted to sound alike (ReplayGain).")} checked={!!settings.normalizeVolume} onChange={set("normalizeVolume")} />
         <SliderRow label={tt("Volume awal", "Starting volume")} value={Number(settings.volumeDefault ?? 0.7)} min={0} max={1} step={0.05} onChange={set("volumeDefault")} format={(v) => `${Math.round(v * 100)}%`} />
-        <ToggleRow label={tt("Konten eksplisit", "Explicit content")} hint={tt("Tampilkan lagu dengan label eksplisit", "Show songs labeled as explicit")} checked={settings.explicitContent !== false} onChange={set("explicitContent")} />
-      </SettingSection>
+        <ToggleRow label={tt("Tampilkan lagu eksplisit", "Show explicit songs")} hint={tt("Lagu yang berlabel eksplisit (mengandung kata kasar atau tema dewasa) ikut ditampilkan.", "Songs labeled explicit (strong language or mature themes) are shown.")} checked={settings.explicitContent !== false} onChange={set("explicitContent")} />
+      </Group>
 
-      <SettingSection title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SlidersHorizontal size={16} />{tt("Equalizer", "Equalizer")}</span>}>
+      <Group title="Equalizer">
         <EqualizerPanel eq={eq} onChange={(next) => updateSettings({ equalizer: next })} tt={tt} />
-      </SettingSection>
+      </Group>
 
-      <SettingSection title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Gauge size={16} />{tt("Tempo dan Pitch", "Tempo & Pitch")}</span>}>
-        <SliderRow label="Tempo" hint={tt("Kecepatan berubah, nada tetap", "Speed changes, pitch stays")}
-          value={Number(settings.tempo) || 1} min={TEMPO_MIN} max={TEMPO_MAX} step={0.05} onChange={set("tempo")} format={(v) => `${v.toFixed(2)}\u00d7`} />
-        <SliderRow label="Pitch" hint={pitchSupported() ? tt("Nada berubah, kecepatan tetap", "Pitch changes, speed stays") : tt("Butuh AudioWorklet dan HTTPS", "Needs AudioWorklet and HTTPS")}
-          value={Math.round(Number(settings.pitch) || 0)} min={PITCH_MIN} max={PITCH_MAX} step={1} onChange={set("pitch")} format={(v) => `${v > 0 ? "+" : ""}${v} st`} />
-        <ActionRow label={tt("Kembalikan ke normal", "Reset to normal")} buttonText={tt("Reset", "Reset")} icon={RotateCcw}
-          disabled={!((Number(settings.tempo) || 1) !== 1 || Math.round(Number(settings.pitch) || 0) !== 0)}
-          onAction={() => updateSettings({ tempo: 1, pitch: 0 })} />
-      </SettingSection>
+      <Group title={tt("Kecepatan & nada", "Speed & pitch")}>
+        <SliderRow
+          label={tt("Kecepatan lagu", "Song speed")}
+          hint={tt("Lagu jadi lebih cepat atau lambat, nadanya tetap.", "Songs play faster or slower, the pitch stays the same.")}
+          value={Number(settings.tempo) || 1} min={TEMPO_MIN} max={TEMPO_MAX} step={0.05} onChange={set("tempo")} format={(v) => `${v.toFixed(2)}\u00d7`}
+        />
+        <SliderRow
+          label={tt("Nada", "Pitch")}
+          hint={pitchOk ? tt("Naikkan atau turunkan nada, kecepatannya tetap.", "Raise or lower the pitch, the speed stays the same.") : tt("Belum tersedia di browser atau perangkat ini.", "Not available on this browser or device.")}
+          disabled={!pitchOk}
+          value={Math.round(Number(settings.pitch) || 0)} min={PITCH_MIN} max={PITCH_MAX} step={1} onChange={set("pitch")}
+          format={(v) => `${v > 0 ? "+" : ""}${v} ${tt("nada", v === 1 || v === -1 ? "semitone" : "semitones")}`}
+        />
+        <ActionRow
+          label={tt("Kembalikan ke normal", "Back to normal")}
+          actions={[{ text: tt("Reset", "Reset"), icon: RotateCcw, disabled: !((Number(settings.tempo) || 1) !== 1 || Math.round(Number(settings.pitch) || 0) !== 0), onClick: () => updateSettings({ tempo: 1, pitch: 0 }) }]}
+        />
+      </Group>
     </>
   );
 
+  const cookieHint = !cookieConsent ? tt("Belum dipilih", "Not chosen yet")
+    : cookieConsent.preferences && cookieConsent.analytics ? tt("Semua cookie diterima", "All cookies accepted")
+    : !cookieConsent.preferences && !cookieConsent.analytics ? tt("Hanya cookie yang wajib", "Essential cookies only")
+    : tt("Pilihan kustom", "Custom selection");
+
   const renderSystem = () => (
     <>
-      <SettingSection title={t("sectionNotif")}>
+      <Group title={t("sectionAccount")}>
+        <div className="st-row is-inline">
+          <div className="st-avatar" aria-hidden="true">{String(authUser.username || "?").trim().charAt(0).toUpperCase() || "?"}</div>
+          <div className="st-row-text">
+            <div className="st-hint st-hint-top">{t("settingLoggedInAs")}</div>
+            <div className="st-label">{authUser.username}</div>
+          </div>
+          <div className="st-control">
+            <Btn icon={LogOut} disabled={loggingOut} onClick={logout}>{loggingOut ? t("loading") : t("settingLogout")}</Btn>
+          </div>
+        </div>
+      </Group>
+
+      <Group title={t("sectionNotif")}>
         <ToggleRow label={t("settingNotifyInvite")} hint={t("settingNotifyInviteHint")} checked={settings.notifyRoomInvite !== false} onChange={set("notifyRoomInvite")} />
-      </SettingSection>
+      </Group>
 
-      <SettingSection title="Discord" desc={tt("Tampilkan lagu yang kamu dengar di profil Discord (seperti Spotify). Butuh presence bridge yang berjalan di PC dan Discord desktop yang terbuka.", "Show what you're listening to on your Discord profile (like Spotify). Requires the presence bridge running on your PC and the Discord desktop app open.")}>
-        <ToggleRow label={tt("Status \"Listening to\" di profil", "\"Listening to\" status on profile")} hint={tt("Judul, artis, cover, dan progress lagu", "Song title, artist, cover, and progress")} checked={!!settings.discordPresence} onChange={set("discordPresence")} />
-        <ToggleRow label={tt("Tampilkan lirik di status", "Show lyrics in status")} hint={tt("Baris lirik yang sedang dinyanyikan, berganti sinkron dengan halaman lirik", "The line being sung, changing in sync with the lyrics view")} checked={settings.discordPresenceLyrics !== false} onChange={set("discordPresenceLyrics")} />
-      </SettingSection>
+      <Group
+        title="Discord"
+        desc={tt("Tampilkan lagu yang sedang kamu dengarkan di profil Discord, seperti di Spotify.", "Show the song you're listening to on your Discord profile, like Spotify does.")}
+        note={tt(
+          "Butuh aplikasi pendamping Cosmicx (Presence Bridge) yang berjalan di komputermu, dan aplikasi Discord desktop yang sedang terbuka.",
+          "Needs the Cosmicx companion app (Presence Bridge) running on your computer, and the Discord desktop app open."
+        )}
+      >
+        <ToggleRow label={tt("Tampilkan status “Listening to”", "Show “Listening to” status")} hint={tt("Judul, artis, sampul, dan progres lagu.", "Song title, artist, cover and progress.")} checked={!!settings.discordPresence} onChange={set("discordPresence")} />
+        <ToggleRow label={tt("Tampilkan lirik di status", "Show lyrics in the status")} hint={tt("Baris lirik yang sedang dinyanyikan, berganti mengikuti lagu.", "The line being sung, changing along with the song.")} checked={settings.discordPresenceLyrics !== false} onChange={set("discordPresenceLyrics")} />
+      </Group>
 
-      <SettingSection title={tt("Cookie", "Cookies")}>
+      <Group title={tt("Privasi", "Privacy")}>
         <ActionRow
           label={tt("Preferensi cookie", "Cookie preferences")}
-          hint={!cookieConsent ? tt("Belum dipilih", "Not chosen yet")
-            : cookieConsent.preferences && cookieConsent.analytics ? tt("Semua cookie diterima", "All cookies accepted")
-            : !cookieConsent.preferences && !cookieConsent.analytics ? tt("Hanya cookie esensial", "Essential cookies only")
-            : tt("Pilihan kustom", "Custom selection")}
-          buttonText={tt("Atur", "Manage")} icon={Cookie} onAction={openCookieSettings} />
-      </SettingSection>
+          hint={cookieHint}
+          actions={[{ text: tt("Atur", "Manage"), icon: Cookie, onClick: openCookieSettings }]}
+        />
+        <ToggleRow
+          label={tt("Bantu laporkan lagu yang gagal diputar", "Help report songs that fail to play")}
+          hint={tt("Saat lagu gagal diputar, info teknis tentang kesalahannya dikirim otomatis supaya bisa segera diperbaiki. Tidak ada data pribadi yang dikirim.", "When a song fails to play, technical info about the error is sent automatically so it can be fixed sooner. No personal data is sent.")}
+          checked={settings.reportPlaybackErrors !== false}
+          onChange={set("reportPlaybackErrors")}
+        />
+      </Group>
 
-      <SettingSection title={tt("Cache & Data", "Cache & Data")}>
-        <ActionRow label={tt("Cache", "Cache")} hint={tt("Hapus respons API yang tersimpan", "Clear cached API responses")} buttonText={tt("Bersihkan Cache", "Clear Cache")} onAction={clearCache} />
-        <ActionRow tone="danger" label={tt("Reset data lokal", "Reset Local Data")} hint={tt("Hapus data tersimpan di browser ini (sync awan aman)", "Clear local storage on this device (cloud sync unaffected)")} buttonText={tt("Reset", "Reset")} onAction={resetLocalData} />
-        <ActionRow tone="danger" label={tt("Hapus data awan", "Clear Cloud Data")} hint={tt("Hapus setting tersimpan di server — tidak bisa dibatalkan", "Delete settings stored on the server — cannot be undone")} buttonText={tt("Hapus", "Clear")} onAction={clearCloudData} />
-      </SettingSection>
+      <Group title={tt("Penyimpanan", "Storage")}>
+        <ActionRow
+          label={tt("Bersihkan data sementara", "Clear temporary data")}
+          hint={tt("Menghapus data yang disimpan sementara agar halaman cepat dimuat, seperti gambar sampul. Coba ini kalau tampilan terasa aneh atau tidak ikut terbarui. Aman: playlist dan akunmu tidak terhapus.", "Removes data saved temporarily to make pages load faster, like cover images. Try it if something looks off or isn't updating. Safe: your playlists and account are untouched.")}
+          actions={[{ text: tt("Bersihkan", "Clear"), onClick: clearCache }]}
+        />
+      </Group>
 
-      <SettingSection title={tt("Backup & Restore", "Backup & Restore")}>
-        <ActionRow label={tt("Ekspor koleksi & riwayat", "Export Library & History")} hint={tt("Playlist, lagu disukai, riwayat, dan setting sebagai JSON", "Playlists, liked songs, history, and settings as JSON")} buttonText="Export" icon={FileDown} onAction={exportBackup} />
-        <ActionRow label={tt("Impor backup", "Import Backup")} hint={tt("Pulihkan setting dari file backup", "Restore settings from a backup file")} buttonText="Import" icon={FileUp} onAction={() => openImport("backup")} />
-        <ActionRow label={tt("Ekspor semua setting", "Export All Settings")} buttonText="Export" icon={FileDown} onAction={exportAllSettings} />
-        <ActionRow label={tt("Impor setting", "Import Settings")} buttonText="Import" icon={FileUp} onAction={() => openImport("settings")} />
-      </SettingSection>
+      <Group title={tt("Cadangan", "Backup")} desc={tt("Simpan datamu ke satu file di perangkat, atau pulihkan dari file yang pernah kamu simpan.", "Save your data to a file on your device, or restore from a file you saved earlier.")}>
+        <ActionRow
+          label={tt("Cadangan lengkap", "Full backup")}
+          hint={tt("Playlist, lagu disukai, riwayat putar, dan pengaturan.", "Playlists, liked songs, listening history and settings.")}
+          actions={[{ text: tt("Simpan", "Save"), icon: FileDown, onClick: exportBackup }]}
+        />
+        <ActionRow
+          label={tt("Pulihkan dari cadangan", "Restore from a backup")}
+          hint={tt("Hanya bagian pengaturan yang dipulihkan. Playlist dan lagu disukai tetap seperti sekarang.", "Only the settings part is restored. Playlists and liked songs stay as they are.")}
+          actions={[{ text: tt("Pilih file", "Choose file"), icon: FileUp, onClick: () => openImport("backup") }]}
+        />
+        <ActionRow
+          label={tt("Pengaturan saja", "Settings only")}
+          hint={tt("Simpan atau pulihkan pengaturan (tema, audio, dan lainnya) tanpa data lain.", "Save or restore just your settings (theme, audio and more), nothing else.")}
+          actions={[
+            { text: tt("Simpan", "Save"), icon: FileDown, onClick: exportAllSettings },
+            { text: tt("Pulihkan", "Restore"), icon: FileUp, onClick: () => openImport("settings") },
+          ]}
+        />
+      </Group>
 
-      <SettingSection title={t("sectionAccount")}>
-        <div className="cosmicx-settings-row">
-          <div><div className="label">{t("settingLoggedInAs")}</div><div className="hint">{authUser.username}</div></div>
-          <button className="cosmicx-btn-ghost sm" disabled={loggingOut} onClick={logout}><LogOut size={14} /> {loggingOut ? t("loading") : t("settingLogout")}</button>
-        </div>
-        <ActionRow label={t("settingResetAll")} hint={t("settingResetAllHint")} buttonText={tt("Reset", "Reset")} icon={RotateCcw} onAction={resetSettings} />
-      </SettingSection>
+      <Group title={tt("Reset & hapus data", "Reset & delete data")} desc={tt("Tindakan di bawah ini meminta konfirmasi dulu.", "These actions ask you to confirm first.")}>
+        <DangerRow
+          label={t("settingResetAll")}
+          hint={tt("Semua pengaturan kembali ke bawaan, termasuk yang tersimpan di akunmu. Playlist dan lagu disukai tidak terhapus.", "All settings go back to default, including the ones saved to your account. Playlists and liked songs aren't deleted.")}
+          buttonText={tt("Kembalikan", "Reset")} confirmText={tt("Ya, kembalikan", "Yes, reset")} cancelText={tt("Batal", "Cancel")}
+          onConfirm={resetSettings}
+        />
+        <DangerRow
+          label={tt("Hapus data di perangkat ini", "Delete data on this device")}
+          hint={tt("Menghapus semua data Cosmicx yang tersimpan di browser ini, lalu memuat ulang halaman. Data di akunmu tetap aman.", "Deletes all Cosmicx data saved in this browser, then reloads the page. Your account data stays safe.")}
+          buttonText={tt("Hapus", "Delete")} confirmText={tt("Ya, hapus", "Yes, delete")} cancelText={tt("Batal", "Cancel")}
+          onConfirm={resetLocalData}
+        />
+        <DangerRow
+          label={tt("Hapus pengaturan di akun", "Delete settings saved to your account")}
+          hint={tt("Menghapus pengaturan yang tersimpan di server. Tidak bisa dibatalkan.", "Deletes the settings saved on the server. This can't be undone.")}
+          buttonText={tt("Hapus", "Delete")} confirmText={tt("Ya, hapus", "Yes, delete")} cancelText={tt("Batal", "Cancel")}
+          onConfirm={clearCloudData}
+        />
+      </Group>
     </>
   );
 
   const contentByTab = {
     appearance: renderAppearance,
+    player: renderPlayer,
     interface: renderInterface,
     audio: renderAudio,
     system: renderSystem,
   };
 
-  return (
-    <div className="cosmicx-view-enter cosmicx-settings-page">
-      <div className="cosmicx-greet" style={{ paddingBottom: 18 }}>
-        <h1 className="font-display" style={{ fontSize: "clamp(22px,3vw,28px)" }}>{t("settingsTitle")}</h1>
-      </div>
+  const onTabKeyDown = (e) => {
+    const i = tabs.findIndex((x) => x.id === tab);
+    let next = -1;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") next = (i + 1) % tabs.length;
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = tabs.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    setTab(tabs[next].id);
+    tabRefs.current[tabs[next].id]?.focus();
+  };
 
-      <div className="cosmicx-settings-layout">
-        <nav className="cosmicx-settings-tabs" role="tablist" aria-label={t("settingsTitle")}>
+  return (
+    <div className="cosmicx-view-enter st-page">
+      <header className="st-head">
+        <h1 className="st-title">{t("settingsTitle")}</h1>
+        <p className="st-subtitle">{tt("Atur tampilan, suara, dan akunmu. Perubahan tersimpan otomatis.", "Adjust how Cosmicx looks and sounds. Changes are saved automatically.")}</p>
+      </header>
+
+      <div className="st-layout">
+        <nav className="st-nav" role="tablist" aria-label={t("settingsTitle")} onKeyDown={onTabKeyDown}>
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
+              ref={(el) => { tabRefs.current[id] = el; }}
+              id={`st-tab-${id}`}
+              type="button"
               role="tab"
               aria-selected={tab === id}
-              className={`cosmicx-settings-tab ${tab === id ? "active" : ""}`}
+              aria-controls="st-panel"
+              tabIndex={tab === id ? 0 : -1}
+              className={cx("st-tab", tab === id && "is-active")}
               onClick={() => setTab(id)}
             >
-              <Icon size={16} />
+              <Icon size={18} aria-hidden="true" />
               <span>{label}</span>
             </button>
           ))}
         </nav>
 
-        <div className="cosmicx-settings-col">
+        <div className="st-panel" id="st-panel" role="tabpanel" aria-labelledby={`st-tab-${tab}`}>
           {contentByTab[tab]?.()}
         </div>
       </div>
