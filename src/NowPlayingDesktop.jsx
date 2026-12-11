@@ -10,15 +10,12 @@ import { useRouter } from "./router.jsx";
 import { AnimatedCover } from "./lib/brand.jsx";
 import { formatTime, cleanTrackTitleForLyrics, hashStr } from "./lib/utils.js";
 import { lyricPhase } from "./lib/presenceLyrics.js";
-import { applyLiquidFilter, supportsRefraction } from "./lib/liquidGlass.js";
-import { LiquidFilter } from "./lib/LiquidFilter.jsx";
 import { FluidBackground } from "./lib/FluidBackground.jsx";
 import { useSyncedCoverTrack, prepareCover } from "./lib/coverSync.js";
-import { COVER_FADE_MS, EASE_CSS } from "./lib/motion.js";
 import {
   Scrubber, VolumeControl, MarqueeText, AppleLyricsPane, normLyricsFontSize,
   QueueUpNextList, QueueTrackMeta, AboutArtistSection, useScrubberBinding,
-  useReconciledFormat, useTrackMenuItems, GlassLayers,
+  useReconciledFormat, useTrackMenuItems,
 } from "./components.jsx";
 import { AudioOutputSheet, AudioPipelineCard, LyricsProviderSheet, NPD_LYRICS_ID } from "./NpdSheets.jsx";
 import { describeQuality, resolveBitrateKbps } from "./lib/audioFormat.js";
@@ -343,62 +340,7 @@ function usePaneTransition(view, reduce) {
   return { leaving: st.leaving, dir: st.dir };
 }
 
-const NPD_LG_SURFACES = [
-  [".npd-round", "npd-lg-round", 44, 44],
-  [".npd-seg", "npd-lg-seg", 130, 44],
-  [".npd-chip", "npd-lg-chip", 34, 34],
-  [".npd-clear", "npd-lg-clear", 92, 26],
-  [".npd-sync", "npd-lg-sync", 112, 34],
-  [".npd-lang-wrap", "npd-lg-lang", 104, 34],
-];
-
-const NpdGlassDefs = React.memo(function NpdGlassDefs() {
-  return (
-    <svg width="0" height="0" style={{ position: "absolute", pointerEvents: "none" }} aria-hidden="true" focusable="false">
-      <defs>
-        {NPD_LG_SURFACES.map(([, id]) => <LiquidFilter key={id} id={id} />)}
-      </defs>
-    </svg>
-  );
-});
-
-function useNpdGlass(rootRef, enabled, hasTrack, view, liquidGlass) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!enabled || !hasTrack || !root) { setReady(false); return undefined; }
-    let raf = 0;
-    const regen = () => {
-      raf = 0;
-      let ok = false;
-      for (const [sel, id, fw, fh] of NPD_LG_SURFACES) {
-        const flt = root.querySelector(`#${id}`);
-        if (!flt) continue;
-        const el = root.querySelector(sel);
-        const w = (el && el.offsetWidth) || fw;
-        const h = (el && el.offsetHeight) || fh;
-        applyLiquidFilter(flt, w, h);
-        ok = true;
-      }
-      if (ok) setReady(true);
-    };
-    const schedule = () => { if (!raf) raf = requestAnimationFrame(regen); };
-    schedule();
-    const seg = root.querySelector(".npd-seg");
-    const ro = typeof ResizeObserver !== "undefined" && seg ? new ResizeObserver(schedule) : null;
-    if (ro) ro.observe(seg);
-    const mo = typeof MutationObserver !== "undefined" ? new MutationObserver(schedule) : null;
-    if (mo) mo.observe(root, { childList: true, subtree: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      if (ro) ro.disconnect();
-      if (mo) mo.disconnect();
-      window.removeEventListener("resize", schedule);
-    };
-  }, [rootRef, enabled, hasTrack, view, liquidGlass]);
-  return ready;
-}
+const COVER_FLIP_MS = 860;
 
 function CoverCrossfade({ layerKey, reduce, children }) {
   const [st, setSt] = useState({ gen: 0, leaving: [] });
@@ -409,11 +351,11 @@ function CoverCrossfade({ layerKey, reduce, children }) {
     const prev = last.current;
     if (prev.key !== layerKey && !reduce) {
       const gone = { key: prev.key, node: prev.node, animated: prev.animated };
-      setSt((s) => ({ gen: s.gen + 1, leaving: [...s.leaving.filter((l) => l.key !== layerKey && l.key !== gone.key), gone].slice(-2) }));
+      setSt((s) => ({ gen: s.gen + 1, leaving: [gone] }));
       const id = setTimeout(() => {
         timers.current.delete(id);
         setSt((s) => (s.leaving.includes(gone) ? { ...s, leaving: s.leaving.filter((l) => l !== gone) } : s));
-      }, COVER_FADE_MS + 140);
+      }, COVER_FLIP_MS + 80);
       timers.current.add(id);
     }
     last.current = { key: layerKey, node: children, animated: st.gen > 0 };
@@ -421,12 +363,24 @@ function CoverCrossfade({ layerKey, reduce, children }) {
 
   useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
 
+  const flipping = !reduce && st.leaving.some((l) => l.key !== layerKey);
   const items = st.leaving
     .filter((l) => l.key !== layerKey)
-    .map((l) => <div key={l.key} className="npd-cover-layer is-out" aria-hidden="true">{l.node}</div>);
-  items.push(<div key={layerKey} className={`npd-cover-layer ${st.gen > 0 ? "is-in" : ""}`}>{children}</div>);
+    .map((l) => <div key={`out-${st.gen}-${l.key}`} className="npd-cover-layer is-out" aria-hidden="true">{l.node}</div>);
+  if (flipping) {
+    items.push(<div key={`back-${st.gen}`} className="npd-cover-back" aria-hidden="true" />);
+  }
+  items.push(
+    <div key={flipping ? `in-${st.gen}-${layerKey}` : layerKey} className={`npd-cover-layer ${flipping ? "is-in" : ""}`}>
+      {children}
+    </div>
+  );
 
-  return <div className="npd-cover-layers" style={{ "--npd-xfade": `${COVER_FADE_MS}ms`, "--npd-ease": EASE_CSS }}>{items}</div>;
+  return (
+    <div className={`npd-cover-layers ${flipping ? "is-flipping" : ""}`} style={{ "--npd-flip": `${COVER_FLIP_MS}ms` }}>
+      {items}
+    </div>
+  );
 }
 
 function FullPlayer({ shown, open, originRectRef, onClose }) {
@@ -443,8 +397,6 @@ function FullPlayer({ shown, open, originRectRef, onClose }) {
   const drag = useDragToClose(rootRef, onClose, () => { dragClosedRef.current = true; });
   const swipeLocked = !!(room && room.hostOnlyControl && authUser && room.hostId !== authUser.id);
   const swipe = useCoverSwipe({ onNext: () => next(false), onPrev: prev, disabled: swipeLocked });
-  const refract = supportsRefraction();
-  const lgReady = useNpdGlass(rootRef, refract, !!currentTrack, view, settings.liquidGlass);
 
   const coverTrack = useSyncedCoverTrack(currentTrack, COVER_PX);
 
@@ -562,15 +514,14 @@ function FullPlayer({ shown, open, originRectRef, onClose }) {
   return (
     <div
       ref={rootRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("nowPlaying")}
-      className={`npd ${shown ? "shown" : ""} ${reduceMotion ? "reduce" : ""} ${refract && lgReady ? "lg-ready" : ""}`}
+      className={`npd ${shown ? "shown" : ""} ${reduceMotion ? "reduce" : ""}`}
       onPointerDown={drag.onPointerDown} onPointerMove={drag.onPointerMove} onPointerUp={drag.onPointerUp}
       onPointerCancel={drag.onPointerCancel} onClickCapture={drag.onClickCapture} onDragStart={drag.onDragStart}
     >
       {settings.coverBackground !== false && coverTrack.cover && (
-        <FluidBackground src={coverTrack.cover} active={shown} playing={isPlaying} still={reduceMotion} />
+        <FluidBackground src={coverTrack.cover} active={shown} playing={isPlaying} still={reduceMotion} wave />
       )}
       <div className="npd-scrim" aria-hidden="true" />
-      {refract && <NpdGlassDefs />}
 
       <button type="button" className="npd-grabber" onClick={onClose} aria-label={t("close")} title={t("close")}><span /></button>
 
@@ -595,12 +546,10 @@ function FullPlayer({ shown, open, originRectRef, onClose }) {
               onClick={() => toggleView("lyrics")} disabled={lyricsDisabled} aria-pressed={view === "lyrics"}
               aria-label={t("lyrics")} title={lyricsDisabled ? t("lyricsUnavailable") : t("lyrics")}
             >
-              <GlassLayers />
               <IconLyrics />
             </button>
 
             <div className="npd-seg" role="group">
-              <GlassLayers />
               {queueMode ? (
                 <React.Fragment key="seg-queue">
                   <button type="button" className={shuffle ? "active" : ""} onClick={toggleShuffle} disabled={!!room} aria-pressed={shuffle} aria-label={t("shuffle")} title={t("shuffle")}>
@@ -636,7 +585,6 @@ function FullPlayer({ shown, open, originRectRef, onClose }) {
               onClick={() => toggleView("queue")} aria-pressed={view === "queue"}
               aria-label={t("tabQueue")} title={t("tabQueue")}
             >
-              <GlassLayers />
               <IconQueue />
             </button>
           </div>
@@ -838,12 +786,10 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
         </div>
         <div className="npd-actions">
           <button type="button" className={`npd-chip ${isLiked ? "active" : ""}`} onClick={() => toggleLike(track)} aria-pressed={isLiked} aria-label={t("like")}>
-            <GlassLayers />
             <Heart size={17} fill={isLiked ? "currentColor" : "none"} />
           </button>
           {track.source !== "local" && (
             <button type="button" className="npd-chip" onClick={() => openDownload(track)} aria-label={t("menuDownload")} title={t("menuDownload")}>
-              <GlassLayers />
               <Download size={17} />
             </button>
           )}
@@ -856,12 +802,10 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
               aria-label={up.actionLabel}
               title={up.actionLabel}
             >
-              <GlassLayers />
               {up.isRunning ? <RefreshCw size={16} className="npd-spin" /> : up.isRetry ? <RefreshCw size={16} /> : <Sparkles size={17} />}
             </button>
           )}
           <button type="button" className="npd-chip" onClick={openMenu} aria-label={t("menuMore")}>
-            <GlassLayers />
             <MoreHorizontal size={17} />
           </button>
         </div>
@@ -1000,7 +944,6 @@ function LyricsPanel({ track, active, leaving, tx, onOpenProviders }) {
         />
         {ui.unsynced && (
           <button type="button" className="npd-sync" onClick={resumeSync}>
-            <GlassLayers />
             <span>{t("syncLyrics")}</span>
           </button>
         )}
@@ -1011,7 +954,6 @@ function LyricsPanel({ track, active, leaving, tx, onOpenProviders }) {
           type="button" className={`npd-mini ${ui.rom ? "active" : ""}`} onClick={toggleRomanization} disabled={!ui.ready}
           aria-pressed={ui.rom} aria-label={tx("Romanisasi", "Romanization")} title={tx("Romanisasi", "Romanization")}
         >
-          <GlassLayers />
           <Globe size={16} />
         </button>
 
@@ -1026,7 +968,6 @@ function LyricsPanel({ track, active, leaving, tx, onOpenProviders }) {
         <div className="npd-foot-right">
           {ui.tr && (
             <div className="npd-lang-wrap">
-              <GlassLayers />
               <select className="npd-lang" value={ui.lang} onChange={changeLang} aria-label={tx("Bahasa terjemahan", "Translation language")}>
                 {langs.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
               </select>
@@ -1036,14 +977,12 @@ function LyricsPanel({ track, active, leaving, tx, onOpenProviders }) {
             type="button" className={`npd-mini ${ui.tr ? "active" : ""}`} onClick={toggleTranslation} disabled={!ui.ready}
             aria-pressed={ui.tr} aria-label={tx("Terjemahan", "Translation")} title={tx("Terjemahan", "Translation")}
           >
-            <GlassLayers />
             <Languages size={16} />
           </button>
           <button
             type="button" className="npd-mini" onClick={() => openLyricShare(track)}
             aria-label={tx("Bagikan Lirik & Poster", "Share Lyrics & Poster")} title={tx("Bagikan Lirik & Poster", "Share Lyrics & Poster")}
           >
-            <GlassLayers />
             <Share2 size={15} />
           </button>
         </div>
@@ -1076,7 +1015,6 @@ function QueuePanel({ track, tx, leaving }) {
             <div className="npd-sec npd-sec-split">
               <span>{t("upNextLabel")}</span>
               <button type="button" className="npd-clear" onClick={clearUpNext}>
-                <GlassLayers />
                 <Trash2 size={13} />
                 <span>{t("clearQueue")}</span>
               </button>

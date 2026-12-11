@@ -27,6 +27,12 @@ uniform vec3 uC1;
 uniform vec3 uC2;
 uniform vec3 uC3;
 uniform vec3 uC4;
+uniform vec3 uP0;
+uniform vec3 uP1;
+uniform vec3 uP2;
+uniform vec3 uP3;
+uniform vec3 uP4;
+uniform float uWave;
 uniform float uTime;
 uniform float uAspect;
 
@@ -39,6 +45,13 @@ float blob(vec2 d, float ang, float k, float stretch){
 }
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+vec3 mixBlobs(vec3 c0, vec3 c1, vec3 c2, vec3 c3, vec3 c4,
+              float w0, float w1, float w2, float w3, float w4, float w5, float w6, float wsum){
+  vec3 sum = c0 * w0 + c1 * w1 + c2 * w2 + c3 * w3 + c4 * w4 + c2 * w5 + c1 * w6;
+  vec3 avg = (c0 + c1 + c2 + c3 + c4) * 0.2;
+  return (sum + avg * 0.02) / (wsum + 0.02);
+}
 
 void main(){
   vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
@@ -64,11 +77,21 @@ void main(){
   float w4 = blob(p - q4, t * 0.17 + 0.9, 4.6, 1.6);
   float w5 = blob(p - q5, -t * 0.14 + 2.7, 3.8, 2.2);
   float w6 = blob(p - q6, t * 0.10 + 5.6, 4.0, 1.9);
-
-  vec3 sum = uC0 * w0 + uC1 * w1 + uC2 * w2 + uC3 * w3 + uC4 * w4 + uC2 * w5 + uC1 * w6;
   float wsum = w0 + w1 + w2 + w3 + w4 + w5 + w6;
-  vec3 avg = (uC0 + uC1 + uC2 + uC3 + uC4) * 0.2;
-  vec3 col = (sum + avg * 0.02) / (wsum + 0.02);
+
+  vec3 col = mixBlobs(uC0, uC1, uC2, uC3, uC4, w0, w1, w2, w3, w4, w5, w6, wsum);
+
+  if (uWave < 0.999) {
+    vec3 prevCol = mixBlobs(uP0, uP1, uP2, uP3, uP4, w0, w1, w2, w3, w4, w5, w6, wsum);
+    vec2 tl = vec2(vUv.x, 1.0 - vUv.y);
+    float diag = (tl.x + tl.y) * 0.5;
+    float ripple = 0.075 * sin((tl.x - tl.y) * 5.2 + t * 1.45)
+                 + 0.035 * cos((tl.x + tl.y) * 7.0 - t * 1.8);
+    float front = uWave * 1.92 - 0.32;
+    float mask = 1.0 - smoothstep(front - 0.42, front + 0.06, diag + ripple);
+    float crest = mask * (1.0 - mask) * 0.22;
+    col = mix(prevCol, col, mask) + crest * mix(prevCol, col, 0.5);
+  }
 
   float l = dot(col, vec3(0.299, 0.587, 0.114));
   col = mix(vec3(l), col, 1.22);
@@ -113,17 +136,27 @@ function createRenderer(canvas) {
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
   const uC = [];
-  for (let i = 0; i < COLORS; i++) uC.push(gl.getUniformLocation(prog, `uC${i}`));
+  const uP = [];
+  for (let i = 0; i < COLORS; i++) {
+    uC.push(gl.getUniformLocation(prog, `uC${i}`));
+    uP.push(gl.getUniformLocation(prog, `uP${i}`));
+  }
+  const uWave = gl.getUniformLocation(prog, "uWave");
   const uTime = gl.getUniformLocation(prog, "uTime");
   const uAspect = gl.getUniformLocation(prog, "uAspect");
 
   return {
-    draw(time, colors, w, h) {
+    draw(time, colors, prevColors, wave, w, h) {
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h);
       gl.uniform1f(uTime, time);
       gl.uniform1f(uAspect, w / Math.max(1, h));
-      for (let i = 0; i < COLORS; i++) gl.uniform3f(uC[i], colors[i][0], colors[i][1], colors[i][2]);
+      gl.uniform1f(uWave, wave);
+      for (let i = 0; i < COLORS; i++) {
+        gl.uniform3f(uC[i], colors[i][0], colors[i][1], colors[i][2]);
+        const p = prevColors ? prevColors[i] : colors[i];
+        gl.uniform3f(uP[i], p[0], p[1], p[2]);
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     destroy() {
@@ -277,17 +310,31 @@ function colorsFromPalette(palette) {
 
 const LAB_TMP = [0, 0, 0];
 
-export const FluidBackground = memo(function FluidBackground({ src, fallbackColor, active = true, playing = true, still = false }) {
+const WAVE_TRANSITION_MS = 1450;
+
+export const FluidBackground = memo(function FluidBackground({ src, fallbackColor, active = true, playing = true, still = false, wave = false }) {
   const canvasRef = useRef(null);
   const palette = useCoverPalette(src, fallbackColor);
   const paletteRef = useRef(palette);
   paletteRef.current = palette;
   const [failed, setFailed] = useState(false);
 
-  const live = useRef({ active, playing, still });
-  live.current = { active, playing, still };
+  const live = useRef({ active, playing, still, wave });
+  live.current = { active, playing, still, wave };
 
-  const colors = useRef({ cur: colorsFromPalette(null), from: null, to: null, t0: 0, dur: BG_FADE_MS, running: false, ready: false });
+  const initPal = colorsFromPalette(null);
+  const colors = useRef({
+    cur: initPal,
+    prev: initPal.map((c) => c.slice()),
+    wave: 1,
+    waveMode: false,
+    from: null,
+    to: null,
+    t0: 0,
+    dur: BG_FADE_MS,
+    running: false,
+    ready: false,
+  });
   const clock = useRef({ t: 23.7, last: 0, speed: 1 });
   const rafRef = useRef(0);
   const kick = useRef(() => {});
@@ -319,23 +366,33 @@ export const FluidBackground = memo(function FluidBackground({ src, fallbackColo
       const col = colors.current;
       if (col.running) {
         const elapsed = now - col.t0;
-        const span = Math.max(1, col.dur - (COLORS - 1) * BG_STAGGER_MS);
-        let done = true;
-        for (let i = 0; i < COLORS; i++) {
-          const pr = Math.min(1, Math.max(0, (elapsed - i * BG_STAGGER_MS) / span));
-          if (pr < 1) done = false;
-          const e = ease(pr);
-          const f = col.from[i], t = col.to[i];
-          LAB_TMP[0] = f[0] + (t[0] - f[0]) * e;
-          LAB_TMP[1] = f[1] + (t[1] - f[1]) * e;
-          LAB_TMP[2] = f[2] + (t[2] - f[2]) * e;
-          labToRgb(LAB_TMP, col.cur[i]);
+        if (col.waveMode) {
+          const pr = clamp(elapsed / Math.max(1, col.dur), 0, 1);
+          col.wave = ease(pr);
+          if (pr >= 1) {
+            col.running = false;
+            col.wave = 1;
+            col.prev = col.cur.map((c) => c.slice());
+          }
+        } else {
+          const span = Math.max(1, col.dur - (COLORS - 1) * BG_STAGGER_MS);
+          let done = true;
+          for (let i = 0; i < COLORS; i++) {
+            const pr = Math.min(1, Math.max(0, (elapsed - i * BG_STAGGER_MS) / span));
+            if (pr < 1) done = false;
+            const e = ease(pr);
+            const f = col.from[i], t = col.to[i];
+            LAB_TMP[0] = f[0] + (t[0] - f[0]) * e;
+            LAB_TMP[1] = f[1] + (t[1] - f[1]) * e;
+            LAB_TMP[2] = f[2] + (t[2] - f[2]) * e;
+            labToRgb(LAB_TMP, col.cur[i]);
+          }
+          if (done) col.running = false;
         }
-        if (done) col.running = false;
       }
 
       const [w, h] = size();
-      r.draw(c.t, col.cur, w, h);
+      r.draw(c.t, col.cur, col.prev, col.waveMode ? col.wave : 1, w, h);
 
       const more = a && !document.hidden && (c.speed > 0.002 || col.running || Math.abs(target - c.speed) > 0.002);
       if (more) rafRef.current = requestAnimationFrame(frame);
@@ -374,11 +431,33 @@ export const FluidBackground = memo(function FluidBackground({ src, fallbackColo
       const col = colors.current;
       if (!col.ready || live.current.still) {
         col.cur = list.map((c) => c.slice());
+        col.prev = list.map((c) => c.slice());
+        col.wave = 1;
+        col.waveMode = false;
         col.running = false;
         col.ready = true;
         kick.current();
         return;
       }
+      if (live.current.wave) {
+        // Snapshot current visual blend into prev so rapid track skips never flash
+        const wProg = col.waveMode && col.running ? col.wave : 1;
+        col.prev = col.cur.map((c, i) => [
+          col.prev[i][0] + (c[0] - col.prev[i][0]) * wProg,
+          col.prev[i][1] + (c[1] - col.prev[i][1]) * wProg,
+          col.prev[i][2] + (c[2] - col.prev[i][2]) * wProg,
+        ]);
+        col.cur = list.map((c) => c.slice());
+        col.wave = 0;
+        col.waveMode = true;
+        col.t0 = performance.now();
+        col.dur = WAVE_TRANSITION_MS;
+        col.running = true;
+        kick.current();
+        return;
+      }
+      col.waveMode = false;
+      col.wave = 1;
       const fromLab = col.cur.map(rgbToLab);
       col.from = fromLab;
       col.to = matchSlots(fromLab, list.map(rgbToLab));
