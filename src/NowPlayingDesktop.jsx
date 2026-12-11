@@ -340,45 +340,67 @@ function usePaneTransition(view, reduce) {
   return { leaving: st.leaving, dir: st.dir };
 }
 
-const COVER_FLIP_MS = 860;
+const COVER_FLIP_MS = 560;
 
 function CoverCrossfade({ layerKey, reduce, children }) {
-  const [st, setSt] = useState({ gen: 0, leaving: [] });
-  const last = useRef({ key: layerKey, node: children, animated: false });
-  const timers = useRef(new Set());
+  const [state, setState] = useState(() => ({
+    turns: 0,
+    activeSide: 0,
+    key0: layerKey,
+    node0: children,
+    key1: null,
+    node1: null,
+    flipping: false,
+  }));
+  const timerRef = useRef(0);
 
   useLayoutEffect(() => {
-    const prev = last.current;
-    if (prev.key !== layerKey && !reduce) {
-      const gone = { key: prev.key, node: prev.node, animated: prev.animated };
-      setSt((s) => ({ gen: s.gen + 1, leaving: [gone] }));
-      const id = setTimeout(() => {
-        timers.current.delete(id);
-        setSt((s) => (s.leaving.includes(gone) ? { ...s, leaving: s.leaving.filter((l) => l !== gone) } : s));
-      }, COVER_FLIP_MS + 80);
-      timers.current.add(id);
-    }
-    last.current = { key: layerKey, node: children, animated: st.gen > 0 };
-  });
+    setState((prev) => {
+      const curKey = prev.activeSide === 0 ? prev.key0 : prev.key1;
+      if (curKey === layerKey) {
+        if (prev.activeSide === 0 && prev.node0 === children) return prev;
+        if (prev.activeSide === 1 && prev.node1 === children) return prev;
+        return prev.activeSide === 0
+          ? { ...prev, node0: children }
+          : { ...prev, node1: children };
+      }
+      if (reduce) {
+        return {
+          turns: 0,
+          activeSide: 0,
+          key0: layerKey,
+          node0: children,
+          key1: null,
+          node1: null,
+          flipping: false,
+        };
+      }
+      const nextSide = prev.activeSide === 0 ? 1 : 0;
+      clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        setState((s) => (s.flipping ? { ...s, flipping: false } : s));
+      }, COVER_FLIP_MS + 40);
+      return nextSide === 0
+        ? { ...prev, turns: prev.turns + 1, activeSide: 0, key0: layerKey, node0: children, flipping: true }
+        : { ...prev, turns: prev.turns + 1, activeSide: 1, key1: layerKey, node1: children, flipping: true };
+    });
+  }, [layerKey, children, reduce]);
 
-  useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
-
-  const flipping = !reduce && st.leaving.some((l) => l.key !== layerKey);
-  const items = st.leaving
-    .filter((l) => l.key !== layerKey)
-    .map((l) => <div key={`out-${st.gen}-${l.key}`} className="npd-cover-layer is-out" aria-hidden="true">{l.node}</div>);
-  if (flipping) {
-    items.push(<div key={`back-${st.gen}`} className="npd-cover-back" aria-hidden="true" />);
-  }
-  items.push(
-    <div key={flipping ? `in-${st.gen}-${layerKey}` : layerKey} className={`npd-cover-layer ${flipping ? "is-in" : ""}`}>
-      {children}
-    </div>
-  );
+  useEffect(() => () => clearTimeout(timerRef.current), []);
 
   return (
-    <div className={`npd-cover-layers ${flipping ? "is-flipping" : ""}`} style={{ "--npd-flip": `${COVER_FLIP_MS}ms` }}>
-      {items}
+    <div className="npd-cover-layers" style={{ "--npd-flip": `${COVER_FLIP_MS}ms` }}>
+      <div
+        className={`npd-flip-card ${state.flipping ? "is-flipping" : ""}`}
+        style={{ transform: `rotateY(${state.turns * 180}deg)` }}
+      >
+        <div className="npd-cover-layer npd-flip-front" aria-hidden={state.activeSide !== 0 || undefined}>
+          {state.node0}
+        </div>
+        <div className="npd-cover-layer npd-flip-back" aria-hidden={state.activeSide !== 1 || undefined}>
+          {state.node1}
+        </div>
+      </div>
     </div>
   );
 }

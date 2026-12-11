@@ -73,8 +73,7 @@
 .npd-left{
   position: relative; height: 100%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: clamp(20px, 3vh, 32px);
-  padding-bottom: 0; touch-action: none;
+  padding-bottom: 6vh; touch-action: none;
 }
 .npd-cover-hero{ will-change: transform, opacity; transform-origin: 50% 50%; }
 .npd-cover{
@@ -89,60 +88,30 @@
 .npd.reduce .npd-cover.is-paused{ transform: none; }
 
 .npd-cover-layers{
-  position: absolute; inset: 0; isolation: isolate;
-  perspective: 1150px;
+  position: absolute; inset: 0;
+  perspective: 1100px;
+}
+.npd-flip-card{
+  position: absolute; inset: 0;
   transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+  transition: transform var(--npd-flip, 560ms) cubic-bezier(.22, .85, .32, 1);
+  will-change: transform;
 }
 .npd-cover-layer{
-  position: absolute; inset: 0; z-index: 1; border-radius: 8px; overflow: hidden;
-  transform-origin: 50% 50%;
+  position: absolute; inset: 0; border-radius: 8px; overflow: hidden;
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  box-shadow: 0 22px 60px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06);
+  box-shadow: 0 16px 38px rgba(0,0,0,.40), 0 0 0 1px rgba(255,255,255,.06);
 }
 .npd-cover.is-paused .npd-cover-layer{
-  box-shadow: 0 10px 30px rgba(0,0,0,.36), 0 0 0 1px rgba(255,255,255,.06);
+  box-shadow: 0 10px 26px rgba(0,0,0,.34), 0 0 0 1px rgba(255,255,255,.06);
 }
-.npd-cover-back{
-  position: absolute; inset: 0; z-index: 1; border-radius: 8px; pointer-events: none;
-  transform-origin: 50% 50%;
-  backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.10), rgba(14,15,20,.96) 72%);
-  box-shadow: 0 18px 46px rgba(0,0,0,.52), inset 0 0 0 1px rgba(255,255,255,.14);
-  animation: npd-flip-back var(--npd-flip, 860ms) cubic-bezier(.22,.85,.32,1) forwards;
-  will-change: transform, opacity;
+.npd-flip-front{ transform: rotateY(0deg); }
+.npd-flip-back{ transform: rotateY(180deg); }
+.npd-flip-card.is-flipping .npd-cover-layer{
+  box-shadow: 0 8px 20px rgba(0,0,0,.30), 0 0 0 1px rgba(255,255,255,.06);
 }
-.npd-cover-layer.is-out{
-  z-index: 2; pointer-events: none;
-  animation: npd-flip-out var(--npd-flip, 860ms) cubic-bezier(.22,.85,.32,1) forwards;
-  will-change: transform, opacity, filter;
-}
-.npd-cover-layer.is-in{
-  z-index: 2;
-  animation: npd-flip-in var(--npd-flip, 860ms) cubic-bezier(.22,.85,.32,1) forwards;
-  will-change: transform, opacity, filter;
-}
-@keyframes npd-flip-out{
-  0%   { transform: translateZ(0px) rotateY(0deg) scale(1); opacity: 1; filter: brightness(1); }
-  24%  { transform: translateZ(-56px) rotateY(88deg) scale(.94); opacity: 1; filter: brightness(.62); }
-  25%  { transform: translateZ(-58px) rotateY(90deg) scale(.935); opacity: 0; filter: brightness(.55); }
-  100% { transform: translateZ(0px) rotateY(360deg) scale(1); opacity: 0; filter: brightness(1); }
-}
-@keyframes npd-flip-back{
-  0%    { transform: translateZ(0px) rotateY(180deg) scale(1); opacity: 0; }
-  24.5% { transform: translateZ(-56px) rotateY(268deg) scale(.938); opacity: 0; }
-  25%   { transform: translateZ(-58px) rotateY(270deg) scale(.935); opacity: 1; }
-  50%   { transform: translateZ(-78px) rotateY(360deg) scale(.90); opacity: 1; }
-  75%   { transform: translateZ(-58px) rotateY(450deg) scale(.935); opacity: 1; }
-  75.5% { transform: translateZ(-56px) rotateY(452deg) scale(.938); opacity: 0; }
-  100%  { transform: translateZ(0px) rotateY(540deg) scale(1); opacity: 0; }
-}
-@keyframes npd-flip-in{
-  0%    { transform: translateZ(0px) rotateY(0deg) scale(1); opacity: 0; filter: brightness(.55); }
-  74.5% { transform: translateZ(-56px) rotateY(268deg) scale(.938); opacity: 0; filter: brightness(.55); }
-  75%   { transform: translateZ(-58px) rotateY(270deg) scale(.935); opacity: 1; filter: brightness(.65); }
-  100%  { transform: translateZ(0px) rotateY(360deg) scale(1); opacity: 1; filter: brightness(1); }
-}
-.npd.reduce .npd-cover-layer, .npd.reduce .npd-cover-back{ animation: none; }
+.npd.reduce .npd-flip-card{ transition: none; }
 .npd-quality{
   position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 8px 8px; text-align: center; z-index: 3; border-radius: 0 0 8px 8px;
   font-size: 11px; font-weight: 700; letter-spacing: .01em; color: rgba(255,255,255,.82); pointer-events: none;
@@ -153,7 +122,8 @@
 .npd-quality.on{ opacity: 1; }
 
 .npd-dock{
-  position: relative; width: var(--npd-cover); flex-shrink: 0;
+  position: absolute; left: 0; right: 0; bottom: clamp(36px, 7vh, 76px);
+  width: var(--npd-cover); margin: 0 auto;
   display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 0; box-sizing: border-box;
   opacity: 0;
   transform: translate3d(0, 26px, 0) scale(.94);
