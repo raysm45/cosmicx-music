@@ -406,9 +406,10 @@ function CoverCrossfade({ layerKey, reduce, children }) {
 }
 
 function FullPlayer({ shown, open, originRectRef, onClose }) {
-  const { currentTrack, currentTrackHasLyrics, shuffle, toggleShuffle, repeat, cycleRepeat, room, isPlaying, next, prev, upNext, suggestedQueue } = usePlayer();
+  const { currentTrack, currentTrackHasLyrics, shuffle, toggleShuffle, repeat, cycleRepeat, room, isPlaying, next, prev, upNext, suggestedQueue, posInOrder } = usePlayer();
   const { settings, updateSettings, t, authUser } = useUI();
   const [view, setView] = useState("controls");
+  const [waveDir, setWaveDir] = useState(1);
   const [outputOpen, setOutputOpen] = useState(false);
   const [pipelineOpen, setPipelineOpen] = useState(false);
   const [providersOpen, setProvidersOpen] = useState(false);
@@ -416,9 +417,19 @@ function FullPlayer({ shown, open, originRectRef, onClose }) {
   const rootRef = useRef(null);
   const heroRef = useRef(null);
   const dragClosedRef = useRef(false);
+  const prevPosRef = useRef(posInOrder);
   const drag = useDragToClose(rootRef, onClose, () => { dragClosedRef.current = true; });
   const swipeLocked = !!(room && room.hostOnlyControl && authUser && room.hostId !== authUser.id);
-  const swipe = useCoverSwipe({ onNext: () => next(false), onPrev: prev, disabled: swipeLocked });
+  const goNext = useCallback(() => { setWaveDir(1); next(false); }, [next]);
+  const goPrev = useCallback(() => { setWaveDir(-1); prev(); }, [prev]);
+  const swipe = useCoverSwipe({ onNext: goNext, onPrev: goPrev, disabled: swipeLocked });
+
+  useEffect(() => {
+    if (typeof posInOrder === "number" && typeof prevPosRef.current === "number" && posInOrder !== prevPosRef.current) {
+      setWaveDir(posInOrder < prevPosRef.current ? -1 : 1);
+    }
+    prevPosRef.current = posInOrder;
+  }, [posInOrder]);
 
   const coverTrack = useSyncedCoverTrack(currentTrack, COVER_PX);
 
@@ -541,7 +552,7 @@ function FullPlayer({ shown, open, originRectRef, onClose }) {
       onPointerCancel={drag.onPointerCancel} onClickCapture={drag.onClickCapture} onDragStart={drag.onDragStart}
     >
       {settings.coverBackground !== false && coverTrack.cover && (
-        <FluidBackground src={coverTrack.cover} active={shown} playing={isPlaying} still={reduceMotion} wave />
+        <FluidBackground src={coverTrack.cover} active={shown} playing={isPlaying} still={reduceMotion} wave waveDir={waveDir} />
       )}
       <div className="npd-scrim" aria-hidden="true" />
 
@@ -614,7 +625,7 @@ function FullPlayer({ shown, open, originRectRef, onClose }) {
 
         <div className="npd-right" style={{ "--dir": pane.dir }}>
           {(view === "controls" || pane.leaving.includes("controls")) && (
-            <ControlsPanel key="controls" leaving={view !== "controls"} track={currentTrack} tx={tx} onClose={onClose} onOpenLyrics={openLyricsAtLine} />
+            <ControlsPanel key="controls" leaving={view !== "controls"} track={currentTrack} tx={tx} onClose={onClose} onOpenLyrics={openLyricsAtLine} onNext={goNext} onPrev={goPrev} />
           )}
           {lyricsReady && (
             <LyricsPanel track={currentTrack} active={view === "lyrics"} leaving={view !== "lyrics" && pane.leaving.includes("lyrics")} tx={tx} onOpenProviders={() => setProvidersOpen(true)} />
@@ -767,7 +778,7 @@ function ScrubRow({ track }) {
   );
 }
 
-function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
+function ControlsPanel({ track, tx, onClose, onOpenLyrics, onNext, onPrev, leaving }) {
   const { isPlaying, togglePlay, next, prev, room, liked, toggleLike, playSource, isPreviewClip } = usePlayer();
   const { authUser, t, openContextMenu, pushToast, settings } = useUI();
   const { navigate } = useRouter();
@@ -840,13 +851,13 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, leaving }) {
       <ScrubRow track={track} />
 
       <div className="npd-transport">
-        <button type="button" className="npd-tbtn" onClick={prev} disabled={locked} aria-label={t("previous")}>
+        <button type="button" className="npd-tbtn" onClick={onPrev || prev} disabled={locked} aria-label={t("previous")}>
           <SkipBack size={40} fill="currentColor" />
         </button>
         <button type="button" className="npd-tbtn" onClick={togglePlay} disabled={locked} aria-label={isPlaying ? t("pause") : t("play")}>
           {isPlaying ? <Pause size={52} fill="currentColor" /> : <Play size={52} fill="currentColor" />}
         </button>
-        <button type="button" className="npd-tbtn" onClick={() => next(false)} disabled={locked} aria-label={t("next")}>
+        <button type="button" className="npd-tbtn" onClick={onNext || (() => next(false))} disabled={locked} aria-label={t("next")}>
           <SkipForward size={40} fill="currentColor" />
         </button>
       </div>

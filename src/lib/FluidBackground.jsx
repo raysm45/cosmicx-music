@@ -33,6 +33,7 @@ uniform vec3 uP2;
 uniform vec3 uP3;
 uniform vec3 uP4;
 uniform float uWave;
+uniform float uWaveDir;
 uniform float uTime;
 uniform float uAspect;
 
@@ -84,12 +85,13 @@ void main(){
   if (uWave < 0.999) {
     vec3 prevCol = mixBlobs(uP0, uP1, uP2, uP3, uP4, w0, w1, w2, w3, w4, w5, w6, wsum);
     vec2 tl = vec2(vUv.x, 1.0 - vUv.y);
-    float diag = (tl.x + tl.y) * 0.5;
-    float ripple = 0.075 * sin((tl.x - tl.y) * 5.2 + t * 1.45)
-                 + 0.035 * cos((tl.x + tl.y) * 7.0 - t * 1.8);
-    float front = uWave * 1.92 - 0.32;
-    float mask = 1.0 - smoothstep(front - 0.42, front + 0.06, diag + ripple);
-    float crest = mask * (1.0 - mask) * 0.22;
+    float rawDiag = (tl.x + tl.y) * 0.5;
+    float diag = uWaveDir < 0.0 ? (1.0 - rawDiag) : rawDiag;
+    float ripple = 0.065 * sin((tl.x - tl.y) * 4.4 + t * 0.9)
+                 + 0.030 * cos((tl.x + tl.y) * 6.0 - t * 1.1);
+    float front = uWave * 2.24 - 0.42;
+    float mask = 1.0 - smoothstep(front - 0.64, front + 0.08, diag + ripple);
+    float crest = mask * (1.0 - mask) * 0.14;
     col = mix(prevCol, col, mask) + crest * mix(prevCol, col, 0.5);
   }
 
@@ -142,16 +144,18 @@ function createRenderer(canvas) {
     uP.push(gl.getUniformLocation(prog, `uP${i}`));
   }
   const uWave = gl.getUniformLocation(prog, "uWave");
+  const uWaveDir = gl.getUniformLocation(prog, "uWaveDir");
   const uTime = gl.getUniformLocation(prog, "uTime");
   const uAspect = gl.getUniformLocation(prog, "uAspect");
 
   return {
-    draw(time, colors, prevColors, wave, w, h) {
+    draw(time, colors, prevColors, wave, waveDir, w, h) {
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h);
       gl.uniform1f(uTime, time);
       gl.uniform1f(uAspect, w / Math.max(1, h));
       gl.uniform1f(uWave, wave);
+      gl.uniform1f(uWaveDir, waveDir);
       for (let i = 0; i < COLORS; i++) {
         gl.uniform3f(uC[i], colors[i][0], colors[i][1], colors[i][2]);
         const p = prevColors ? prevColors[i] : colors[i];
@@ -310,23 +314,25 @@ function colorsFromPalette(palette) {
 
 const LAB_TMP = [0, 0, 0];
 
-const WAVE_TRANSITION_MS = 1450;
+const WAVE_TRANSITION_MS = 2800;
+const waveEase = (x) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x, 0, 1));
 
-export const FluidBackground = memo(function FluidBackground({ src, fallbackColor, active = true, playing = true, still = false, wave = false }) {
+export const FluidBackground = memo(function FluidBackground({ src, fallbackColor, active = true, playing = true, still = false, wave = false, waveDir = 1 }) {
   const canvasRef = useRef(null);
   const palette = useCoverPalette(src, fallbackColor);
   const paletteRef = useRef(palette);
   paletteRef.current = palette;
   const [failed, setFailed] = useState(false);
 
-  const live = useRef({ active, playing, still, wave });
-  live.current = { active, playing, still, wave };
+  const live = useRef({ active, playing, still, wave, waveDir });
+  live.current = { active, playing, still, wave, waveDir };
 
   const initPal = colorsFromPalette(null);
   const colors = useRef({
     cur: initPal,
     prev: initPal.map((c) => c.slice()),
     wave: 1,
+    waveDir: 1,
     waveMode: false,
     from: null,
     to: null,
@@ -368,7 +374,7 @@ export const FluidBackground = memo(function FluidBackground({ src, fallbackColo
         const elapsed = now - col.t0;
         if (col.waveMode) {
           const pr = clamp(elapsed / Math.max(1, col.dur), 0, 1);
-          col.wave = ease(pr);
+          col.wave = waveEase(pr);
           if (pr >= 1) {
             col.running = false;
             col.wave = 1;
@@ -392,7 +398,7 @@ export const FluidBackground = memo(function FluidBackground({ src, fallbackColo
       }
 
       const [w, h] = size();
-      r.draw(c.t, col.cur, col.prev, col.waveMode ? col.wave : 1, w, h);
+      r.draw(c.t, col.cur, col.prev, col.waveMode ? col.wave : 1, col.waveDir, w, h);
 
       const more = a && !document.hidden && (c.speed > 0.002 || col.running || Math.abs(target - c.speed) > 0.002);
       if (more) rafRef.current = requestAnimationFrame(frame);
@@ -449,6 +455,7 @@ export const FluidBackground = memo(function FluidBackground({ src, fallbackColo
         ]);
         col.cur = list.map((c) => c.slice());
         col.wave = 0;
+        col.waveDir = live.current.waveDir < 0 ? -1 : 1;
         col.waveMode = true;
         col.t0 = performance.now();
         col.dur = WAVE_TRANSITION_MS;
