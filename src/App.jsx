@@ -20,6 +20,7 @@ import { useCoverTheme } from "./lib/coverTheme.js";
 import { FluidBackground } from "./lib/FluidBackground.jsx";
 import { useSyncedCoverTrack } from "./lib/coverSync.js";
 import { DownloadSheetHost } from "./DownloadSheet.jsx";
+import { LyricShareHost } from "./LyricShareSheet.jsx";
 import { ImpersonateBanner } from "./ImpersonateBanner.jsx";
 import { AnnouncementBanner } from "./AnnouncementBanner.jsx";
 import { LandingPage, LoginPage } from "./pages/AuthPages.jsx";
@@ -212,6 +213,7 @@ function AppInner() {
       <AddToPlaylistModal />
       <CreditsModal />
       <DownloadSheetHost />
+      <LyricShareHost />
       <LyricsOverlay />
       <GlobalContextMenu />
       <ToastHost isMobile={isMobile} />

@@ -159,6 +159,7 @@
 }
 .cosmicx-sheet.npx-v2 .npx-lyr-btn.is-left{ left: calc(var(--u) * 43); }
 .cosmicx-sheet.npx-v2 .npx-lyr-btn.is-right{ right: calc(var(--u) * 43); }
+.cosmicx-sheet.npx-v2 .npx-lyr-btn.is-share{ right: calc(var(--u) * 103); }
 .cosmicx-sheet.npx-v2 .npx-lyr-btn.on{ background: rgba(255,255,255,.34); color: #fff; }
 .cosmicx-sheet.npx-v2 .npx-lyr-btn:active{ transform: scale(.94); }
 .cosmicx-sheet.npx-v2 .npx-lyr-btn svg{ width: calc(var(--u) * 25); height: calc(var(--u) * 25); }

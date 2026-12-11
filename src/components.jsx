@@ -30,6 +30,7 @@ import { unifyAudioInfoFields, formatBadgeText, describeQuality, isAudioInfoSett
 import { QualityDialog, LyricsProviderMobileSheet } from "./NpxDialogs.jsx";
 import { LosslessMark } from "./LosslessBadge.jsx";
 import { openDownload } from "./DownloadSheet.jsx";
+import { openLyricShare } from "./LyricShareSheet.jsx";
 import { useFlacUpgrade } from "./lib/flacUpgrade.js";
 import { PlaybackErrorNotice, PlaybackErrorInline, useActivePlaybackError } from "./PlaybackErrorNotice.jsx";
 import { registerNowPlayingSheet, sheetPeekStart, sheetPeekMove, sheetPeekEnd } from "./lib/sheetPeek.js";
@@ -797,6 +798,7 @@ export function useTrackMenuItems(track, opts = {}) {
     { label: t("menuAddPlaylist"), icon: <Library size={15} />, onSelect: () => openAddToPlaylist(track) },
     { divider: true },
     { label: t("menuShareSong"), icon: <Share2 size={15} />, onSelect: () => { shareTrack(track, pushToast, t); } },
+    { label: t("menuShareLyrics", "Bagikan Lirik & Poster"), icon: <Sparkles size={15} />, onSelect: () => openLyricShare(track) },
     { label: t("menuCopyLink"), icon: <Copy size={15} />, onSelect: () => { navigator.clipboard?.writeText(buildShareUrl(track)); pushToast(t("linkCopied")); } },
   ];
   if (track.source !== "local" && (track.id || track.videoId || track.title)) {
@@ -1598,6 +1600,7 @@ function PlayerMoreMenu({ track, upgrade }) {
     ...(track.source !== "local" ? [{ label: t("menuDownload"), icon: <Download size={15} />, run: () => openDownload(track) }] : []),
     { label: t("menuViewCredits", "View Credits"), icon: <AmIconInfo />, run: () => openCredits(track) },
     { label: t("menuShareShort", "Share"), icon: <AmIconShare />, run: () => { shareTrack(track, pushToast, t); } },
+    { label: t("menuShareLyrics", "Bagikan Lirik & Poster"), icon: <Sparkles size={15} />, run: () => openLyricShare(track) },
     { label: t("menuCopyLinkShort", "Copy Link"), icon: <AmIconLink />, run: () => copy(buildShareUrl(track), "linkCopied", "Link copied") },
     { label: t("menuCopyEmbed", "Copy Embed Code"), icon: <AmIconCode />, run: () => copy(buildEmbedCode(track), "embedCopied", "Embed code copied") },
   ] : [];
@@ -3116,6 +3119,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
             {lyricsMode && lyricsInfo.has && (
               <>
                 <button type="button" className={`npx-lyr-btn is-left ${lyricsInfo.roman ? "on" : ""}`} onClick={() => toggleLyricsLayer("roman")} aria-label={t("npRomanize")} aria-pressed={lyricsInfo.roman}><Globe aria-hidden="true" /></button>
+                <button type="button" className={`npx-lyr-btn is-share`} onClick={() => openLyricShare(currentTrack)} aria-label={t("menuShareLyrics", "Bagikan Lirik & Poster")}><Share2 aria-hidden="true" /></button>
                 <button type="button" className={`npx-lyr-btn is-right ${lyricsInfo.trans ? "on" : ""}`} onClick={() => toggleLyricsLayer("trans")} aria-label={t("npTranslate")} aria-pressed={lyricsInfo.trans}><Languages aria-hidden="true" /></button>
                 {lyricsInfo.trans && (
                   <button type="button" className={`npx-lyr-btn npx-lyr-lang ${langMenuOpen ? "on" : ""}`} onClick={() => setLangMenuOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={langMenuOpen} aria-label={t("npTranslateLang")}>
@@ -3310,6 +3314,7 @@ export function TrackOptionsSheet({ open, track, formatLabel, isPreviewClip = fa
     !isLocal && { key: "cast", icon: <Cast size={20} />, label: t("npCast"), onSelect: handleCast },
     { key: "playlist", icon: <ListPlus size={20} />, label: t("npAddToPlaylist"), onSelect: handleAddToPlaylist },
     { key: "share", icon: <Share2 size={20} />, label: t("npShare"), onSelect: handleShare },
+    { key: "shareLyrics", icon: <Sparkles size={20} />, label: t("menuShareLyricsShort", "Lirik / Poster"), onSelect: () => { onClose(); openLyricShare(track); } },
     !isLocal && { key: "download", icon: <Download size={20} />, label: t("menuDownload"), onSelect: () => { onClose(); openDownload(track); } },
     { key: "aod", icon: <Moon size={20} />, label: t("npAodMode"), onSelect: onOpenAod },
     !isLocal && onReloadArtwork
@@ -5345,24 +5350,6 @@ export function LyricsPrefetch() {
   );
 }
 
-function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
-  const words = String(text || "").split(" ");
-  let line = "";
-  let lines = [];
-  for (const word of words) {
-    const test = line ? `${line} ${word}` : word;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = test;
-    }
-  }
-  if (line) lines.push(line);
-  const startY = y - ((lines.length - 1) * lineHeight) / 2;
-  lines.forEach((l, i) => ctx.fillText(l, x, startY + i * lineHeight));
-}
-
 function SidebarQueuePanel() {
   const [subTab, setSubTab] = useState("queue");
   const { currentTrack, upNext, history, selectQueuePosition, clearUpNext } = usePlayer();
@@ -5494,7 +5481,6 @@ export function LyricsOverlay() {
   const currentTime = usePlayerTime();
   const reduceMotion = !!settings.reducedMotion || (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const fontSize = normLyricsFontSize(settings.lyricsFontSize);
-  const [shareOpen, setShareOpen] = useState(false);
   const [singMode, setSingMode] = useState(false);
   const [lyricsUnsynced, setLyricsUnsynced] = useState(false);
   const resolvedTheme = (typeof document !== "undefined" && document.documentElement?.dataset?.theme) || "black";
@@ -5558,38 +5544,6 @@ export function LyricsOverlay() {
     };
   }, [lyricsOpen, trackKey]);
 
-  const activeLineText = currentTrack?.title || "";
-
-  const handleSaveImage = useCallback(() => {
-    if (!currentTrack) return;
-    const line = activeLineText || currentTrack.title;
-    const canvas = document.createElement("canvas");
-    canvas.width = 800; canvas.height = 800;
-    const ctx = canvas.getContext("2d");
-    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    grad.addColorStop(0, "#1A1A1A");
-    grad.addColorStop(1, "#000000");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#F2F2F2";
-    ctx.font = '700 42px -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Helvetica Neue", Arial, sans-serif';
-    ctx.textAlign = "center";
-    wrapCanvasText(ctx, line, canvas.width / 2, 380, 680, 54);
-    ctx.fillStyle = "#8A8A8A";
-    ctx.font = '500 22px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", Arial, sans-serif';
-    ctx.fillText(`${currentTrack.artist?.name || ""} \u00b7 ${currentTrack.title || ""}`, canvas.width / 2, canvas.height - 80);
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `lirik-${(currentTrack.title || "lagu").replace(/\s+/g, "-").toLowerCase()}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-      pushToast(t("toastLyricsImageSaved"));
-    });
-  }, [currentTrack, activeLineText, pushToast, t]);
-
   const { registerFill, registerThumb, getRatio, onSeekRatio, currentTime: scrubTime, duration: scrubDuration } = useScrubberBinding();
   const playFailed = !!useActivePlaybackError();
   const cycleFontSize = () => updateSettings({ lyricsFontSize: LYRICS_FONT_ORDER[(LYRICS_FONT_ORDER.indexOf(fontSize) + 1) % LYRICS_FONT_ORDER.length] });
@@ -5610,7 +5564,7 @@ export function LyricsOverlay() {
 
       <div className="cosmicx-lyrics-float">
         <button className="cosmicx-lyrics-fbtn primary" onClick={closeLyrics} aria-label={t("close")}><X size={19} /></button>
-        <button className="cosmicx-lyrics-fbtn cosmicx-lyrics-fbtn-dup" onClick={() => setShareOpen((v) => !v)} disabled={!currentTrack} aria-label={t("share")}>
+        <button className="cosmicx-lyrics-fbtn cosmicx-lyrics-fbtn-dup" onClick={() => currentTrack && openLyricShare(currentTrack)} disabled={!currentTrack} aria-label={t("share")}>
           <Share2 size={16} />
         </button>
         <button className="cosmicx-lyrics-fbtn cosmicx-fontsize-btn" onClick={cycleFontSize} disabled={!currentTrack} aria-label={t("fontSize")} title={`${t("fontSize")}: ${fontSize.toUpperCase()}`}>
@@ -5651,17 +5605,6 @@ export function LyricsOverlay() {
             </div>
 
             <div className="cosmicx-lyrics-side-scroll">
-              {shareOpen && (
-                <div className="cosmicx-lyrics-share">
-                  <div className="cover-mini">
-                    <SmartCover src={currentTrack.cover} seed={currentTrack.id + currentTrack.title} size={72} radius={8} style={{ width: "100%", height: "100%" }} />
-                  </div>
-                  <div className="line">{activeLineText || "\u266a"}</div>
-                  <div className="sub">{currentTrack.artist?.name} &middot; {currentTrack.title}</div>
-                  <button onClick={handleSaveImage}>{t("saveAsImage")}</button>
-                </div>
-              )}
-
               {nextTrack && (
                 <div className="cosmicx-lyrics-next">
                   <span className="label">{t("upNextLabel")}</span>

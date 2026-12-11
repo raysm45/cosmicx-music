@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import {
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Heart, MoreHorizontal,
   ChevronRight, Infinity as InfinityIcon,
-  AudioLines, Trash2, Globe, Languages, Download, Sparkles, RefreshCw,
+  AudioLines, Trash2, Globe, Languages, Download, Sparkles, RefreshCw, Share2,
 } from "lucide-react";
 import { usePlayer, usePlayerTime, useUI } from "./context.jsx";
 import { useRouter } from "./router.jsx";
@@ -23,6 +23,7 @@ import {
 import { AudioOutputSheet, AudioPipelineCard, LyricsProviderSheet, NPD_LYRICS_ID } from "./NpdSheets.jsx";
 import { describeQuality, resolveBitrateKbps } from "./lib/audioFormat.js";
 import { openDownload } from "./DownloadSheet.jsx";
+import { openLyricShare } from "./LyricShareSheet.jsx";
 import { useFlacUpgrade } from "./lib/flacUpgrade.js";
 import { PlaybackErrorNotice, useActivePlaybackError } from "./PlaybackErrorNotice.jsx";
 import "./styles/nowplaying-desktop.css";
@@ -963,6 +964,13 @@ function LyricsPanel({ track, active, leaving, tx, onOpenProviders }) {
           >
             <GlassLayers />
             <Languages size={16} />
+          </button>
+          <button
+            type="button" className="npd-mini" onClick={() => openLyricShare(track)}
+            aria-label={tx("Bagikan Lirik & Poster", "Share Lyrics & Poster")} title={tx("Bagikan Lirik & Poster", "Share Lyrics & Poster")}
+          >
+            <GlassLayers />
+            <Share2 size={15} />
           </button>
         </div>
       </div>
