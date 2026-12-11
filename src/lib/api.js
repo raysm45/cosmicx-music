@@ -224,13 +224,26 @@ export const Api = {
     return `${API_BASE}/api/s/${encodeURIComponent(ticket.sid)}`;
   },
 
+  invalidateStreamTicket(videoId, format = "") {
+    if (!videoId) return;
+    if (format) {
+      streamTicketCache.delete(`${videoId}:${format}`);
+      return;
+    }
+    const prefix = `${videoId}:`;
+    for (const k of streamTicketCache.keys()) {
+      if (k.startsWith(prefix)) streamTicketCache.delete(k);
+    }
+  },
+
   async warmStream(url) {
     if (!url) return null;
     const u = url.includes("?") ? `${url}&warm=1` : `${url}?warm=1`;
     try {
       const res = await fetch(u, { method: "GET", cache: "no-store" });
-      if (!res.ok) return null;
-      return await res.json();
+      if (!res.ok) return { ok: false, status: res.status };
+      const data = await res.json().catch(() => null);
+      return { ...(data && typeof data === "object" ? data : {}), ok: true, status: res.status };
     } catch {
       return null;
     }

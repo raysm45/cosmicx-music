@@ -913,6 +913,7 @@ export function PlayerProvider({ children }) {
   const progressElsRef = useRef(new Map());
   const resolvedFullCache = useRef(new Map());
   const recoveringRef = useRef(false);
+  const recoverPlaybackRef = useRef(null);
   const retryCountRef = useRef(0);
   const isPlayingRef = useRef(false);
   // true hanya kalau elemen <audio> sudah memuat sumber milik lagu yang sedang aktif.
@@ -1217,14 +1218,27 @@ export function PlayerProvider({ children }) {
     const fullSrcFor = async (videoId) => {
       try {
         const artistName = (track.artist?.name || (typeof track.artist === "string" ? track.artist : "") || "").trim();
-        const src = await Api.getStreamUrl(videoId, {
+        let src = await Api.getStreamUrl(videoId, {
           prefetch,
           forceFresh,
           title: track.title || "",
           artist: artistName,
         });
-        let format = null;
-        try { format = (await Api.warmStream(src))?.format || null; } catch { }
+        let warm = null;
+        try { warm = await Api.warmStream(src); } catch { }
+        // Tiket dari cache bisa kadaluarsa/evicted di server atau upstream sempat error sesaat ->
+        // langsung minta tiket baru sekali sebelum <audio> menyentuh URL mati.
+        if (!forceFresh && warm && warm.ok === false && (warm.status === 403 || warm.status === 404 || warm.status === 410 || warm.status >= 500)) {
+          Api.invalidateStreamTicket(videoId);
+          src = await Api.getStreamUrl(videoId, {
+            prefetch,
+            forceFresh: true,
+            title: track.title || "",
+            artist: artistName,
+          });
+          try { warm = await Api.warmStream(src); } catch { }
+        }
+        const format = warm?.ok ? (warm.format || null) : null;
         return { src, preview: false, videoId, format };
       } catch (e) { try { onError?.(e); } catch { } return null; }
     };
@@ -1482,6 +1496,13 @@ export function PlayerProvider({ children }) {
       if (audio !== audioRef.current) return;
       if (e?.name === "AbortError") return; // play() terpotong oleh pause()/ganti sumber: wajar
       if (e?.name === "NotAllowedError") { if (!inRoom) setIsPlaying(false); return; } // browser memblokir autoplay: tombol kembali ke "play"
+      if (recoveringRef.current) return; // sedang ditangani recoverPlayback
+      // Browser sering menolak play() dengan NotSupportedError saat tiket stream basi atau server
+      // sempat membalas 404/502/503 pada hit pertama — arahkan ke auto-retry dulu, jangan langsung gagal.
+      if (!inRoom && (e?.name === "NotSupportedError" || audio.error) && recoverPlaybackRef.current) {
+        recoverPlaybackRef.current("media", audio.error || { code: 4, message: e?.message || "" });
+        return;
+      }
       failPlayback(track, { stage: "play", message: e?.message || "", name: e?.name || "" });
     });
   }, [failPlayback, inRoom]);
@@ -1534,6 +1555,7 @@ export function PlayerProvider({ children }) {
     const audio = audioRef.current;
     if (!audio) return;
     loadEpochRef.current += 1;
+    recoveringRef.current = false;
     if (!currentTrack) {
       abortMixRef.current?.(); audio.pause(); audio.removeAttribute("src"); setAudioFormat(null);
       srcReadyRef.current = false; playbackErrorRef.current = null; setPlaybackError(null); setClipDuration(0);
@@ -1573,7 +1595,7 @@ export function PlayerProvider({ children }) {
       const isNewSrc = !handoff && audio.src !== resolved.src;
       if (isNewSrc) audio.src = resolved.src;
       srcReadyRef.current = true;
-      if (pendingResumeTimeRef.current > 0) {
+      if (pendingResumeTimeRef.current > 0 && audio.readyState >= 1) {
         audio.currentTime = pendingResumeTimeRef.current;
         pendingResumeTimeRef.current = 0;
       }
@@ -1712,6 +1734,13 @@ export function PlayerProvider({ children }) {
     const syncDuration = () => {
       const d = audio.duration;
       if (isFinite(d) && d > 0) setClipDuration(d);
+      if (pendingResumeTimeRef.current > 0 && audio.readyState >= 1) {
+        const target = isFinite(d) && d > 0
+          ? Math.min(pendingResumeTimeRef.current, Math.max(0, d - 0.5))
+          : pendingResumeTimeRef.current;
+        pendingResumeTimeRef.current = 0;
+        try { audio.currentTime = target; } catch {}
+      }
     };
     const onTimeUpdate = () => {
       setCurrentTime(audio.currentTime);
@@ -1759,9 +1788,18 @@ export function PlayerProvider({ children }) {
       const resumeAt = audio.currentTime || 0;
       recoveringRef.current = true;
       retryCountRef.current += 1;
+      const attempt = retryCountRef.current;
       setLoadingAudio(true);
       let resolveErr = null;
       try {
+        if (currentTrack.videoId) Api.invalidateStreamTicket(currentTrack.videoId);
+        const cachedVid = resolvedFullCache.current.get(currentTrack.id);
+        if (cachedVid) Api.invalidateStreamTicket(cachedVid);
+        if (nextResolvedRef.current?.id === currentTrack.id) nextResolvedRef.current = null;
+        // Jeda singkat bertahap supaya server sempat menyelesaikan transcode/upstream recovery.
+        const backoffMs = attempt === 1 ? 350 : attempt === 2 ? 900 : 1600;
+        await new Promise((r) => setTimeout(r, backoffMs));
+        if (epoch !== loadEpochRef.current) return; // lagu sudah ganti selagi menunggu
         const resolved = await resolveAudioSrc(currentTrack, { forceFresh: true, onError: (e) => { resolveErr = e; } });
         if (epoch !== loadEpochRef.current) return; // lagu sudah ganti selagi menunggu
         if (!resolved) {
@@ -1771,17 +1809,20 @@ export function PlayerProvider({ children }) {
           });
           return;
         }
+        if (resumeAt > 0.5) pendingResumeTimeRef.current = resumeAt;
         audio.src = resolved.src;
-        audio.currentTime = resumeAt;
+        try { audio.load(); } catch {}
+        if (epoch === loadEpochRef.current) recoveringRef.current = false;
         if (isPlayingRef.current) {
           resumeAudioCtx();
           startPlay(audio, currentTrack);
         }
       } catch {
       } finally {
-        recoveringRef.current = false;
+        if (epoch === loadEpochRef.current) recoveringRef.current = false;
       }
     };
+    recoverPlaybackRef.current = recoverPlayback;
     const onError = () => {
       if (!srcReadyRef.current) return; // error dari sumber lama yang sedang dilepas
       recoverPlayback("media", audio.error);
