@@ -20,7 +20,6 @@ import { useRouter, Link } from "./router.jsx";
 import { EqualizerPage, TempoPitchPage, fxSummary } from "./AudioFxPages.jsx";
 import { CoverArt, SmartCover, AnimatedCover, StarMark, StarLoader, AnimatedLogo, CosmicxLogo, prefetchAnimatedArtwork } from "./lib/brand.jsx";
 import { peekArtistProfile, loadArtistProfile, loadTrackArtists, menuArtists } from "./lib/artistProfile.js";
-import { replaySeasonYear } from "./lib/replay.js";
 import { formatTime, formatDuration, relativeTime, formatClockTime, clamp, isRelevantArtistMatch, cleanTrackTitleForLyrics } from "./lib/utils.js";
 import { Api } from "./lib/api.js";
 import { applyLiquidFilter, supportsRefraction } from "./lib/liquidGlass.js";
@@ -4806,10 +4805,7 @@ export function Sidebar() {
     width: sidebarWidth, setWidth: setSidebarWidth, min: SIDEBAR_MIN_W, max: SIDEBAR_MAX_W, side: "left",
   });
 
-  const replayYear = replaySeasonYear();
-  const allNav = NAV_ITEMS.filter(({ flag }) => settings?.[flag] !== false).flatMap((item) => (
-    item.route === "home" && replayYear ? [item, { route: "replay", labelKey: "navReplay", icon: Sparkles, flag: null }] : [item]
-  ));
+  const allNav = NAV_ITEMS.filter(({ flag }) => settings?.[flag] !== false);
   const topNav = sidebarCollapsed ? allNav : allNav.filter((i) => i.route !== "library");
 
   const songsWord = t("songsCount");
@@ -4883,7 +4879,7 @@ export function Sidebar() {
         <div className="sp-panel sp-nav-panel">
           <nav className="sp-nav">
             {topNav.map(({ route, labelKey, icon: Icon }) => (
-              <Link key={route} to={route} className={`sp-nav-item ${name === route || (route === "replay" && name === "replayYear") ? "active" : ""}`} title={t(labelKey)} aria-label={t(labelKey)}>
+              <Link key={route} to={route} className={`sp-nav-item ${name === route ? "active" : ""}`} title={t(labelKey)} aria-label={t(labelKey)}>
                 <Icon size={22} strokeWidth={name === route ? 2.5 : 2} />
               </Link>
             ))}
@@ -4921,7 +4917,7 @@ export function Sidebar() {
         <Link to="home" className="sp-brand"><AnimatedLogo size={32} className="mark" /><span className="word font-display">cosmicx</span></Link>
         <nav className="sp-nav">
           {topNav.map(({ route, labelKey, icon: Icon }) => (
-            <Link key={route} to={route} className={`sp-nav-item ${name === route || (route === "replay" && name === "replayYear") ? "active" : ""}`}>
+            <Link key={route} to={route} className={`sp-nav-item ${name === route ? "active" : ""}`}>
               <Icon size={24} strokeWidth={name === route ? 2.5 : 2} /><span>{t(labelKey)}</span>
             </Link>
           ))}

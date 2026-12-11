@@ -8,7 +8,6 @@ import { setPreferredAudioFormat, getPreferredAudioFormat, audioFormatFromServed
 import { qualityKeys, confirmLossless, forgetQuality } from "./lib/qualityMemory.js";
 import { clamp, uid, debounce, pickBestAudioMatch, trackArtists } from "./lib/utils.js";
 import { makeT } from "./lib/i18n.js";
-import { recordReplayPlay } from "./lib/replay.js";
 import { seoState } from "./lib/seo.js";
 import { trackArtistsReady, loadTrackArtists } from "./lib/artistProfile.js";
 import { useDiscordPresence } from "./lib/discordPresence.js";
@@ -788,7 +787,6 @@ export function PlayerProvider({ children }) {
   useEffect(() => { autoSeedTrackRef.current = autoSeedTrack; }, [autoSeedTrack]);
 
   const recordHistory = useCallback((track) => {
-    if (track && settings.historyEnabled !== false) recordReplayPlay(track, authUser?.id);
     if (!track || !authUser || settings.historyEnabled === false) return;
     Api.addHistory(track.videoId || track.id, {
       title: track.title, artistName: track.artist?.name || null, artists: trackArtists(track),
@@ -1937,7 +1935,6 @@ export function PlayerProvider({ children }) {
     setAutoSeedPin(list[list.length - 1] || null);
     setAutoList([]); setAutoCursor(-1); setInAuto(false); autoSeedKeyRef.current = null;
     if (shuffleOverride !== null && shuffleOverride !== shuffle) setShuffle(shuffleOverride);
-    if (settings.historyEnabled !== false) recordReplayPlay(list[clamp(startIndex, 0, list.length - 1)], authUser?.id);
     if (authUser && settings.historyEnabled !== false) {
       const t = list[clamp(startIndex, 0, list.length - 1)];
       Api.addHistory(t.videoId || t.id, { title: t.title, artistName: t.artist?.name || null, artists: trackArtists(t), thumbnail: t.cover, albumId: t.album?.id || null, albumTitle: t.album?.title || null, duration: t.duration, explicit: !!t.explicit }).catch(() => {});
@@ -1973,7 +1970,6 @@ export function PlayerProvider({ children }) {
     setIsPlaying(true);
     setAutoSeedPin(track);
     setAutoList([]); setAutoCursor(-1); setInAuto(false); autoSeedKeyRef.current = null;
-    if (settings.historyEnabled !== false) recordReplayPlay(track, authUser?.id);
     if (authUser && settings.historyEnabled !== false) {
       Api.addHistory(track.videoId || track.id, { title: track.title, artistName: track.artist?.name || null, artists: trackArtists(track), thumbnail: track.cover, albumId: track.album?.id || null, albumTitle: track.album?.title || null, duration: track.duration, explicit: !!track.explicit }).catch(() => {});
     }
@@ -1994,7 +1990,6 @@ export function PlayerProvider({ children }) {
     setPlaySource(source);
     setAutoSeedPin(track);
     setAutoList([]); setAutoCursor(-1); setInAuto(false); autoSeedKeyRef.current = null;
-    if (settings.historyEnabled !== false) recordReplayPlay(track, authUser?.id);
     if (authUser && settings.historyEnabled !== false) {
       Api.addHistory(track.videoId || track.id, { title: track.title, artistName: track.artist?.name || null, artists: trackArtists(track), thumbnail: track.cover, albumId: track.album?.id || null, albumTitle: track.album?.title || null, duration: track.duration, explicit: !!track.explicit }).catch(() => {});
     }

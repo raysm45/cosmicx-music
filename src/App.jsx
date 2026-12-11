@@ -35,7 +35,6 @@ const pageLoaders = {
   settings: () => import("./pages/SettingsPage.jsx"),
   shorts: () => import("./pages/ShortsPage.jsx"),
   maintenance: () => import("./pages/MaintenancePage.jsx"),
-  replay: () => import("./pages/ReplayPage.jsx"),
 };
 const lazyPage = (key, exportName) =>
   lazy(() => pageLoaders[key]().then((m) => ({ default: m[exportName] })));
@@ -54,7 +53,6 @@ const RoomPage = lazyPage("rooms", "RoomPage");
 const SettingsPage = lazyPage("settings", "SettingsPage");
 const ShortsPage = lazyPage("shorts", "ShortsPage");
 const MaintenancePage = lazyPage("maintenance", "MaintenancePage");
-const ReplayPage = lazyPage("replay", "ReplayPage");
 const DonatePage = lazy(() => import("./pages/DonatePage.jsx").then((m) => ({ default: m.DonatePage })));
 
 function useIsMobile(breakpoint = 860) {
@@ -102,8 +100,6 @@ const PAGE_BY_ROUTE = {
   roomLobby: RoomLobbyPage,
   room: RoomPage,
   settings: SettingsPage,
-  replay: ReplayPage,
-  replayYear: ReplayPage,
 };
 
 function AppInner() {
