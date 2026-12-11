@@ -1199,9 +1199,9 @@ const dict = {
 };
 
 export function translate(lang, key, fallback) {
-  const table = dict[lang] || dict.id;
+  const table = dict[lang] || dict.en;
   if (key in table) return table[key];
-  if (key in dict.id) return dict.id[key];
+  if (key in dict.en) return dict.en[key];
   return fallback ?? key;
 }
 

@@ -77,7 +77,14 @@ function VariantIcon({ type }) {
   return <Megaphone aria-hidden="true" />;
 }
 
+const ANNOUNCEMENTS_ENABLED = false;
+
 export function AnnouncementBanner({ standalone = false }) {
+  if (!ANNOUNCEMENTS_ENABLED) return null;
+  return <AnnouncementBannerInner standalone={standalone} />;
+}
+
+function AnnouncementBannerInner({ standalone = false }) {
   const { navigate } = useRouter();
   const ui = useUI();
   const lang = ui?.settings?.language === "en" ? "en" : "id";

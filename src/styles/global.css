@@ -1,18 +1,18 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:opsz,wght@14..32,400..800&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 :root{
-  --bg: #000000;
-  --bg-elev: #0B0B0B;
-  --bg-elev-2: #151515;
-  --bg-elev-3: #1F1F1F;
-  --line: #262626;
-  --line-soft: #1A1A1A;
-  --ink: #F2F2F2;
-  --ink-dim: #A6A6A6;
-  --ink-faint: #6B6B6B;
-  --accent: #E6E6E6;
+  --bg: #111113;
+  --bg-elev: #17171A;
+  --bg-elev-2: #1F1F23;
+  --bg-elev-3: #28282D;
+  --line: #2B2B31;
+  --line-soft: #212126;
+  --ink: #F2F2F4;
+  --ink-dim: #A6A6AE;
+  --ink-faint: #707078;
+  --accent: #EAEAEF;
   --accent-strong: #FFFFFF;
-  --accent-ink: #000000;
+  --accent-ink: #111113;
   --accent-soft: rgba(255,255,255,.10);
   --berry: #8A8A8A;
   --berry-strong: #B5B5B5;
@@ -2143,11 +2143,11 @@ body.cosmicx-artist-immersive .cosmicx-rightpanel-rail{
   .cosmicx-short-action{ width: 40px; height: 40px; }
 }
 :root[data-theme="black"]{
-  --bg:#000000; --bg-elev:#0B0B0B; --bg-elev-2:#151515; --bg-elev-3:#1F1F1F;
-  --line:#262626; --line-soft:#1A1A1A; --ink:#F2F2F2; --ink-dim:#A6A6A6; --ink-faint:#6B6B6B;
-  --accent:#E6E6E6; --accent-strong:#FFFFFF; --accent-ink:#000000;
+  --bg:#111113; --bg-elev:#17171A; --bg-elev-2:#1F1F23; --bg-elev-3:#28282D;
+  --line:#2B2B31; --line-soft:#212126; --ink:#F2F2F4; --ink-dim:#A6A6AE; --ink-faint:#707078;
+  --accent:#EAEAEF; --accent-strong:#FFFFFF; --accent-ink:#111113;
   --accent-soft: rgba(255,255,255,.10);
-  --berry:#8A8A8A; --berry-strong:#B5B5B5; --gold:#C9C9C9;
+  --berry:#8E8E96; --berry-strong:#B8B8C0; --gold:#CCCCD2;
   color-scheme: dark;
 }
 :root[data-theme="white"]{

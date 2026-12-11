@@ -278,7 +278,7 @@ const DEFAULT_SETTINGS = {
   autoplay: true,
   reportPlaybackErrors: true,
   crossfadeSeconds: 0,
-  mixEnabled: false,
+  mixEnabled: true,
   mixSeconds: 8,
   volumeDefault: 0.7,
   normalizeVolume: true,
@@ -303,7 +303,7 @@ const DEFAULT_SETTINGS = {
 
   waveformSeekbar: false,
   coverBackground: true,
-  coverTheme: true,
+  coverTheme: false,
   dynamicColors: false,
   noRoundCover: false,
   tiltCover: false,
@@ -359,6 +359,7 @@ function migrateSettings(obj) {
   const next = { ...obj };
   if (next.theme === "forest") next.theme = "black";
   if (next.visualizerPreset === "matrix") next.visualizerPreset = "auto";
+  next.liquidGlass = false;
   return next;
 }
 const LG_FLAG = "cosmicx_lg_v2";

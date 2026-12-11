@@ -479,7 +479,8 @@ function TrackMenuSheet({ menu, onClose }) {
   const artistName = artists.map((a) => a.name).filter(Boolean).join(", ");
   const albumTitle = track.album?.title || track.albumTitle || "";
   const removeItem = menu.items?.removeItem || null;
-  const up = useFlacUpgrade(track?.source !== "local" ? track : null, settings?.language === "en" ? "en" : "id");
+  const isMobile = useIsMobile();
+  const up = useFlacUpgrade(isMobile && track?.source !== "local" ? track : null, settings?.language === "en" ? "en" : "id");
   const run = (fn) => () => { onClose(); fn && fn(); };
 
   return createPortal(
@@ -509,7 +510,7 @@ function TrackMenuSheet({ menu, onClose }) {
           <button className="cosmicx-trackmenu-item" onClick={run(() => openAddToPlaylist(track))}>
             <ListPlus size={20} /><span>{t("menuAddPlaylist")}</span><ChevronRight size={18} className="chev" />
           </button>
-          {up.actionVisible && (
+          {isMobile && up.actionVisible && (
             <button className="cosmicx-trackmenu-item" disabled={up.isRunning} onClick={run(() => up.trigger(pushToast))}>
               {up.isRunning ? <RefreshCw size={20} className="cx-up-spin" /> : up.isRetry ? <RefreshCw size={20} /> : <Sparkles size={20} />}
               <span>{up.actionLabel}</span>
@@ -1540,7 +1541,6 @@ const AmIconInfo = () => (<svg {...amIcon}><circle cx="12" cy="12" r="9.2" /><pa
 const AmIconShare = () => (<svg {...amIcon}><path d="M8.2 10.2H7a1.8 1.8 0 0 0-1.8 1.8v6.6A1.8 1.8 0 0 0 7 20.4h10a1.8 1.8 0 0 0 1.8-1.8V12a1.8 1.8 0 0 0-1.8-1.8h-1.2" /><path d="M12 14.6V3.6" /><path d="m8.6 6.8 3.4-3.4 3.4 3.4" /></svg>);
 const AmIconLink = () => (<svg {...amIcon}><path d="M10.2 13.8a4.4 4.4 0 0 0 6.2 0l3.1-3.1a4.4 4.4 0 0 0-6.2-6.2l-1 1" /><path d="M13.8 10.2a4.4 4.4 0 0 0-6.2 0l-3.1 3.1a4.4 4.4 0 0 0 6.2 6.2l1-1" /></svg>);
 const AmIconCode = () => (<svg {...amIcon}><path d="m7.4 8-4 4 4 4" /><path d="m16.6 8 4 4-4 4" /><path d="m13.6 5.2-3.2 13.6" /></svg>);
-const AmIconUpgrade = () => (<svg {...amIcon}><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8-1.8 4.7-1.8-4.7-4.7-1.8 4.7-1.8z" /><path d="M18.2 16.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" /></svg>);
 
 function buildEmbedCode(track) {
   const url = buildShareUrl(track);
@@ -1548,7 +1548,7 @@ function buildEmbedCode(track) {
   return `<iframe src="${url}" title="${title}" width="100%" height="175" frameborder="0" allow="autoplay; encrypted-media" style="border-radius:10px;overflow:hidden"></iframe>`;
 }
 
-function PlayerMoreMenu({ track, upgrade }) {
+function PlayerMoreMenu({ track }) {
   const { t, openCredits, pushToast } = useUI();
   const [pos, setPos] = useState(null);
   const btnRef = useRef(null);
@@ -1590,13 +1590,6 @@ function PlayerMoreMenu({ track, upgrade }) {
     pushToast(t(msgKey, fallback));
   };
   const items = track ? [
-    ...(upgrade?.actionVisible ? [{
-      key: "upgrade",
-      label: upgrade.actionLabel,
-      disabled: upgrade.isRunning,
-      icon: upgrade.isRunning ? <RefreshCw size={15} className="cx-up-spin" /> : upgrade.isRetry ? <RefreshCw size={15} /> : <AmIconUpgrade />,
-      run: () => upgrade.trigger(pushToast),
-    }] : []),
     ...(track.source !== "local" ? [{ label: t("menuDownload"), icon: <Download size={15} />, run: () => openDownload(track) }] : []),
     { label: t("menuViewCredits", "View Credits"), icon: <AmIconInfo />, run: () => openCredits(track) },
     { label: t("menuShareShort", "Share"), icon: <AmIconShare />, run: () => { shareTrack(track, pushToast, t); } },
@@ -1756,7 +1749,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
                 {up.isRunning ? <RefreshCw size={15} className="cx-up-spin" /> : up.isRetry ? <RefreshCw size={15} /> : <Sparkles size={16} />}
               </button>
             )}
-            <PlayerMoreMenu track={currentTrack} upgrade={!isPreviewClip ? up : null} />
+            <PlayerMoreMenu track={currentTrack} />
             <span className="am-time left font-mono">{loadingAudio || playFailed ? "\u2013\u2013" : formatTime(currentTime)}</span>
             <span className="am-time right font-mono">{loadingAudio || playFailed ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
             <div className="cosmicx-scrubber-row">

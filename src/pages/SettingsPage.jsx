@@ -20,7 +20,7 @@ const TAB_IDS = ["appearance", "player", "interface", "audio", "system"];
 
 // Warna pratinjau tema (diambil dari token tema di global.css).
 const THEME_PREVIEW = {
-  black:     { bg: "#000000", panel: "#151515", ink: "#F2F2F2", accent: "#E6E6E6" },
+  black:     { bg: "#111113", panel: "#1F1F23", ink: "#F2F2F4", accent: "#EAEAEF" },
   ocean:     { bg: "#0B1220", panel: "#16233A", ink: "#DFE9F5", accent: "#DFE9F5" },
   purple:    { bg: "#13101E", panel: "#211A33", ink: "#EAE4F6", accent: "#EAE4F6" },
   mocha:     { bg: "#1E1E2E", panel: "#313244", ink: "#CDD6F4", accent: "#CDD6F4" },
@@ -816,15 +816,6 @@ export function SettingsPage() {
           actions={[{ text: tt("Reset", "Reset"), icon: RotateCcw, disabled: fontIsDefault, onClick: () => { clearLocalFont(); updateSettings({ fontFamily: "default", fontUrl: "", fontScale: 100 }); } }]}
         />
       </Group>
-
-      <Group title={tt("Efek transparan", "Glass effect")}>
-        <ToggleRow
-          label="Liquid Glass"
-          hint={tt("Panel dan pemutar tampil seperti kaca bening. Efek terbaik ada di Chrome dan Edge. Matikan kalau aplikasi terasa berat.", "Panels and the player look like clear glass. Works best in Chrome and Edge. Turn it off if the app feels slow.")}
-          checked={settings.liquidGlass === true}
-          onChange={set("liquidGlass")}
-        />
-      </Group>
     </>
   );
 
@@ -845,7 +836,7 @@ export function SettingsPage() {
       </Group>
 
       <Group title={tt("Warna", "Colors")}>
-        <ToggleRow label={tt("Warna aksen mengikuti lagu", "Accent follows the song")} hint={tt("Tombol aktif, bar progres, dan lirik ikut warna sampul.", "Active buttons, the progress bar and lyrics take the cover's color.")} checked={settings.coverTheme !== false} onChange={set("coverTheme")} />
+        <ToggleRow label={tt("Warna aksen mengikuti lagu", "Accent follows the song")} hint={tt("Tombol aktif, bar progres, dan lirik ikut warna sampul.", "Active buttons, the progress bar and lyrics take the cover's color.")} checked={settings.coverTheme === true} onChange={set("coverTheme")} />
         <ToggleRow label={tt("Seluruh aplikasi mengikuti warna lagu", "Whole app follows the song")} hint={tt("Latar, kartu, dan teks ikut berubah warna, dan sidebar jadi seperti kaca. Di HP, cahaya di layar penuh juga ikut berwarna.", "Background, cards and text change color too, and the sidebar turns glassy. On phones, the fullscreen glow follows as well.")} checked={!!settings.dynamicColors} onChange={set("dynamicColors")} />
       </Group>
 

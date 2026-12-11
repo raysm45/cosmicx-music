@@ -80,7 +80,7 @@ export function useCoverTheme() {
   const { currentTrack } = usePlayer();
   const { settings } = useUI();
   const full = settings.dynamicColors === true;
-  const on = full || settings.coverTheme !== false;
+  const on = full || settings.coverTheme === true;
 
   const snap = useSyncedCoverTrack(on ? currentTrack : null, COVER_PX);
   const cover = on ? snap.cover : null;
