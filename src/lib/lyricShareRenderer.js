@@ -1,5 +1,5 @@
 // src/lib/lyricShareRenderer.js
-// Language: JavaScript / Canvas 2D + 3D perspective compositor and PNG/Video/GIF exporter for customizable lyrics cards & animated posters.
+// Language: JavaScript / Canvas 2D + 3D perspective compositor, foreground subject depth cutout, and PNG/Video/GIF exporter.
 
 import { Api } from "./api.js";
 import { cleanTrackTitleForLyrics, formatTime, hashStr } from "./utils.js";
@@ -260,6 +260,335 @@ export async function resolveTrackLyrics(track) {
   return [];
 }
 
+/**
+ * Extracts a center foreground subject cutout canvas (person/object in the middle)
+ * using perceptual color distance from border background prototypes + edge-aware flood fill
+ * + morphological cleanup + optional user touch-up mask overlay.
+ */
+export function buildCenterSubjectCanvas(photoImg, { sensitivity = 50, customMaskCanvas = null } = {}) {
+  if (!photoImg) return null;
+  const iw = photoImg.naturalWidth || photoImg.width || 0;
+  const ih = photoImg.naturalHeight || photoImg.height || 0;
+  if (!iw || !ih) return null;
+
+  // Fast segmentation working size
+  const maxWork = 220;
+  const scale = Math.min(1, maxWork / Math.max(iw, ih));
+  const mw = Math.max(32, Math.round(iw * scale));
+  const mh = Math.max(32, Math.round(ih * scale));
+
+  const work = document.createElement("canvas");
+  work.width = mw;
+  work.height = mh;
+  const wctx = work.getContext("2d", { willReadFrequently: true });
+  wctx.drawImage(photoImg, 0, 0, mw, mh);
+  const rgba = wctx.getImageData(0, 0, mw, mh).data;
+
+  // Fast perceptual YCbCr-like coordinates per pixel for accurate background distance
+  const N = mw * mh;
+  const c0 = new Float32Array(N);
+  const c1 = new Float32Array(N);
+  const c2 = new Float32Array(N);
+  let hasRealAlpha = false;
+  for (let i = 0, p = 0; i < N; i++, p += 4) {
+    const r = rgba[p];
+    const g = rgba[p + 1];
+    const b = rgba[p + 2];
+    if (rgba[p + 3] < 240) hasRealAlpha = true;
+    c0[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+    c1[i] = (b - c0[i]) * 0.565 + 128;
+    c2[i] = (r - c0[i]) * 0.713 + 128;
+  }
+
+  // If the user uploaded an already-transparent PNG cutout, respect its alpha directly!
+  if (hasRealAlpha && !customMaskCanvas) {
+    const out = document.createElement("canvas");
+    const outMax = 1080;
+    const oScale = Math.min(1, outMax / Math.max(iw, ih));
+    out.width = Math.max(1, Math.round(iw * oScale));
+    out.height = Math.max(1, Math.round(ih * oScale));
+    out.getContext("2d").drawImage(photoImg, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  // 1. Sample background pixels along outer left, right, and top strips (skip bottom center where legs/body touch)
+  const borderSamples = [];
+  for (let y = 0; y < mh; y++) {
+    for (let x = 0; x < mw; x++) {
+      const rx = x / mw;
+      const ry = y / mh;
+      const isLeft = rx < 0.12;
+      const isRight = rx > 0.88;
+      const isTop = ry < 0.10;
+      const isBottomCorner = ry > 0.90 && (rx < 0.18 || rx > 0.82);
+      if ((isLeft || isRight || isTop || isBottomCorner) && ((x + y) % 2 === 0)) {
+        const idx = y * mw + x;
+        borderSamples.push([c0[idx], c1[idx], c2[idx]]);
+      }
+    }
+  }
+
+  // Build 12 representative border background clusters via farthest-point seeding + 3 k-means steps
+  const K = Math.min(12, Math.max(1, borderSamples.length));
+  const centers = [borderSamples[0] ? borderSamples[0].slice() : [128, 128, 128]];
+  for (let k = 1; k < K; k++) {
+    let bestIdx = 0;
+    let bestD = -1;
+    for (let s = 0; s < borderSamples.length; s += 2) {
+      const sp = borderSamples[s];
+      let minD = Infinity;
+      for (let j = 0; j < centers.length; j++) {
+        const d0 = sp[0] - centers[j][0];
+        const d1 = sp[1] - centers[j][1];
+        const d2 = sp[2] - centers[j][2];
+        const d = d0 * d0 * 0.65 + d1 * d1 * 1.4 + d2 * d2 * 1.4;
+        if (d < minD) minD = d;
+      }
+      if (minD > bestD) { bestD = minD; bestIdx = s; }
+    }
+    centers.push(borderSamples[bestIdx].slice());
+  }
+
+  for (let iter = 0; iter < 3; iter++) {
+    const sum0 = new Float64Array(K);
+    const sum1 = new Float64Array(K);
+    const sum2 = new Float64Array(K);
+    const cnt = new Uint32Array(K);
+    for (let s = 0; s < borderSamples.length; s++) {
+      const sp = borderSamples[s];
+      let best = 0;
+      let bestD = Infinity;
+      for (let j = 0; j < K; j++) {
+        const d0 = sp[0] - centers[j][0];
+        const d1 = sp[1] - centers[j][1];
+        const d2 = sp[2] - centers[j][2];
+        const d = d0 * d0 * 0.65 + d1 * d1 * 1.4 + d2 * d2 * 1.4;
+        if (d < bestD) { bestD = d; best = j; }
+      }
+      sum0[best] += sp[0];
+      sum1[best] += sp[1];
+      sum2[best] += sp[2];
+      cnt[best]++;
+    }
+    for (let j = 0; j < K; j++) {
+      if (cnt[j] > 0) {
+        centers[j][0] = sum0[j] / cnt[j];
+        centers[j][1] = sum1[j] / cnt[j];
+        centers[j][2] = sum2[j] / cnt[j];
+      }
+    }
+  }
+
+  // 2. Compute per-pixel distance to nearest background cluster & local color gradient
+  const distBg = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const v0 = c0[i], v1 = c1[i], v2 = c2[i];
+    let minD = Infinity;
+    for (let j = 0; j < K; j++) {
+      const d0 = v0 - centers[j][0];
+      const d1 = v1 - centers[j][1];
+      const d2 = v2 - centers[j][2];
+      const d = d0 * d0 * 0.65 + d1 * d1 * 1.45 + d2 * d2 * 1.45;
+      if (d < minD) minD = d;
+    }
+    distBg[i] = Math.sqrt(minD);
+  }
+
+  // Map sensitivity (0..100, default 50) -> flood-fill background acceptance threshold
+  const sens = Math.max(0, Math.min(100, sensitivity));
+  const baseBgThresh = 18 + (sens / 100) * 52; // ~44 at default 50
+  const baseStepThresh = 11 + (sens / 100) * 26; // ~24 at default 50
+
+  // 3. Edge-aware flood fill from left, right, top edges + bottom corners
+  const isBg = new Uint8Array(N);
+  const queue = new Int32Array(N);
+  let qHead = 0;
+  let qTail = 0;
+
+  const seedPixel = (x, y) => {
+    const idx = y * mw + x;
+    if (isBg[idx]) return;
+    isBg[idx] = 1;
+    queue[qTail++] = idx;
+  };
+
+  for (let y = 0; y < mh; y++) {
+    seedPixel(0, y);
+    seedPixel(mw - 1, y);
+  }
+  for (let x = 0; x < mw; x++) {
+    seedPixel(x, 0);
+    if (x < mw * 0.18 || x > mw * 0.82) seedPixel(x, mh - 1);
+  }
+
+  const dx4 = [-1, 1, 0, 0];
+  const dy4 = [0, 0, -1, 1];
+
+  while (qHead < qTail) {
+    const cur = queue[qHead++];
+    const cx = cur % mw;
+    const cy = (cur - cx) / mw;
+    const cur0 = c0[cur], cur1 = c1[cur], cur2 = c2[cur];
+
+    for (let d = 0; d < 4; d++) {
+      const nx = cx + dx4[d];
+      const ny = cy + dy4[d];
+      if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
+      const nIdx = ny * mw + nx;
+      if (isBg[nIdx]) continue;
+
+      // Protect central subject region slightly more than outer margins
+      const rx = nx / mw;
+      const ry = ny / mh;
+      const centerDistX = Math.abs(rx - 0.5) * 2; // 0 at center, 1 at edge
+      const inCenterColumn = centerDistX < 0.44 && ry > 0.16 && ry < 0.96;
+      const regionMult = inCenterColumn ? 0.68 : (centerDistX < 0.65 ? 0.88 : 1.15);
+
+      const s0 = c0[nIdx] - cur0;
+      const s1 = c1[nIdx] - cur1;
+      const s2 = c2[nIdx] - cur2;
+      const stepDiff = Math.sqrt(s0 * s0 * 0.65 + s1 * s1 * 1.45 + s2 * s2 * 1.45);
+
+      const bgD = distBg[nIdx];
+      const canFlow =
+        (bgD < baseBgThresh * regionMult && stepDiff < baseStepThresh * 1.35) ||
+        (bgD < baseBgThresh * 0.52 * regionMult) ||
+        (stepDiff < baseStepThresh * 0.48 && bgD < baseBgThresh * 1.25 * regionMult);
+
+      if (canFlow) {
+        isBg[nIdx] = 1;
+        queue[qTail++] = nIdx;
+      }
+    }
+  }
+
+  // Convert to foreground mask (1 = subject, 0 = background), exclude outer 4% border strips so cards at edges stay clean
+  let fg = new Uint8Array(N);
+  for (let y = 0; y < mh; y++) {
+    const ry = y / mh;
+    for (let x = 0; x < mw; x++) {
+      const rx = x / mw;
+      const idx = y * mw + x;
+      if (isBg[idx]) {
+        fg[idx] = 0;
+      } else if (rx < 0.05 || rx > 0.95 || ry < 0.04) {
+        fg[idx] = 0;
+      } else {
+        fg[idx] = 1;
+      }
+    }
+  }
+
+  // Keep only connected components that touch the central corridor (drops stray wall specks behind cards)
+  const visited = new Uint8Array(N);
+  const kept = new Uint8Array(N);
+  const compQueue = new Int32Array(N);
+  for (let i = 0; i < N; i++) {
+    if (!fg[i] || visited[i]) continue;
+    let ch = 0;
+    let ct = 0;
+    compQueue[ct++] = i;
+    visited[i] = 1;
+    let touchesCenter = false;
+    while (ch < ct) {
+      const p = compQueue[ch++];
+      const px = p % mw;
+      const py = (p - px) / mw;
+      const rx = px / mw;
+      const ry = py / mh;
+      if (rx >= 0.30 && rx <= 0.70 && ry >= 0.16 && ry <= 0.94) touchesCenter = true;
+      for (let d = 0; d < 4; d++) {
+        const nx = px + dx4[d];
+        const ny = py + dy4[d];
+        if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
+        const nIdx = ny * mw + nx;
+        if (fg[nIdx] && !visited[nIdx]) {
+          visited[nIdx] = 1;
+          compQueue[ct++] = nIdx;
+        }
+      }
+    }
+    if (touchesCenter && ct > N * 0.015) {
+      for (let k = 0; k < ct; k++) kept[compQueue[k]] = 1;
+    }
+  }
+  fg = kept;
+
+  // 1-pass majority smoothing (morphological close + denoise)
+  const smooth = new Uint8Array(N);
+  for (let y = 1; y < mh - 1; y++) {
+    for (let x = 1; x < mw - 1; x++) {
+      const idx = y * mw + x;
+      let sum = 0;
+      for (let oy = -1; oy <= 1; oy++) {
+        for (let ox = -1; ox <= 1; ox++) {
+          sum += fg[(y + oy) * mw + (x + ox)];
+        }
+      }
+      smooth[idx] = sum >= 5 ? 1 : 0;
+    }
+  }
+
+  // Build alpha mask canvas
+  const maskCanvas = document.createElement("canvas");
+  maskCanvas.width = mw;
+  maskCanvas.height = mh;
+  const mctx = maskCanvas.getContext("2d");
+  const maskImg = mctx.createImageData(mw, mh);
+  for (let i = 0, p = 0; i < N; i++, p += 4) {
+    const a = smooth[i] ? 255 : 0;
+    maskImg.data[p] = 255;
+    maskImg.data[p + 1] = 255;
+    maskImg.data[p + 2] = 255;
+    maskImg.data[p + 3] = a;
+  }
+  mctx.putImageData(maskImg, 0, 0);
+
+  // Merge user manual touch-up mask (if painted in Brush mode: white adds subject, black erases subject)
+  if (customMaskCanvas) {
+    const cmCtx = customMaskCanvas.getContext("2d", { willReadFrequently: true });
+    const tmp = document.createElement("canvas");
+    tmp.width = mw;
+    tmp.height = mh;
+    const tctx = tmp.getContext("2d", { willReadFrequently: true });
+    tctx.drawImage(customMaskCanvas, 0, 0, mw, mh);
+    const brushData = tctx.getImageData(0, 0, mw, mh).data;
+    const curMask = mctx.getImageData(0, 0, mw, mh);
+    for (let p = 0; p < curMask.data.length; p += 4) {
+      const ba = brushData[p + 3];
+      if (ba > 20) {
+        // Green/white paint = force front (alpha 255), red/dark paint = force back (alpha 0)
+        const isFront = brushData[p + 1] > 128;
+        curMask.data[p + 3] = isFront ? 255 : 0;
+      }
+    }
+    mctx.putImageData(curMask, 0, 0);
+    void cmCtx;
+  }
+
+  // Render full-resolution soft-feathered foreground cutout
+  const outMax = 1080;
+  const outScale = Math.min(1, outMax / Math.max(iw, ih));
+  const ow = Math.max(1, Math.round(iw * outScale));
+  const oh = Math.max(1, Math.round(ih * outScale));
+
+  const out = document.createElement("canvas");
+  out.width = ow;
+  out.height = oh;
+  const octx = out.getContext("2d");
+
+  octx.save();
+  octx.filter = "blur(2px)";
+  octx.drawImage(maskCanvas, 0, 0, ow, oh);
+  octx.restore();
+
+  octx.globalCompositeOperation = "source-in";
+  octx.drawImage(photoImg, 0, 0, ow, oh);
+  octx.globalCompositeOperation = "source-over";
+
+  return out;
+}
+
 function roundRectPath(ctx, x, y, w, h, r) {
   const rad = Math.max(0, Math.min(r, Math.min(w, h) / 2));
   ctx.beginPath();
@@ -373,7 +702,7 @@ function drawCosmicMark(ctx, x, y, size, color) {
 /**
  * Builds an offscreen 2D mini-player card canvas matching the glass floating player aesthetic.
  */
-function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentColor, progress, livePhase, animMotion }) {
+function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentColor, progress, livePhase, animMotion, beatEnergy = 0 }) {
   const cw = 420;
   const ch = 532;
   if (cardCanvas.width !== cw || cardCanvas.height !== ch) {
@@ -426,11 +755,12 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
     ctx.restore();
   }
 
-  // Top-left rim highlight
+  // Rim highlight (reacts gently to beat energy in pulse mode)
   const rimGrad = ctx.createLinearGradient(0, 0, cw, ch);
-  rimGrad.addColorStop(0, isLight ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.28)");
-  rimGrad.addColorStop(0.5, isLight ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.07)");
-  rimGrad.addColorStop(1, isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.16)");
+  const rimBoost = beatEnergy * 0.28;
+  rimGrad.addColorStop(0, isLight ? "rgba(255,255,255,0.92)" : `rgba(255,255,255,${(0.30 + rimBoost).toFixed(2)})`);
+  rimGrad.addColorStop(0.5, isLight ? "rgba(255,255,255,0.32)" : "rgba(255,255,255,0.08)");
+  rimGrad.addColorStop(1, isLight ? "rgba(0,0,0,0.08)" : `rgba(255,255,255,${(0.18 + rimBoost * 0.6).toFixed(2)})`);
   ctx.strokeStyle = rimGrad;
   ctx.lineWidth = 3;
   roundRectPath(ctx, 3, 3, cw - 6, ch - 6, 41);
@@ -440,7 +770,7 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
   const inkDim = isLight ? "rgba(20,22,28,0.62)" : "rgba(244,246,250,0.62)";
   const inkFaint = isLight ? "rgba(20,22,28,0.34)" : "rgba(244,246,250,0.34)";
 
-  // Album cover window (matches reference image top square-rounded artwork)
+  // Album cover window
   const pad = 26;
   const artW = cw - pad * 2;
   const artH = 268;
@@ -448,7 +778,9 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
   roundRectPath(ctx, pad, pad, artW, artH, 28);
   ctx.clip();
   if (coverImg) {
-    const zoomBump = animMotion !== "still" ? 1.01 + 0.015 * Math.sin(livePhase * Math.PI * 2) : 1;
+    const zoomBump = animMotion !== "still"
+      ? 1.015 + 0.014 * Math.sin(livePhase * Math.PI * 2) + beatEnergy * 0.025
+      : 1;
     drawImageCover(ctx, coverImg, pad, pad, artW, artH, zoomBump);
   } else {
     ctx.fillStyle = "#222";
@@ -456,7 +788,6 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
   }
   ctx.restore();
 
-  // Inner frame around cover
   ctx.strokeStyle = isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)";
   ctx.lineWidth = 1.5;
   roundRectPath(ctx, pad, pad, artW, artH, 28);
@@ -478,11 +809,11 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
   const titleText = fitTextEllipsis(ctx, track?.title || "Untitled", artW - 40);
   ctx.fillText(titleText, pad, titleY);
 
-  // Heart icon on right
   const hx = cw - pad - 14;
   const hy = titleY + 2;
   ctx.save();
   ctx.translate(hx, hy);
+  ctx.scale(1 + beatEnergy * 0.16, 1 + beatEnergy * 0.16);
   ctx.strokeStyle = track?.liked ? (accentColor || "#ff4b6e") : inkDim;
   ctx.fillStyle = track?.liked ? (accentColor || "#ff4b6e") : "transparent";
   ctx.lineWidth = 2.2;
@@ -522,13 +853,11 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
   roundRectPath(ctx, pad, barY, fillW, 5, 2.5);
   ctx.fill();
 
-  // Scrubber thumb
   ctx.fillStyle = ink;
   ctx.beginPath();
-  ctx.arc(pad + fillW, barY + 2.5, 6.5, 0, Math.PI * 2);
+  ctx.arc(pad + fillW, barY + 2.5, 6.5 + beatEnergy * 1.6, 0, Math.PI * 2);
   ctx.fill();
 
-  // Timestamps
   ctx.fillStyle = inkDim;
   ctx.font = `600 12.5px ${FONT_FAMILIES.sans}`;
   ctx.textAlign = "left";
@@ -541,7 +870,6 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
   const cx = cw / 2;
   ctx.fillStyle = ink;
 
-  // Rewind (<<)
   const drawDoubleTri = (tx, dir) => {
     ctx.save();
     ctx.translate(tx, ctrlY);
@@ -559,7 +887,6 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
   drawDoubleTri(cx - 74, -1);
   drawDoubleTri(cx + 74, 1);
 
-  // Pause bars (||)
   roundRectPath(ctx, cx - 12, ctrlY - 14, 8, 28, 3);
   ctx.fill();
   roundRectPath(ctx, cx + 4, ctrlY - 14, 8, 28, 3);
@@ -570,7 +897,6 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
   ctx.strokeStyle = inkDim;
   ctx.fillStyle = inkDim;
   ctx.lineWidth = 1.8;
-  // Speaker icon left
   ctx.beginPath();
   ctx.moveTo(pad, volY - 3);
   ctx.lineTo(pad + 4, volY - 3);
@@ -590,7 +916,6 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
   roundRectPath(ctx, volBarX, volY - 2, volBarW * 0.72, 4, 2);
   ctx.fill();
 
-  // Speaker icon right
   const rx = pad + artW - 11;
   ctx.fillStyle = inkDim;
   ctx.beginPath();
@@ -609,7 +934,7 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
   ctx.restore();
 }
 
-function project3DPoint(lx, ly, w, h, cx, cy, rx, ry, rz, scale, focal = 1100) {
+function project3DPoint(lx, ly, w, h, cx, cy, rx, ry, rz, scale, dz = 0, focal = 1100) {
   let x = lx - w / 2;
   let y = ly - h / 2;
   let z = 0;
@@ -633,7 +958,7 @@ function project3DPoint(lx, ly, w, h, cx, cy, rx, ry, rz, scale, focal = 1100) {
   y1 = y * cxA - z * sxA;
   z1 = y * sxA + z * cxA;
   y = y1;
-  z = z1;
+  z = z1 + dz;
 
   const p = focal / Math.max(220, focal + z);
   return [cx + x * scale * p, cy + y * scale * p];
@@ -643,7 +968,6 @@ function drawTexturedTriangle(ctx, img, sx0, sy0, sx1, sy1, sx2, sy2, dx0, dy0, 
   const denom = sx0 * (sy1 - sy2) + sx1 * (sy2 - sy0) + sx2 * (sy0 - sy1);
   if (Math.abs(denom) < 1e-6) return;
 
-  // Expand destination vertices slightly from centroid to prevent subpixel hairline seams
   const mx = (dx0 + dx1 + dx2) / 3;
   const my = (dy0 + dy1 + dy2) / 3;
   const expand = (px, py) => {
@@ -676,25 +1000,25 @@ function drawTexturedTriangle(ctx, img, sx0, sy0, sx1, sy1, sx2, sy2, dx0, dy0, 
 }
 
 /**
- * Draws a 2D offscreen card canvas projected in 3D perspective onto main canvas + drop shadow + sheen + corner sparkles.
+ * Projects an offscreen card canvas in 3D perspective onto main canvas and returns projected corner positions for sparkles.
  */
-function drawProjected3DCard(ctx, cardCanvas, { cx, cy, rx, ry, rz, scale, sparkles, sheenPhase, sparklePhase }) {
+function drawProjected3DCard(ctx, cardCanvas, { cx, cy, rx, ry, rz, scale, dz = 0, shadowLift = 0, sheenPhase }) {
   const w = cardCanvas.width;
   const h = cardCanvas.height;
-  const proj = (lx, ly) => project3DPoint(lx, ly, w, h, cx, cy, rx, ry, rz, scale);
+  const proj = (lx, ly) => project3DPoint(lx, ly, w, h, cx, cy, rx, ry, rz, scale, dz);
 
   const tl = proj(0, 0);
   const tr = proj(w, 0);
   const br = proj(w, h);
   const bl = proj(0, h);
 
-  // Drop shadow behind projected card
+  // Soft depth-reactive drop shadow
   ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.58)";
-  ctx.shadowBlur = 38 * scale;
-  ctx.shadowOffsetX = Math.sin(ry) * 18 * scale;
-  ctx.shadowOffsetY = 22 * scale;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.56)";
+  ctx.shadowBlur = (38 + shadowLift * 14) * scale;
+  ctx.shadowOffsetX = Math.sin(ry) * 20 * scale;
+  ctx.shadowOffsetY = (20 + shadowLift * 12) * scale;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
   ctx.beginPath();
   ctx.moveTo(tl[0], tl[1]);
   ctx.lineTo(tr[0], tr[1]);
@@ -704,7 +1028,7 @@ function drawProjected3DCard(ctx, cardCanvas, { cx, cy, rx, ry, rz, scale, spark
   ctx.fill();
   ctx.restore();
 
-  // Subdivided 10x10 perspective grid
+  // Subdivided 10x10 perspective mesh
   const cols = 10;
   const rows = 10;
   const pts = [];
@@ -730,7 +1054,7 @@ function drawProjected3DCard(ctx, cardCanvas, { cx, cy, rx, ry, rz, scale, spark
     }
   }
 
-  // Animated specular sheen across the card quad
+  // Animated diagonal glass sheen
   if (sheenPhase != null) {
     ctx.save();
     ctx.beginPath();
@@ -741,35 +1065,33 @@ function drawProjected3DCard(ctx, cardCanvas, { cx, cy, rx, ry, rz, scale, spark
     ctx.closePath();
     ctx.clip();
 
-    const sweep = -0.5 + ((sheenPhase % 1) * 2.0);
+    const sweep = -0.45 + ((sheenPhase % 1) * 1.9);
     const minX = Math.min(tl[0], bl[0]);
     const maxX = Math.max(tr[0], br[0]);
     const minY = Math.min(tl[1], tr[1]);
     const maxY = Math.max(bl[1], br[1]);
     const sx = minX + (maxX - minX) * sweep;
-    const g = ctx.createLinearGradient(sx - 120, minY, sx + 120, maxY);
+    const g = ctx.createLinearGradient(sx - 130, minY, sx + 130, maxY);
     g.addColorStop(0, "rgba(255,255,255,0)");
-    g.addColorStop(0.5, "rgba(255,255,255,0.11)");
+    g.addColorStop(0.5, "rgba(255,255,255,0.13)");
     g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g;
     ctx.fillRect(minX - 40, minY - 40, (maxX - minX) + 80, (maxY - minY) + 80);
     ctx.restore();
   }
 
-  // Twinkling corner sparkles (✦)
-  if (sparkles) {
-    const c1 = proj(16, 16);
-    const c2 = proj(w - 16, 16);
-    const sPulse1 = 0.72 + 0.35 * Math.sin((sparklePhase || 0) * Math.PI * 2);
-    const sPulse2 = 0.65 + 0.35 * Math.cos((sparklePhase || 0) * Math.PI * 2 + 1.3);
-    drawFourPointSparkle(ctx, c1[0], c1[1], 24 * scale * sPulse1, 0.92 * sPulse1, (sparklePhase || 0) * 0.6);
-    drawFourPointSparkle(ctx, c2[0], c2[1], 14 * scale * sPulse2, 0.72 * sPulse2, -(sparklePhase || 0) * 0.5);
-  }
+  return {
+    c1: proj(16, 16),
+    c2: proj(w - 16, 16),
+    scale,
+  };
 }
 
-function drawBackgroundLayer(ctx, w, h, state, assets, phase) {
+function drawBackgroundLayer(ctx, w, h, state, assets, phase, allowMotion) {
   const { bgType, bgPresetId, bgSolidColor, bgBlur, bgDim, photoZoom, photoPanX, photoPanY, animMotion } = state;
   const preset = BG_PRESETS.find((p) => p.id === bgPresetId) || BG_PRESETS[0];
+  const animate = allowMotion && animMotion !== "still";
+  const breathe = animate ? 1 + 0.012 * Math.sin(phase * Math.PI * 2) : 1;
 
   ctx.save();
   ctx.fillStyle = "#090a0e";
@@ -777,14 +1099,12 @@ function drawBackgroundLayer(ctx, w, h, state, assets, phase) {
 
   if (bgType === "photo" && assets.photoImg) {
     if (bgBlur > 0) ctx.filter = `blur(${Math.round(bgBlur * (w / 1080))}px)`;
-    const breathe = animMotion !== "still" ? 1 + 0.014 * Math.sin(phase * Math.PI * 2) : 1;
     drawImageCover(ctx, assets.photoImg, -20, -20, w + 40, h + 40, (photoZoom || 1) * breathe, photoPanX || 0, photoPanY || 0);
     ctx.filter = "none";
   } else if (bgType === "cover" && assets.coverImg) {
     const blurAmt = Math.max(12, bgBlur || 42) * (w / 1080);
     ctx.filter = `blur(${Math.round(blurAmt)}px) saturate(1.28)`;
-    const breathe = animMotion !== "still" ? 1.06 + 0.03 * Math.sin(phase * Math.PI * 2) : 1.06;
-    drawImageCover(ctx, assets.coverImg, -40, -40, w + 80, h + 80, breathe, 0, 0);
+    drawImageCover(ctx, assets.coverImg, -40, -40, w + 80, h + 80, 1.06 * breathe, 0, 0);
     ctx.filter = "none";
   } else if (bgType === "mesh") {
     const pal = assets.palette && assets.palette.length >= 3 ? assets.palette : defaultPaletteFromSeed(state.trackTitle);
@@ -794,10 +1114,10 @@ function drawBackgroundLayer(ctx, w, h, state, assets, phase) {
     ctx.fillStyle = gBase;
     ctx.fillRect(0, 0, w, h);
 
-    const t = animMotion !== "still" ? phase * Math.PI * 2 : 0.7;
+    const t = animate ? phase * Math.PI * 2 : 0.7;
     const blobs = [
       { cx: 0.25 + 0.16 * Math.sin(t), cy: 0.28 + 0.12 * Math.cos(t), r: 0.72, c: pal[2] || pal[0] },
-      { cx: 0.78 + 0.14 * Math.cos(t * 1.0), cy: 0.42 + 0.18 * Math.sin(t + 1.1), r: 0.68, c: pal[3] || pal[1] },
+      { cx: 0.78 + 0.14 * Math.cos(t), cy: 0.42 + 0.18 * Math.sin(t + 1.1), r: 0.68, c: pal[3] || pal[1] },
       { cx: 0.48 + 0.20 * Math.sin(t + 2.3), cy: 0.78 + 0.12 * Math.cos(t + 0.8), r: 0.75, c: pal[4] || pal[0] },
     ];
     for (const b of blobs) {
@@ -837,79 +1157,106 @@ function drawBackgroundLayer(ctx, w, h, state, assets, phase) {
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, w, h);
   ctx.restore();
+
+  return breathe;
 }
 
 const POSTER_SLOTS = {
   collage4: [
-    { x: 0.215, y: 0.305, rx: 0.14, ry: 0.34, rz: -0.045, scale: 0.67, phase: 0.0 },
-    { x: 0.775, y: 0.245, rx: 0.12, ry: -0.34, rz: 0.04, scale: 0.70, phase: 0.25 },
-    { x: 0.205, y: 0.715, rx: -0.10, ry: 0.36, rz: -0.04, scale: 0.66, phase: 0.50 },
-    { x: 0.785, y: 0.695, rx: -0.12, ry: -0.34, rz: 0.045, scale: 0.68, phase: 0.75 },
+    { x: 0.24, y: 0.305, rx: 0.12, ry: 0.32, rz: -0.045, scale: 0.68, phase: 0.0, side: -1 },
+    { x: 0.76, y: 0.250, rx: 0.11, ry: -0.32, rz: 0.040, scale: 0.70, phase: 0.28, side: 1 },
+    { x: 0.23, y: 0.710, rx: -0.10, ry: 0.34, rz: -0.040, scale: 0.67, phase: 0.54, side: -1 },
+    { x: 0.76, y: 0.690, rx: -0.11, ry: -0.32, rz: 0.045, scale: 0.69, phase: 0.79, side: 1 },
   ],
   duo2: [
-    { x: 0.30, y: 0.33, rx: 0.12, ry: 0.28, rz: -0.06, scale: 0.88, phase: 0.0 },
-    { x: 0.70, y: 0.66, rx: -0.11, ry: -0.28, rz: 0.055, scale: 0.90, phase: 0.5 },
+    { x: 0.31, y: 0.33, rx: 0.11, ry: 0.28, rz: -0.055, scale: 0.88, phase: 0.0, side: -1 },
+    { x: 0.69, y: 0.66, rx: -0.10, ry: -0.28, rz: 0.050, scale: 0.90, phase: 0.5, side: 1 },
   ],
   hero1: [
-    { x: 0.50, y: 0.49, rx: 0.08, ry: -0.22, rz: -0.03, scale: 1.24, phase: 0.0 },
+    { x: 0.50, y: 0.49, rx: 0.08, ry: -0.20, rz: -0.025, scale: 1.22, phase: 0.0, side: 1 },
   ],
 };
 
-function getMotionOffsets(motion, phase, seedPhase = 0) {
+/**
+ * Reworked cinematic 3D poster card motion (all harmonics strictly periodic over phase in [0, 1]).
+ */
+function getPosterMotionOffsets(motion, phase, seedPhase = 0, side = 1) {
   const t = (phase + seedPhase) * Math.PI * 2;
-  if (motion === "still") return { dx: 0, dy: 0, drx: 0, dry: 0, drz: 0, ds: 1 };
-  if (motion === "orbit") {
+  if (motion === "still") {
+    return { dx: 0, dy: 0, dz: 0, drx: 0, dry: 0, drz: 0, ds: 1, shadowLift: 0, beat: 0 };
+  }
+  if (motion === "sway") {
+    // Cinematic figure-8 holographic 3D parallax sweep (cards counter-pivot smoothly)
+    const sx = Math.sin(t);
+    const sy = Math.sin(t * 2);
+    const cx = Math.cos(t);
     return {
-      dx: Math.cos(t) * 14,
-      dy: Math.sin(t) * 18,
-      drx: Math.sin(t) * 0.08,
-      dry: Math.cos(t) * 0.11,
-      drz: Math.sin(t * 2) * 0.015,
-      ds: 1 + 0.018 * Math.sin(t),
+      dx: sx * 16 * side,
+      dy: sy * 11,
+      dz: cx * -55,
+      drx: -sy * 0.095,
+      dry: sx * 0.155 * side,
+      drz: sx * 0.032 * side,
+      ds: 1 + 0.02 * cx,
+      shadowLift: 0.5 + 0.5 * cx,
+      beat: 0,
     };
   }
   if (motion === "pulse") {
-    const beat = Math.pow(0.5 + 0.5 * Math.sin(t * 2), 2);
+    // Snappy double-beat music bounce with smooth cubic ease-out
+    const wave = 0.5 + 0.5 * Math.sin(t * 2 - Math.PI * 0.5);
+    const beat = wave * wave * wave;
+    const sway = Math.sin(t);
     return {
-      dx: 0,
-      dy: -beat * 12,
-      drx: beat * 0.05,
-      dry: Math.sin(t) * 0.05,
-      drz: 0,
-      ds: 1 + beat * 0.045,
+      dx: sway * 6 * side,
+      dy: -beat * 20,
+      dz: -beat * 75,
+      drx: beat * 0.085,
+      dry: sway * 0.085 * side,
+      drz: beat * 0.022 * side,
+      ds: 1 + beat * 0.055,
+      shadowLift: beat,
+      beat,
     };
   }
-  // Default: "float" (3D levitation)
+  // Default "float": weightless organic dual-harmonic 3D levitation with velocity-coupled banking
+  const lift = Math.sin(t) + 0.24 * Math.sin(t * 2 + 0.7);
+  const vel = Math.cos(t) + 0.48 * Math.cos(t * 2 + 0.7);
+  const driftX = Math.cos(t + 0.45) * 10 * side;
   return {
-    dx: Math.sin(t) * 6,
-    dy: Math.sin(t) * 17,
-    drx: Math.cos(t) * 0.065,
-    dry: Math.sin(t) * 0.085,
-    drz: Math.cos(t) * 0.018,
-    ds: 1 + 0.015 * Math.sin(t),
+    dx: driftX,
+    dy: -lift * 19,
+    dz: Math.sin(t + 0.9) * -48,
+    drx: vel * 0.068,
+    dry: Math.sin(t + 0.3) * 0.115 * side,
+    drz: Math.cos(t + 0.2) * 0.026 * side,
+    ds: 1 + 0.022 * Math.sin(t + 0.5),
+    shadowLift: Math.max(0, 0.5 + 0.45 * lift),
+    beat: 0,
   };
 }
 
 /**
- * Draws the customizable Lyrics Card or 3D Floating Poster onto target canvas at `phase` in [0, 1].
+ * Draws the customizable Lyrics Card (always static) or 3D Floating Poster (static or live animated).
  */
 export function renderShareFrame(canvas, state, assets, phase = 0) {
-  const ratioSpec = ASPECT_RATIOS[state.aspect] || ASPECT_RATIOS["9:16"];
   const w = canvas.width;
   const h = canvas.height;
   const unit = w / 1080;
   const ctx = canvas.getContext("2d");
+  const isPoster = state.mode === "poster";
 
   ctx.save();
-  drawBackgroundLayer(ctx, w, h, state, assets, phase);
+  const breathe = drawBackgroundLayer(ctx, w, h, state, assets, phase, isPoster);
 
-  if (state.mode === "poster") {
+  if (isPoster) {
     const slots = POSTER_SLOTS[state.posterLayout] || POSTER_SLOTS.collage4;
     const tiltFactor = (state.posterTilt ?? 100) / 100;
     const scaleFactor = ((state.posterScale ?? 100) / 100) * (state.aspect === "1:1" ? 0.80 : state.aspect === "4:5" ? 0.90 : 1.0);
     const spreadFactor = (state.posterSpread ?? 100) / 100;
 
     if (!assets.cardCanvases) assets.cardCanvases = [];
+    const sparkleAnchors = [];
 
     slots.forEach((slot, idx) => {
       const slotTrack = state.posterCards?.[idx] || state.posterCards?.[0] || {
@@ -924,6 +1271,8 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
       if (!assets.cardCanvases[idx]) assets.cardCanvases[idx] = document.createElement("canvas");
       const cCanvas = assets.cardCanvases[idx];
 
+      const m = getPosterMotionOffsets(state.animMotion, phase, slot.phase, slot.side);
+
       paintMiniPlayerCard({
         cardCanvas: cCanvas,
         track: slotTrack,
@@ -933,26 +1282,52 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
         progress: slotTrack.progress ?? (0.28 + idx * 0.16),
         livePhase: phase,
         animMotion: state.animMotion,
+        beatEnergy: m.beat,
       });
 
-      const m = getMotionOffsets(state.animMotion, phase, slot.phase);
       const sx = 0.5 + (slot.x - 0.5) * spreadFactor;
       const sy = 0.5 + (slot.y - 0.5) * (state.aspect === "1:1" ? spreadFactor * 0.85 : spreadFactor);
       const cx = sx * w + m.dx * unit;
       const cy = sy * h + m.dy * unit;
 
-      drawProjected3DCard(ctx, cCanvas, {
+      const corners = drawProjected3DCard(ctx, cCanvas, {
         cx,
         cy,
         rx: slot.rx * tiltFactor + m.drx,
         ry: slot.ry * tiltFactor + m.dry,
         rz: slot.rz * tiltFactor + m.drz,
         scale: slot.scale * scaleFactor * m.ds * unit,
-        sparkles: state.showSparkles !== false,
+        dz: m.dz,
+        shadowLift: m.shadowLift,
         sheenPhase: state.animMotion !== "still" ? (phase + slot.phase) % 1 : null,
-        sparklePhase: phase + slot.phase,
       });
+      sparkleAnchors.push({ ...corners, slotPhase: slot.phase, beat: m.beat });
     });
+
+    // Depth layer: place extracted center subject (person/object) IN FRONT OF the floating song cards!
+    if (state.bgType === "photo" && state.posterSubjectFront !== false && assets.subjectCanvas) {
+      ctx.save();
+      drawImageCover(
+        ctx,
+        assets.subjectCanvas,
+        -20, -20, w + 40, h + 40,
+        (state.photoZoom || 1) * breathe,
+        state.photoPanX || 0,
+        state.photoPanY || 0,
+      );
+      ctx.restore();
+    }
+
+    // Draw twinkling 4-point sparkles cleanly on outer corners
+    if (state.showSparkles !== false) {
+      sparkleAnchors.forEach(({ c1, c2, scale, slotPhase, beat }) => {
+        const sp = phase + slotPhase;
+        const sPulse1 = 0.72 + 0.34 * Math.sin(sp * Math.PI * 2) + beat * 0.22;
+        const sPulse2 = 0.64 + 0.34 * Math.cos(sp * Math.PI * 2 + 1.3) + beat * 0.18;
+        drawFourPointSparkle(ctx, c1[0], c1[1], 24 * scale * sPulse1, Math.min(1, 0.92 * sPulse1), sp * 0.75);
+        drawFourPointSparkle(ctx, c2[0], c2[1], 14 * scale * sPulse2, Math.min(1, 0.74 * sPulse2), -sp * 0.6);
+      });
+    }
 
     // Optional lyric caption pill overlaid on Poster
     if (state.posterShowLyric && state.lyricText?.trim()) {
@@ -967,8 +1342,7 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
     return;
   }
 
-  // ===== LYRICS CARD MODE =====
-  const m = getMotionOffsets(state.animMotion, phase, 0);
+  // ===== LYRICS CARD MODE (STATIC PHOTO ONLY) =====
   const cardW = Math.round(w * (state.aspect === "9:16" ? 0.84 : 0.82));
   const padX = Math.round(58 * unit);
   const padY = Math.round(54 * unit);
@@ -985,8 +1359,8 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
   const textBlockH = Math.max(lineH, lines.length * lineH);
   const footerH = state.showTimestamp !== false ? Math.round(78 * unit) : Math.round(28 * unit);
   const cardH = Math.min(Math.round(h * 0.80), padY * 2 + headerH + textBlockH + footerH);
-  const cardX = Math.round((w - cardW) / 2 + m.dx * 0.5 * unit);
-  const cardY = Math.round((h - cardH) / 2 + m.dy * 0.65 * unit);
+  const cardX = Math.round((w - cardW) / 2);
+  const cardY = Math.round((h - cardH) / 2);
 
   const cTheme = state.cardTheme || "glass-dark";
   const isLightCard = cTheme === "glass-light" || cTheme === "paper";
@@ -995,7 +1369,6 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
   const inkDim = isLightCard ? "rgba(20,22,28,0.62)" : "rgba(255,255,255,0.66)";
   const accent = state.accentColor || "#ffffff";
 
-  // Card body
   if (!isMinimal) {
     ctx.save();
     ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
@@ -1010,7 +1383,6 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
     ctx.fill();
     ctx.restore();
 
-    // Inner ambient tint & border
     ctx.save();
     roundRectPath(ctx, cardX, cardY, cardW, cardH, 38 * unit);
     ctx.clip();
@@ -1029,21 +1401,10 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
     ctx.lineWidth = (cTheme === "neon" ? 3 : 2) * unit;
     roundRectPath(ctx, cardX + 1, cardY + 1, cardW - 2, cardH - 2, 37 * unit);
     ctx.stroke();
-
-    // Subtle animated sheen across lyric card
-    if (state.animMotion !== "still") {
-      const sweepX = cardX + (-0.3 + phase * 1.6) * cardW;
-      const sg = ctx.createLinearGradient(sweepX - 150 * unit, cardY, sweepX + 150 * unit, cardY + cardH);
-      sg.addColorStop(0, "rgba(255,255,255,0)");
-      sg.addColorStop(0.5, isLightCard ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.08)");
-      sg.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = sg;
-      ctx.fillRect(cardX, cardY, cardW, cardH);
-    }
     ctx.restore();
   }
 
-  // Header: Cover + Title + Artist + Live Equalizer Bars
+  // Header: Cover + Title + Artist
   const headX = cardX + padX;
   const headY = cardY + padY;
   let metaX = headX;
@@ -1058,8 +1419,7 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
     metaX += artSz + Math.round(24 * unit);
   }
 
-  const eqReserve = state.animMotion !== "still" ? Math.round(52 * unit) : 0;
-  const metaMaxW = cardW - (metaX - cardX) - padX - eqReserve;
+  const metaMaxW = cardW - (metaX - cardX) - padX;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillStyle = ink;
@@ -1069,18 +1429,6 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
   ctx.fillStyle = inkDim;
   ctx.font = `500 ${Math.round(22 * unit)}px ${FONT_FAMILIES.sans}`;
   ctx.fillText(fitTextEllipsis(ctx, state.artistName || "Unknown Artist", metaMaxW), metaX, headY + Math.round(60 * unit));
-
-  // Animated mini equalizer bars in top-right when live motion is active
-  if (state.animMotion !== "still") {
-    const eqX = cardX + cardW - padX - Math.round(30 * unit);
-    const eqY = headY + Math.round(44 * unit);
-    ctx.fillStyle = accent === "#ffffff" && isLightCard ? "#14161c" : accent;
-    for (let b = 0; b < 4; b++) {
-      const bh = (10 + 18 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 4 + b * 1.4))) * unit;
-      roundRectPath(ctx, eqX + b * 8 * unit, eqY - bh / 2, 4.5 * unit, bh, 2 * unit);
-      ctx.fill();
-    }
-  }
 
   // Lyric body
   const textAreaTop = headY + headerH;
@@ -1094,32 +1442,17 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
   ctx.textBaseline = "middle";
   ctx.font = `700 ${baseFontPx}px ${fontFam}`;
 
-  const activePulseLine = state.animMotion !== "still"
-    ? Math.floor(phase * lines.length) % Math.max(1, lines.length)
-    : -1;
-
   lines.forEach((ln, idx) => {
     const ly = startY + idx * lineH;
-    ctx.save();
-    if (idx === activePulseLine && state.animMotion !== "still") {
-      ctx.shadowColor = accent === "#ffffff" ? "rgba(255,255,255,0.48)" : accent;
-      ctx.shadowBlur = 18 * unit;
-      ctx.fillStyle = accent === "#ffffff" && isLightCard ? "#111318" : accent;
-    } else {
-      ctx.fillStyle = ink;
-      if (state.animMotion !== "still" && lines.length > 1) {
-        ctx.globalAlpha = 0.84;
-      }
-    }
+    ctx.fillStyle = (accent !== "#ffffff" && idx === 0) ? accent : ink;
     ctx.fillText(ln, textX, ly);
-    ctx.restore();
   });
 
-  // Footer inside card: mini scrubber or brand mark
+  // Footer scrubber
   const footY = cardY + cardH - padY - Math.round(14 * unit);
   if (state.showTimestamp !== false) {
     const dur = Math.max(30, Number(state.duration) || 215);
-    const prog = Math.max(0.06, Math.min(0.94, ((state.progress || 0.35) + (state.animMotion !== "still" ? phase * 0.04 : 0)) % 1));
+    const prog = Math.max(0.06, Math.min(0.94, state.progress || 0.35));
     const barW = cardW - padX * 2;
     ctx.fillStyle = isLightCard ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.16)";
     roundRectPath(ctx, cardX + padX, footY - 16 * unit, barW, 5 * unit, 2.5 * unit);
@@ -1136,12 +1469,9 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
     ctx.fillText(`-${formatTime(Math.max(0, Math.round(dur * (1 - prog))))}`, cardX + cardW - padX, footY + 10 * unit);
   }
 
-  // Sparkles on card corners
   if (state.showSparkles !== false) {
-    const sp1 = 0.72 + 0.32 * Math.sin(phase * Math.PI * 2);
-    const sp2 = 0.65 + 0.35 * Math.cos(phase * Math.PI * 2 + 1.2);
-    drawFourPointSparkle(ctx, cardX + 20 * unit, cardY + 20 * unit, 26 * unit * sp1, 0.9 * sp1, phase * 0.7);
-    drawFourPointSparkle(ctx, cardX + cardW - 22 * unit, cardY + cardH - 22 * unit, 18 * unit * sp2, 0.8 * sp2, -phase * 0.6);
+    drawFourPointSparkle(ctx, cardX + 20 * unit, cardY + 20 * unit, 24 * unit, 0.9, 0.15);
+    drawFourPointSparkle(ctx, cardX + cardW - 22 * unit, cardY + cardH - 22 * unit, 16 * unit, 0.8, -0.2);
   }
 
   if (state.showWatermark !== false) {
@@ -1207,7 +1537,7 @@ function drawWatermarkFooter(ctx, w, h, unit, state) {
   ctx.restore();
 }
 
-async function prepareRenderAssets(state) {
+async function prepareRenderAssets(state, customMaskCanvas = null) {
   const coverUrl = state.coverUrl;
   const [coverImg, photoImg, palette] = await Promise.all([
     loadSafeCanvasImage(coverUrl, `${state.trackTitle}|${state.artistName}`),
@@ -1226,7 +1556,15 @@ async function prepareRenderAssets(state) {
     );
   }
 
-  return { coverImg, photoImg, palette, posterCoverImgs, cardCanvases: [] };
+  let subjectCanvas = null;
+  if (state.mode === "poster" && state.bgType === "photo" && photoImg && state.posterSubjectFront !== false) {
+    subjectCanvas = buildCenterSubjectCanvas(photoImg, {
+      sensitivity: state.subjectSensitivity ?? 50,
+      customMaskCanvas,
+    });
+  }
+
+  return { coverImg, photoImg, palette, posterCoverImgs, subjectCanvas, cardCanvases: [] };
 }
 
 function slugFile(str) {
@@ -1237,12 +1575,12 @@ function slugFile(str) {
     .slice(0, 42) || "cosmicx";
 }
 
-export async function exportStaticPng(state) {
+export async function exportStaticPng(state, { customMaskCanvas = null } = {}) {
   const ratio = ASPECT_RATIOS[state.aspect] || ASPECT_RATIOS["9:16"];
   const canvas = document.createElement("canvas");
   canvas.width = ratio.w;
   canvas.height = ratio.h;
-  const assets = await prepareRenderAssets(state);
+  const assets = await prepareRenderAssets(state, customMaskCanvas);
   renderShareFrame(canvas, state, assets, 0.15);
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
@@ -1272,7 +1610,7 @@ export function pickSupportedVideoMime() {
   return null;
 }
 
-export async function exportLiveVideo(state, { fps = 30, durationSec = 4.2, onProgress } = {}) {
+export async function exportLiveVideo(state, { fps = 30, durationSec = 4.2, onProgress, customMaskCanvas = null } = {}) {
   const mime = pickSupportedVideoMime();
   if (!mime || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new Error("Video recording not supported in this browser");
@@ -1282,9 +1620,10 @@ export async function exportLiveVideo(state, { fps = 30, durationSec = 4.2, onPr
   canvas.width = ratio.w;
   canvas.height = ratio.h;
 
-  const assets = await prepareRenderAssets(state);
+  const assets = await prepareRenderAssets(state, customMaskCanvas);
   const liveState = {
     ...state,
+    mode: "poster",
     animMotion: state.animMotion === "still" ? "float" : state.animMotion,
   };
 
@@ -1305,11 +1644,10 @@ export async function exportLiveVideo(state, { fps = 30, durationSec = 4.2, onPr
     recorder.onstop = () => {
       const ext = mime.includes("mp4") ? "mp4" : "webm";
       const blob = new Blob(chunks, { type: mime.split(";")[0] });
-      const prefix = state.mode === "poster" ? "poster-live" : "lirik-live";
       resolve({
         blob,
         mime: mime.split(";")[0],
-        filename: `${prefix}-${slugFile(state.trackTitle)}.${ext}`,
+        filename: `poster-live-${slugFile(state.trackTitle)}.${ext}`,
       });
     };
     recorder.onerror = (e) => reject(e?.error || new Error("Recording failed"));
@@ -1339,7 +1677,7 @@ export async function exportLiveVideo(state, { fps = 30, durationSec = 4.2, onPr
   return out;
 }
 
-export async function exportLiveGif(state, { fps = 15, durationSec = 2.8, onProgress } = {}) {
+export async function exportLiveGif(state, { fps = 16, durationSec = 3.0, onProgress, customMaskCanvas = null } = {}) {
   const ratio = ASPECT_RATIOS[state.aspect] || ASPECT_RATIOS["9:16"];
   const w = ratio.gifW;
   const h = Math.round((ratio.h / ratio.w) * w);
@@ -1349,9 +1687,10 @@ export async function exportLiveGif(state, { fps = 15, durationSec = 2.8, onProg
   canvas.height = h;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-  const assets = await prepareRenderAssets(state);
+  const assets = await prepareRenderAssets(state, customMaskCanvas);
   const liveState = {
     ...state,
+    mode: "poster",
     animMotion: state.animMotion === "still" ? "float" : state.animMotion,
   };
 
@@ -1362,7 +1701,6 @@ export async function exportLiveGif(state, { fps = 15, durationSec = 2.8, onProg
     renderShareFrame(canvas, liveState, assets, phase);
     frames.push(ctx.getImageData(0, 0, w, h).data);
     onProgress?.(Math.round(((i + 1) / frameCount) * 80));
-    // Yield occasionally so UI progress bar stays responsive
     if (i % 4 === 0) await new Promise((r) => setTimeout(r, 0));
   }
 
@@ -1373,11 +1711,10 @@ export async function exportLiveGif(state, { fps = 15, durationSec = 2.8, onProg
     delayMs: Math.round(1000 / fps),
   });
   onProgress?.(100);
-  const prefix = state.mode === "poster" ? "poster-live" : "lirik-live";
   return {
     blob,
     mime: "image/gif",
-    filename: `${prefix}-${slugFile(state.trackTitle)}.gif`,
+    filename: `poster-live-${slugFile(state.trackTitle)}.gif`,
   };
 }
 

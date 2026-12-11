@@ -8,6 +8,7 @@
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.24s ease;
   display: flex;
   align-items: center;
@@ -17,6 +18,7 @@
 
 .cx-lshare-backdrop.is-open {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .cx-lshare-modal {
@@ -163,6 +165,11 @@
 
 .cx-lshare-canvas-wrap.is-pannable:active {
   cursor: grabbing;
+}
+
+.cx-lshare-canvas-wrap.is-brushing {
+  cursor: crosshair;
+  touch-action: none;
 }
 
 .cx-lshare-canvas {

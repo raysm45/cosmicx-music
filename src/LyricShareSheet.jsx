@@ -1,16 +1,17 @@
 // src/LyricShareSheet.jsx
-// Language: JavaScript (React) / Customizable Lyrics Card & 3D Floating Poster Share Studio with Static PNG and Live Video/GIF export.
+// Language: JavaScript (React) / Customizable Lyrics Card (static PNG) & 3D Floating Poster (PNG/Live Video/Live GIF + center-subject depth layering).
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   X, Sparkles, Image as ImageIcon, Type, Palette, Download, Share2,
   Play, Pause, Upload, Layers, Film, FileImage, AlignLeft, AlignCenter,
-  Check, RotateCcw,
+  Check, RotateCcw, User,
 } from "lucide-react";
-import { usePlayer, usePlayerTime, useUI } from "./context.jsx";
+import { getPlaybackTime, usePlayer, useUI } from "./context.jsx";
 import {
   ACCENT_SWATCHES, ASPECT_RATIOS, BG_PRESETS,
+  buildCenterSubjectCanvas,
   exportLiveGif, exportLiveVideo, exportStaticPng,
   extractSafePalette, loadSafeCanvasImage, pickSupportedVideoMime,
   renderShareFrame, resolveTrackLyrics, shareBlobFile, triggerBlobDownload,
@@ -64,10 +65,12 @@ function buildPosterSlotsFromPool(mainTrack, pool, likedSet) {
 
 export function LyricShareHost() {
   const { currentTrack, upNext, history, suggestedQueue, liked } = usePlayer();
-  const playerTime = usePlayerTime();
   const { settings, pushToast } = useUI();
   const en = settings.language === "en";
   const tx = useCallback((idText, enText) => (en ? enText : idText), [en]);
+
+  const currentTrackRef = useRef(currentTrack);
+  currentTrackRef.current = currentTrack;
 
   const [session, setSession] = useState(null);
   const [shown, setShown] = useState(false);
@@ -79,25 +82,25 @@ export function LyricShareHost() {
     closeTimer.current = setTimeout(() => setSession(null), 240);
   }, []);
 
+  // Unmount-only timer cleanup (never tied to playback ticks so closing always finishes cleanly)
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
   useEffect(() => {
     const onOpen = (e) => {
-      const tr = e.detail?.track || currentTrack;
+      const tr = e.detail?.track || currentTrackRef.current;
       if (!tr) return;
       clearTimeout(closeTimer.current);
       setSession({
         track: tr,
         opts: e.detail?.opts || {},
-        openedAtTime: playerTime,
+        openedAtTime: getPlaybackTime() || 0,
         key: `${tr.id || tr.title}-${Date.now()}`,
       });
       requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
     };
     window.addEventListener(OPEN_EVENT, onOpen);
-    return () => {
-      window.removeEventListener(OPEN_EVENT, onOpen);
-      clearTimeout(closeTimer.current);
-    };
-  }, [currentTrack, playerTime]);
+    return () => window.removeEventListener(OPEN_EVENT, onOpen);
+  }, []);
 
   useEffect(() => {
     if (!session) return undefined;
@@ -151,8 +154,10 @@ function LyricShareStudio({
   const initialProg = Math.max(0.08, Math.min(0.92, (openedAtTime || 0) / initialDuration || 0.32));
 
   const [tab, setTab] = useState("lyrics");
-  const [saveFmt, setSaveFmt] = useState("photo"); // "photo" | "video" | "gif"
+  const [saveFmt, setSaveFmt] = useState("photo"); // "photo" | "video" | "gif" (live formats only in poster mode)
   const [motionPreview, setMotionPreview] = useState(true);
+  const [canvasTool, setCanvasTool] = useState("pan"); // "pan" | "front" | "back"
+  const [maskRev, setMaskRev] = useState(0);
   const [busyExport, setBusyExport] = useState(false);
   const [exportPct, setExportPct] = useState(0);
 
@@ -171,7 +176,7 @@ function LyricShareStudio({
     progress: initialProg,
     liked: liked ? liked.has(String(track?.videoId || track?.id)) : false,
     lyricText: opts.initialLine || track?.title || "",
-    bgType: opts.initialMode === "poster" ? "mesh" : "cover", // "photo" | "cover" | "mesh" | "gradient" | "solid"
+    bgType: opts.initialMode === "poster" ? "mesh" : "cover",
     bgPresetId: "obsidian",
     bgSolidColor: "#11131a",
     bgBlur: opts.initialMode === "poster" ? 0 : 40,
@@ -189,16 +194,27 @@ function LyricShareStudio({
     showTimestamp: true,
     showSparkles: true,
     showWatermark: true,
-    animMotion: "float", // "float" | "orbit" | "pulse" | "still"
-    posterLayout: "collage4", // "collage4" | "duo2" | "hero1"
+    animMotion: "float", // "float" | "sway" | "pulse" | "still"
+    posterLayout: "collage4",
     posterTilt: 100,
     posterScale: 100,
     posterSpread: 100,
     posterShowLyric: false,
+    posterSubjectFront: true,
+    subjectSensitivity: 50,
     posterCards: buildPosterSlotsFromPool(track, [...(upNext || []), ...(history || []).slice().reverse()], liked),
   }));
 
+  const isPoster = design.mode === "poster";
+
+  // Keep save format strictly static photo when in Lyrics Card mode
+  useEffect(() => {
+    if (!isPoster && saveFmt !== "photo") setSaveFmt("photo");
+    if (!isPoster && canvasTool !== "pan") setCanvasTool("pan");
+  }, [isPoster, saveFmt, canvasTool]);
+
   const photoBlobRef = useRef("");
+  const customMaskRef = useRef(null);
   useEffect(() => () => {
     if (photoBlobRef.current) URL.revokeObjectURL(photoBlobRef.current);
   }, []);
@@ -229,9 +245,17 @@ function LyricShareStudio({
     return () => { alive = false; };
   }, [track, openedAtTime, opts.initialLine]);
 
-  // Preload canvas-safe assets whenever cover/photo/poster slots change
-  const assetsRef = useRef({ coverImg: null, photoImg: null, palette: [], posterCoverImgs: [], cardCanvases: [] });
+  // Preload canvas-safe assets
+  const assetsRef = useRef({
+    coverImg: null,
+    photoImg: null,
+    palette: [],
+    posterCoverImgs: [],
+    subjectCanvas: null,
+    cardCanvases: [],
+  });
   const [assetTick, setAssetTick] = useState(0);
+  const [loadedPhotoImg, setLoadedPhotoImg] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -252,12 +276,26 @@ function LyricShareStudio({
         palette,
         posterCoverImgs,
       };
+      setLoadedPhotoImg(photoImg);
       setAssetTick((n) => n + 1);
     });
     return () => { alive = false; };
   }, [design.coverUrl, design.photoUrl, design.bgType, design.trackTitle, design.artistName, design.posterCards]);
 
-  // Live preview loop
+  // Rebuild center subject foreground cutout whenever photo / toggle / sensitivity / manual brush changes
+  useEffect(() => {
+    if (isPoster && design.bgType === "photo" && design.posterSubjectFront && loadedPhotoImg) {
+      assetsRef.current.subjectCanvas = buildCenterSubjectCanvas(loadedPhotoImg, {
+        sensitivity: design.subjectSensitivity,
+        customMaskCanvas: customMaskRef.current,
+      });
+    } else {
+      assetsRef.current.subjectCanvas = null;
+    }
+    setAssetTick((n) => n + 1);
+  }, [isPoster, design.bgType, loadedPhotoImg, design.posterSubjectFront, design.subjectSensitivity, maskRev]);
+
+  // Preview rendering loop (animated ONLY in Poster mode; Lyrics Card is crisp static)
   const canvasRef = useRef(null);
   const designRef = useRef(design);
   designRef.current = design;
@@ -271,7 +309,7 @@ function LyricShareStudio({
     canvas.width = previewW;
     canvas.height = previewH;
 
-    const shouldAnimate = motionPreview && design.animMotion !== "still";
+    const shouldAnimate = isPoster && motionPreview && design.animMotion !== "still";
     if (!shouldAnimate) {
       renderShareFrame(canvas, designRef.current, assetsRef.current, 0.14);
       return undefined;
@@ -287,13 +325,70 @@ function LyricShareStudio({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [design.aspect, design.animMotion, motionPreview, assetTick, design]);
+  }, [isPoster, design.aspect, design.animMotion, motionPreview, assetTick, design]);
 
-  // Drag on canvas to pan uploaded photo
-  const panDrag = useRef(null);
+  const paintBrushAt = useCallback((clientX, clientY) => {
+    const canvas = canvasRef.current;
+    const photoImg = assetsRef.current.photoImg;
+    if (!canvas || !photoImg) return;
+    const iw = photoImg.naturalWidth || photoImg.width || 0;
+    const ih = photoImg.naturalHeight || photoImg.height || 0;
+    if (!iw || !ih) return;
+
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = ((clientX - rect.left) / rect.width) * canvas.width;
+    const py = ((clientY - rect.top) / rect.height) * canvas.height;
+
+    // Invert drawImageCover(-20, -20, w+40, h+40, zoom, panX, panY)
+    const d = designRef.current;
+    const rw = canvas.width + 40;
+    const rh = canvas.height + 40;
+    const scale = Math.max(rw / iw, rh / ih) * Math.max(1, d.photoZoom || 1);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const dx = -20 + (rw - dw) / 2 + (d.photoPanX || 0) * Math.max(0, (dw - rw) / 2);
+    const dy = -20 + (rh - dh) / 2 + (d.photoPanY || 0) * Math.max(0, (dh - rh) / 2);
+    const ix = (px - dx) / scale;
+    const iy = (py - dy) / scale;
+
+    if (!customMaskRef.current) {
+      const mc = document.createElement("canvas");
+      const maxM = 240;
+      const ms = Math.min(1, maxM / Math.max(iw, ih));
+      mc.width = Math.max(32, Math.round(iw * ms));
+      mc.height = Math.max(32, Math.round(ih * ms));
+      customMaskRef.current = mc;
+    }
+
+    const mc = customMaskRef.current;
+    const mx = (ix / iw) * mc.width;
+    const my = (iy / ih) * mc.height;
+    const mctx = mc.getContext("2d");
+    mctx.fillStyle = canvasTool === "front" ? "rgba(0, 255, 0, 1)" : "rgba(255, 0, 0, 1)";
+    mctx.beginPath();
+    mctx.arc(mx, my, Math.max(8, mc.width * 0.055), 0, Math.PI * 2);
+    mctx.fill();
+
+    assetsRef.current.subjectCanvas = buildCenterSubjectCanvas(photoImg, {
+      sensitivity: d.subjectSensitivity,
+      customMaskCanvas: mc,
+    });
+    setAssetTick((n) => n + 1);
+  }, [canvasTool]);
+
+  // Drag on canvas: either pan uploaded photo OR brush subject front/back in Poster mode
+  const pointerState = useRef(null);
   const onCanvasPointerDown = (e) => {
     if (design.bgType !== "photo" || !design.photoUrl) return;
-    panDrag.current = {
+    if (isPoster && design.posterSubjectFront && canvasTool !== "pan") {
+      pointerState.current = { kind: "brush", id: e.pointerId };
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+      paintBrushAt(e.clientX, e.clientY);
+      return;
+    }
+    pointerState.current = {
+      kind: "pan",
       id: e.pointerId,
       x: e.clientX,
       y: e.clientY,
@@ -303,8 +398,12 @@ function LyricShareStudio({
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
   };
   const onCanvasPointerMove = (e) => {
-    const s = panDrag.current;
+    const s = pointerState.current;
     if (!s || s.id !== e.pointerId) return;
+    if (s.kind === "brush") {
+      paintBrushAt(e.clientX, e.clientY);
+      return;
+    }
     const rect = e.currentTarget.getBoundingClientRect();
     const dx = (e.clientX - s.x) / Math.max(120, rect.width * 0.45);
     const dy = (e.clientY - s.y) / Math.max(120, rect.height * 0.45);
@@ -315,8 +414,8 @@ function LyricShareStudio({
     }));
   };
   const onCanvasPointerUp = (e) => {
-    if (panDrag.current && panDrag.current.id === e.pointerId) {
-      panDrag.current = null;
+    if (pointerState.current && pointerState.current.id === e.pointerId) {
+      pointerState.current = null;
       try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
     }
   };
@@ -325,8 +424,11 @@ function LyricShareStudio({
     const file = e.target.files?.[0];
     if (!file) return;
     if (photoBlobRef.current) URL.revokeObjectURL(photoBlobRef.current);
+    customMaskRef.current = null;
     const url = URL.createObjectURL(file);
     photoBlobRef.current = url;
+    setCanvasTool("pan");
+    setMaskRev((n) => n + 1);
     setDesign((prev) => ({
       ...prev,
       bgType: "photo",
@@ -336,8 +438,14 @@ function LyricShareStudio({
       photoZoom: 1,
       photoPanX: 0,
       photoPanY: 0,
+      posterSubjectFront: true,
     }));
     e.target.value = "";
+  };
+
+  const resetCustomBrush = () => {
+    customMaskRef.current = null;
+    setMaskRev((n) => n + 1);
   };
 
   const toggleLyricLine = (ln) => {
@@ -391,22 +499,26 @@ function LyricShareStudio({
     setBusyExport(true);
     setExportPct(4);
     try {
+      const activeFmt = isPoster ? saveFmt : "photo";
+      const maskArg = { customMaskCanvas: customMaskRef.current };
       let result;
-      if (saveFmt === "photo") {
+      if (activeFmt === "photo") {
         setExportPct(55);
-        result = await exportStaticPng(design);
+        result = await exportStaticPng(design, maskArg);
         setExportPct(100);
-      } else if (saveFmt === "video" && videoSupported) {
+      } else if (activeFmt === "video" && videoSupported) {
         result = await exportLiveVideo(design, {
           fps: 30,
           durationSec: 4.2,
           onProgress: (p) => setExportPct(p),
+          ...maskArg,
         });
       } else {
         result = await exportLiveGif(design, {
-          fps: 15,
-          durationSec: 2.8,
+          fps: 16,
+          durationSec: 3.0,
           onProgress: (p) => setExportPct(p),
+          ...maskArg,
         });
       }
 
@@ -428,7 +540,7 @@ function LyricShareStudio({
 
       triggerBlobDownload(result);
       pushToast(
-        saveFmt === "photo"
+        activeFmt === "photo"
           ? tx("Foto disimpan", "Photo saved")
           : tx("Foto Live disimpan", "Live photo saved")
       );
@@ -442,6 +554,7 @@ function LyricShareStudio({
 
   const slotCount = design.posterLayout === "hero1" ? 1 : design.posterLayout === "duo2" ? 2 : 4;
   const swatchPool = [...new Set([...coverSwatches, ...ACCENT_SWATCHES])].slice(0, 10);
+  const canBrushSubject = isPoster && design.bgType === "photo" && !!design.photoUrl && design.posterSubjectFront;
 
   return (
     <div className={`cx-lshare-backdrop ${shown ? "is-open" : ""}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -452,8 +565,8 @@ function LyricShareStudio({
             <button
               type="button"
               role="tab"
-              aria-selected={design.mode === "lyrics"}
-              className={`cx-lshare-mode-btn ${design.mode === "lyrics" ? "is-active" : ""}`}
+              aria-selected={!isPoster}
+              className={`cx-lshare-mode-btn ${!isPoster ? "is-active" : ""}`}
               onClick={() => setDesign((d) => ({ ...d, mode: "lyrics" }))}
             >
               <Type size={14} />
@@ -462,8 +575,8 @@ function LyricShareStudio({
             <button
               type="button"
               role="tab"
-              aria-selected={design.mode === "poster"}
-              className={`cx-lshare-mode-btn ${design.mode === "poster" ? "is-active" : ""}`}
+              aria-selected={isPoster}
+              className={`cx-lshare-mode-btn ${isPoster ? "is-active" : ""}`}
               onClick={() => setDesign((d) => ({ ...d, mode: "poster", bgBlur: d.bgType === "photo" ? 0 : d.bgBlur }))}
             >
               <Layers size={14} />
@@ -492,10 +605,14 @@ function LyricShareStudio({
 
         {/* Main Studio Body */}
         <div className="cx-lshare-body">
-          {/* Live Preview Stage */}
+          {/* Preview Stage */}
           <div className="cx-lshare-stage">
             <div
-              className={`cx-lshare-canvas-wrap ${design.bgType === "photo" && design.photoUrl ? "is-pannable" : ""}`}
+              className={`cx-lshare-canvas-wrap ${
+                design.bgType === "photo" && design.photoUrl
+                  ? (canBrushSubject && canvasTool !== "pan" ? "is-brushing" : "is-pannable")
+                  : ""
+              }`}
               onPointerDown={onCanvasPointerDown}
               onPointerMove={onCanvasPointerMove}
               onPointerUp={onCanvasPointerUp}
@@ -505,23 +622,54 @@ function LyricShareStudio({
             </div>
 
             <div className="cx-lshare-stage-bar">
-              <button
-                type="button"
-                className={`cx-lshare-pill-btn ${motionPreview && design.animMotion !== "still" ? "is-active" : ""}`}
-                onClick={() => {
-                  if (design.animMotion === "still") {
-                    setDesign((d) => ({ ...d, animMotion: "float" }));
-                    setMotionPreview(true);
-                  } else {
-                    setMotionPreview((v) => !v);
-                  }
-                }}
-              >
-                {motionPreview && design.animMotion !== "still" ? <Pause size={12} /> : <Play size={12} />}
-                <span>{motionPreview && design.animMotion !== "still" ? tx("Gerak Live Aktif", "Live Motion On") : tx("Pratinjau Diam", "Motion Paused")}</span>
-              </button>
+              {isPoster && (
+                <button
+                  type="button"
+                  className={`cx-lshare-pill-btn ${motionPreview && design.animMotion !== "still" ? "is-active" : ""}`}
+                  onClick={() => {
+                    if (design.animMotion === "still") {
+                      setDesign((d) => ({ ...d, animMotion: "float" }));
+                      setMotionPreview(true);
+                    } else {
+                      setMotionPreview((v) => !v);
+                    }
+                  }}
+                >
+                  {motionPreview && design.animMotion !== "still" ? <Pause size={12} /> : <Play size={12} />}
+                  <span>{motionPreview && design.animMotion !== "still" ? tx("Gerak Live Aktif", "Live Motion On") : tx("Pratinjau Diam", "Motion Paused")}</span>
+                </button>
+              )}
 
-              {design.bgType === "photo" && design.photoUrl && (
+              {canBrushSubject && (
+                <>
+                  <button
+                    type="button"
+                    className={`cx-lshare-pill-btn ${canvasTool === "pan" ? "is-active" : ""}`}
+                    onClick={() => setCanvasTool("pan")}
+                  >
+                    <span>{tx("Geser Foto", "Pan")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`cx-lshare-pill-btn ${canvasTool === "front" ? "is-active" : ""}`}
+                    onClick={() => setCanvasTool("front")}
+                    title={tx("Sapukan pada objek tengah agar tampil di depan kartu", "Paint center subject to appear in front of cards")}
+                  >
+                    <User size={12} />
+                    <span>{tx("Kuas Depan", "Paint Front")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`cx-lshare-pill-btn ${canvasTool === "back" ? "is-active" : ""}`}
+                    onClick={() => setCanvasTool("back")}
+                    title={tx("Sapukan pada area latar agar kartu muncul di depannya", "Paint background to bring cards in front")}
+                  >
+                    <span>{tx("Kuas Belakang", "Paint Back")}</span>
+                  </button>
+                </>
+              )}
+
+              {!canBrushSubject && design.bgType === "photo" && design.photoUrl && (
                 <span className="cx-lshare-stage-hint">{tx("Geser foto untuk atur posisi", "Drag photo to reposition")}</span>
               )}
             </div>
@@ -532,7 +680,7 @@ function LyricShareStudio({
             <div className="cx-lshare-tabs" role="tablist">
               <button type="button" className={`cx-lshare-tab ${tab === "lyrics" ? "is-active" : ""}`} onClick={() => setTab("lyrics")}>
                 <Type size={14} />
-                <span>{design.mode === "poster" ? tx("Kartu & Lirik", "Cards & Lyrics") : tx("Lirik", "Lyrics")}</span>
+                <span>{isPoster ? tx("Kartu & Lirik", "Cards & Lyrics") : tx("Lirik", "Lyrics")}</span>
               </button>
               <button type="button" className={`cx-lshare-tab ${tab === "bg" ? "is-active" : ""}`} onClick={() => setTab("bg")}>
                 <ImageIcon size={14} />
@@ -547,7 +695,7 @@ function LyricShareStudio({
             <div className="cx-lshare-scroll cosmicx-scroll">
               {tab === "lyrics" && (
                 <>
-                  {design.mode === "poster" && (
+                  {isPoster && (
                     <div className="cx-lshare-sec">
                       <div className="cx-lshare-label-row">
                         <span className="cx-lshare-label">{tx("Isi Kartu Poster", "Poster Cards")}</span>
@@ -605,7 +753,7 @@ function LyricShareStudio({
                     </div>
                   )}
 
-                  {(design.mode === "lyrics" || design.posterShowLyric) && (
+                  {(!isPoster || design.posterShowLyric) && (
                     <>
                       <div className="cx-lshare-sec">
                         <div className="cx-lshare-label-row">
@@ -687,6 +835,37 @@ function LyricShareStudio({
                     </label>
                     {design.bgType === "photo" && design.photoUrl && (
                       <>
+                        {isPoster && (
+                          <div className="cx-lshare-slot-card">
+                            <button
+                              type="button"
+                              className={`cx-lshare-opt ${design.posterSubjectFront ? "is-active" : ""}`}
+                              onClick={() => setDesign((d) => ({ ...d, posterSubjectFront: !d.posterSubjectFront }))}
+                            >
+                              <User size={13} />
+                              <span>{tx("Kartu di Belakang Objek Tengah", "Cards Behind Center Subject")}</span>
+                            </button>
+                            {design.posterSubjectFront && (
+                              <>
+                                <div className="cx-lshare-label-row">
+                                  <span className="cx-lshare-label">{tx("Sensitivitas Potong", "Cutout Sensitivity")}</span>
+                                  <span className="cx-lshare-val">{design.subjectSensitivity}%</span>
+                                </div>
+                                <input
+                                  type="range" min="10" max="90" step="2"
+                                  className="cx-lshare-range"
+                                  value={design.subjectSensitivity}
+                                  onChange={(e) => setDesign((d) => ({ ...d, subjectSensitivity: Number(e.target.value) }))}
+                                />
+                                <button type="button" className="cx-lshare-opt" onClick={resetCustomBrush}>
+                                  <RotateCcw size={13} />
+                                  <span>{tx("Reset Kuas Potong", "Reset Cutout Brush")}</span>
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
+
                         <div className="cx-lshare-label-row">
                           <span className="cx-lshare-label">{tx("Zoom Foto", "Photo Zoom")}</span>
                           <span className="cx-lshare-val">{Math.round(design.photoZoom * 100)}%</span>
@@ -789,7 +968,7 @@ function LyricShareStudio({
                     </div>
                   </div>
 
-                  {design.mode === "poster" && (
+                  {isPoster && (
                     <>
                       <div className="cx-lshare-sec">
                         <span className="cx-lshare-label">{tx("Tata Letak Poster", "Poster Layout")}</span>
@@ -849,7 +1028,7 @@ function LyricShareStudio({
                   <div className="cx-lshare-sec">
                     <span className="cx-lshare-label">{tx("Tema Kartu", "Card Theme")}</span>
                     <div className="cx-lshare-grid-btns">
-                      {(design.mode === "poster"
+                      {(isPoster
                         ? [
                             ["glass-dark", tx("Glass Gelap", "Dark Glass")],
                             ["glass-light", tx("Glass Terang", "Light Glass")],
@@ -877,7 +1056,7 @@ function LyricShareStudio({
                     </div>
                   </div>
 
-                  {design.mode === "lyrics" && (
+                  {!isPoster && (
                     <div className="cx-lshare-sec">
                       <span className="cx-lshare-label">{tx("Tipografi", "Typography")}</span>
                       <div className="cx-lshare-grid-btns">
@@ -951,29 +1130,31 @@ function LyricShareStudio({
                     </div>
                   </div>
 
-                  <div className="cx-lshare-sec">
-                    <span className="cx-lshare-label">{tx("Gerakan Foto Live", "Live Photo Motion")}</span>
-                    <div className="cx-lshare-grid-btns">
-                      {[
-                        ["float", tx("Melayang 3D", "3D Float")],
-                        ["orbit", tx("Orbit Halus", "Smooth Orbit")],
-                        ["pulse", tx("Denyut Beat", "Beat Pulse")],
-                        ["still", tx("Diam", "Static")],
-                      ].map(([id, lbl]) => (
-                        <button
-                          key={id}
-                          type="button"
-                          className={`cx-lshare-opt ${design.animMotion === id ? "is-active" : ""}`}
-                          onClick={() => {
-                            setDesign((d) => ({ ...d, animMotion: id }));
-                            if (id !== "still") setMotionPreview(true);
-                          }}
-                        >
-                          {lbl}
-                        </button>
-                      ))}
+                  {isPoster && (
+                    <div className="cx-lshare-sec">
+                      <span className="cx-lshare-label">{tx("Gerakan Kartu Poster", "Poster Card Motion")}</span>
+                      <div className="cx-lshare-grid-btns">
+                        {[
+                          ["float", tx("Melayang 3D", "3D Float")],
+                          ["sway", tx("Ayun 3D", "3D Sway")],
+                          ["pulse", tx("Denyut Beat", "Beat Bounce")],
+                          ["still", tx("Diam", "Static")],
+                        ].map(([id, lbl]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            className={`cx-lshare-opt ${design.animMotion === id ? "is-active" : ""}`}
+                            onClick={() => {
+                              setDesign((d) => ({ ...d, animMotion: id }));
+                              if (id !== "still") setMotionPreview(true);
+                            }}
+                          >
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   <div className="cx-lshare-sec">
                     <span className="cx-lshare-label">{tx("Elemen Kartu", "Card Elements")}</span>
@@ -986,7 +1167,7 @@ function LyricShareStudio({
                         <Sparkles size={13} />
                         <span>{tx("Kilau ✦", "Sparkles ✦")}</span>
                       </button>
-                      {design.mode === "lyrics" && (
+                      {!isPoster && (
                         <>
                           <button
                             type="button"
@@ -1019,42 +1200,44 @@ function LyricShareStudio({
 
             {/* Export / Save Footer */}
             <div className="cx-lshare-foot">
-              <div className="cx-lshare-export-formats" role="group" aria-label={tx("Format simpan", "Save format")}>
-                <button
-                  type="button"
-                  className={`cx-lshare-fmt-btn ${saveFmt === "photo" ? "is-active" : ""}`}
-                  onClick={() => setSaveFmt("photo")}
-                >
-                  <FileImage size={13} />
-                  <span>{tx("Foto (PNG)", "Photo (PNG)")}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`cx-lshare-fmt-btn ${saveFmt === "video" ? "is-active" : ""}`}
-                  disabled={!videoSupported}
-                  title={!videoSupported ? tx("Browser belum dukung video recorder", "Video recorder unsupported") : undefined}
-                  onClick={() => {
-                    setSaveFmt("video");
-                    if (design.animMotion === "still") setDesign((d) => ({ ...d, animMotion: "float" }));
-                    setMotionPreview(true);
-                  }}
-                >
-                  <Film size={13} />
-                  <span>{tx("Live Video", "Live Video")}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`cx-lshare-fmt-btn ${saveFmt === "gif" ? "is-active" : ""}`}
-                  onClick={() => {
-                    setSaveFmt("gif");
-                    if (design.animMotion === "still") setDesign((d) => ({ ...d, animMotion: "float" }));
-                    setMotionPreview(true);
-                  }}
-                >
-                  <Sparkles size={13} />
-                  <span>{tx("Live GIF", "Live GIF")}</span>
-                </button>
-              </div>
+              {isPoster && (
+                <div className="cx-lshare-export-formats" role="group" aria-label={tx("Format simpan", "Save format")}>
+                  <button
+                    type="button"
+                    className={`cx-lshare-fmt-btn ${saveFmt === "photo" ? "is-active" : ""}`}
+                    onClick={() => setSaveFmt("photo")}
+                  >
+                    <FileImage size={13} />
+                    <span>{tx("Foto (PNG)", "Photo (PNG)")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`cx-lshare-fmt-btn ${saveFmt === "video" ? "is-active" : ""}`}
+                    disabled={!videoSupported}
+                    title={!videoSupported ? tx("Browser belum dukung video recorder", "Video recorder unsupported") : undefined}
+                    onClick={() => {
+                      setSaveFmt("video");
+                      if (design.animMotion === "still") setDesign((d) => ({ ...d, animMotion: "float" }));
+                      setMotionPreview(true);
+                    }}
+                  >
+                    <Film size={13} />
+                    <span>{tx("Live Video", "Live Video")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`cx-lshare-fmt-btn ${saveFmt === "gif" ? "is-active" : ""}`}
+                    onClick={() => {
+                      setSaveFmt("gif");
+                      if (design.animMotion === "still") setDesign((d) => ({ ...d, animMotion: "float" }));
+                      setMotionPreview(true);
+                    }}
+                  >
+                    <Sparkles size={13} />
+                    <span>{tx("Live GIF", "Live GIF")}</span>
+                  </button>
+                </div>
+              )}
 
               <div className="cx-lshare-foot-actions">
                 <button
@@ -1067,8 +1250,8 @@ function LyricShareStudio({
                   <span>
                     {busyExport
                       ? tx(`Merender ${exportPct}%…`, `Rendering ${exportPct}%…`)
-                      : saveFmt === "photo"
-                        ? tx("Simpan Foto", "Save Photo")
+                      : !isPoster || saveFmt === "photo"
+                        ? tx("Simpan Foto (PNG)", "Save Photo (PNG)")
                         : tx("Simpan Foto Live", "Save Live Photo")}
                   </span>
                   {busyExport && <span className="cx-lshare-progress" style={{ width: `${exportPct}%` }} />}
