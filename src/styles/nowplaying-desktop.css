@@ -14,24 +14,33 @@
   position: fixed; inset: 0; z-index: 69; overflow: hidden;
   background: #0b0b0b; color: #fff; color-scheme: dark;
   font-family: var(--font-body);
-  opacity: 0; transform: translateY(28px); transform-origin: 50% 0;
-  transition: opacity .34s ease, transform .44s cubic-bezier(.22,.9,.32,1), border-radius .3s ease;
-  will-change: opacity, transform;
+  opacity: 0;
+  transform: translate3d(0, 44px, 0) scale(.955);
+  transform-origin: 50% 92%;
+  border-radius: 30px;
+  transition:
+    opacity .36s cubic-bezier(.22, 1, .36, 1),
+    transform .56s cubic-bezier(.19, 1, .22, 1),
+    border-radius .52s cubic-bezier(.19, 1, .22, 1);
+  will-change: opacity, transform, border-radius;
   -webkit-user-select: none; user-select: none;
 }
-.npd.shown{ opacity: 1; transform: none; }
+.npd.shown{ opacity: 1; transform: translate3d(0, 0, 0) scale(1); border-radius: 0; }
 .npd.is-dragging, .npd.is-dragging *{ cursor: grabbing !important; }
 .npd input, .npd select{ -webkit-user-select: auto; user-select: auto; }
 .npd:focus{ outline: none; }
 .npd.reduce, .npd.reduce *{ transition: none !important; animation: none !important; }
-.npd.reduce{ transform: none; }
+.npd.reduce{ transform: none; border-radius: 0; }
 
 .npd-fluid{
   position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none;
-  animation: npd-bg-in .9s ease .05s backwards;
+  transform: scale(1.12);
+  opacity: 0;
+  transition: transform .78s cubic-bezier(.19, 1, .22, 1), opacity .5s ease;
+  will-change: transform, opacity;
 }
+.npd.shown .npd-fluid{ transform: scale(1); opacity: 1; }
 .npd .npx-mesh{ z-index: 0; }
-@keyframes npd-bg-in{ from{ opacity: 0; } to{ opacity: 1; } }
 .npd-scrim{
   position: absolute; inset: 0; pointer-events: none;
   background:
@@ -40,9 +49,17 @@
 }
 
 .npd-grabber{
-  position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 5;
+  position: absolute; top: 0; left: 50%; z-index: 5;
   width: 140px; height: 32px; padding-top: 10px; display: flex; align-items: flex-start; justify-content: center;
   background: none; border: none; cursor: grab; touch-action: none;
+  opacity: 0;
+  transform: translate3d(-50%, -14px, 0);
+  transition: opacity .28s ease, transform .46s cubic-bezier(.19, 1, .22, 1);
+}
+.npd.shown .npd-grabber{
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+  transition-delay: .12s;
 }
 .npd-grabber span{ display: block; width: 38px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.5); transition: width .2s ease, background .2s ease; }
 .npd-grabber:hover span, .npd-grabber:focus-visible span{ width: 52px; background: rgba(255,255,255,.9); }
@@ -54,6 +71,7 @@
 }
 
 .npd-left{ position: relative; height: 100%; display: flex; align-items: center; justify-content: center; padding-bottom: 9vh; touch-action: none; }
+.npd-cover-hero{ will-change: transform, opacity; transform-origin: 50% 50%; }
 .npd-cover{
   position: relative; width: var(--npd-cover); height: var(--npd-cover); border-radius: 8px; flex-shrink: 0;
   box-shadow: 0 22px 60px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06);
@@ -108,6 +126,46 @@
 .npd-dock{
   position: absolute; left: 0; right: 0; bottom: clamp(30px, 6vh, 70px);
   display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 0 22px;
+  opacity: 0;
+  transform: translate3d(0, 26px, 0) scale(.94);
+  transition: opacity .24s ease, transform .52s cubic-bezier(.19, 1, .22, 1);
+  will-change: opacity, transform;
+}
+.npd.shown .npd-dock{
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity .36s ease .14s, transform .58s cubic-bezier(.19, 1, .22, 1) .12s;
+}
+.npd-controls > *{
+  opacity: 0;
+  transform: translate3d(0, 24px, 0) scale(.98);
+  filter: blur(5px);
+  transition: opacity .2s ease, transform .3s cubic-bezier(.4, 0, .2, 1), filter .2s ease;
+  will-change: opacity, transform, filter;
+}
+.npd.shown .npd-controls > *{
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+  transition:
+    opacity .44s cubic-bezier(.22, 1, .36, 1),
+    transform .58s cubic-bezier(.19, 1, .22, 1),
+    filter .42s ease;
+}
+.npd.shown .npd-controls > :nth-child(1){ transition-delay: .08s; }
+.npd.shown .npd-controls > :nth-child(2){ transition-delay: .12s; }
+.npd.shown .npd-controls > :nth-child(3){ transition-delay: .17s; }
+.npd.shown .npd-controls > :nth-child(4){ transition-delay: .21s; }
+.npd.shown .npd-controls > :nth-child(5){ transition-delay: .26s; }
+.npd.shown .npd-controls > :nth-child(6){ transition-delay: .30s; }
+.npd.shown .npd-controls > :nth-child(7){ transition-delay: .34s; }
+.npd.reduce .npd-fluid,
+.npd.reduce .npd-grabber,
+.npd.reduce .npd-dock,
+.npd.reduce .npd-controls > *{
+  opacity: 1;
+  transform: none;
+  filter: none;
 }
 .npd-dock .npd-seg{ justify-self: center; }
 .npd{

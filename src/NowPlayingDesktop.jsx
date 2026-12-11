@@ -100,36 +100,48 @@ function IconMusicNote({ size = 17 }) {
   );
 }
 
+function readPlayerBarCoverRect() {
+  if (typeof document === "undefined") return null;
+  const el = document.querySelector(".cosmicx-player .cosmicx-player-cover");
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return r.width > 8 && r.height > 8 ? r : null;
+}
+
 export function NowPlayingDesktop({ open, onClose }) {
   const [mounted, setMounted] = useState(!!open);
   const [shown, setShown] = useState(false);
+  const originRectRef = useRef(null);
 
   useEffect(() => {
     if (open) {
+      originRectRef.current = readPlayerBarCoverRect();
       setMounted(true);
       let raf2 = 0;
       const raf1 = requestAnimationFrame(() => { raf2 = requestAnimationFrame(() => setShown(true)); });
       return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
     }
     setShown(false);
-    const id = setTimeout(() => setMounted(false), 420);
+    const id = setTimeout(() => setMounted(false), 540);
     return () => clearTimeout(id);
   }, [open]);
 
   if (!mounted || typeof document === "undefined") return null;
-  return createPortal(<FullPlayer shown={shown} onClose={onClose} />, document.body);
+  return createPortal(<FullPlayer shown={shown} open={open} originRectRef={originRectRef} onClose={onClose} />, document.body);
 }
 
 const NO_DRAG_SELECTOR = "button, a, input, select, textarea, label, [role='slider'], .cosmicx-scrubber, .cosmicx-vol, am-lyrics, .npd-lyrics, .npd-queue-scroll, .npd-artist-pane, .npd-sheet-layer";
 const DRAG_CLOSE_DISTANCE = 120;
 const DRAG_CLOSE_VELOCITY = 0.55;
 
-function useDragToClose(rootRef, onClose) {
+function useDragToClose(rootRef, onClose, onDragCommit) {
   const st = useRef({ id: null, startX: 0, startY: 0, dy: 0, vy: 0, lastY: 0, lastT: 0, dragging: false });
   const justDragged = useRef(false);
   const settleTimer = useRef(0);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const dragCommitRef = useRef(onDragCommit);
+  dragCommitRef.current = onDragCommit;
 
   useEffect(() => () => clearTimeout(settleTimer.current), []);
 
@@ -191,6 +203,7 @@ function useDragToClose(rootRef, onClose) {
 
     const commit = !cancelled && (s.dy > DRAG_CLOSE_DISTANCE || (s.vy > DRAG_CLOSE_VELOCITY && s.dy > 30));
     if (commit) {
+      dragCommitRef.current?.();
       el.style.transition = "transform .36s cubic-bezier(.4,0,.2,1), opacity .3s ease, border-radius .3s ease";
       el.style.transform = `translate3d(0, ${window.innerHeight || 800}px, 0) scale(.92)`;
       el.style.opacity = "0";
@@ -416,7 +429,7 @@ function CoverCrossfade({ layerKey, reduce, children }) {
   return <div className="npd-cover-layers" style={{ "--npd-xfade": `${COVER_FADE_MS}ms`, "--npd-ease": EASE_CSS }}>{items}</div>;
 }
 
-function FullPlayer({ shown, onClose }) {
+function FullPlayer({ shown, open, originRectRef, onClose }) {
   const { currentTrack, currentTrackHasLyrics, shuffle, toggleShuffle, repeat, cycleRepeat, room, isPlaying, next, prev, upNext, suggestedQueue } = usePlayer();
   const { settings, updateSettings, t, authUser } = useUI();
   const [view, setView] = useState("controls");
@@ -425,7 +438,9 @@ function FullPlayer({ shown, onClose }) {
   const [providersOpen, setProvidersOpen] = useState(false);
   const [lyricsReady, setLyricsReady] = useState(true);
   const rootRef = useRef(null);
-  const drag = useDragToClose(rootRef, onClose);
+  const heroRef = useRef(null);
+  const dragClosedRef = useRef(false);
+  const drag = useDragToClose(rootRef, onClose, () => { dragClosedRef.current = true; });
   const swipeLocked = !!(room && room.hostOnlyControl && authUser && room.hostId !== authUser.id);
   const swipe = useCoverSwipe({ onNext: () => next(false), onPrev: prev, disabled: swipeLocked });
   const refract = supportsRefraction();
@@ -444,6 +459,63 @@ function FullPlayer({ shown, onClose }) {
 
   const tx = useCallback((idText, enText) => (settings.language === "en" ? enText : idText), [settings.language]);
   const reduceMotion = !!settings.reducedMotion || (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  // Shared-element FLIP flight: hero album cover launches out of PlayerBar thumbnail on open & docks back on close
+  useLayoutEffect(() => {
+    const el = heroRef.current;
+    if (!el || reduceMotion) return undefined;
+
+    if (open) {
+      dragClosedRef.current = false;
+      const srcRect = originRectRef?.current || readPlayerBarCoverRect();
+      const dstRect = el.getBoundingClientRect();
+      if (!srcRect || dstRect.width < 16) return undefined;
+
+      const srcCx = srcRect.left + srcRect.width / 2;
+      const srcCy = srcRect.top + srcRect.height / 2;
+      const dstCx = dstRect.left + dstRect.width / 2;
+      const dstCy = dstRect.top + dstRect.height / 2;
+      const dx = srcCx - dstCx;
+      const dy = srcCy - dstCy;
+      const sc = Math.max(0.08, Math.min(0.6, srcRect.width / dstRect.width));
+
+      el.style.transition = "none";
+      el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sc}) rotate(-4deg)`;
+      el.style.opacity = "0.55";
+      void el.offsetWidth;
+
+      let cleanupTimer = 0;
+      const raf = requestAnimationFrame(() => {
+        el.style.transition = "transform 640ms cubic-bezier(.19, 1, .22, 1), opacity 320ms ease";
+        el.style.transform = "translate3d(0, 0, 0) scale(1) rotate(0deg)";
+        el.style.opacity = "1";
+        cleanupTimer = setTimeout(() => {
+          if (!heroRef.current) return;
+          heroRef.current.style.transition = "";
+          heroRef.current.style.transform = "";
+          heroRef.current.style.opacity = "";
+        }, 680);
+      });
+      return () => {
+        cancelAnimationFrame(raf);
+        clearTimeout(cleanupTimer);
+      };
+    }
+
+    // Reverse flight back into PlayerBar thumbnail when closed via click/Esc (not drag-to-close)
+    if (!open && !dragClosedRef.current) {
+      const dstRect = readPlayerBarCoverRect();
+      const srcRect = el.getBoundingClientRect();
+      if (!dstRect || srcRect.width < 16) return undefined;
+      const dx = (dstRect.left + dstRect.width / 2) - (srcRect.left + srcRect.width / 2);
+      const dy = (dstRect.top + dstRect.height / 2) - (srcRect.top + srcRect.height / 2);
+      const sc = Math.max(0.08, Math.min(0.6, dstRect.width / srcRect.width));
+      el.style.transition = "transform 440ms cubic-bezier(.4, 0, .2, 1), opacity 360ms ease";
+      el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sc}) rotate(-3deg)`;
+      el.style.opacity = "0.25";
+    }
+    return undefined;
+  }, [open, reduceMotion, originRectRef]);
   const lyricsDisabled = !currentTrack || !currentTrackHasLyrics;
   const pane = usePaneTransition(view, reduceMotion);
   const autoplayOn = settings.autoplay !== false;
@@ -504,14 +576,16 @@ function FullPlayer({ shown, onClose }) {
 
       <div className="npd-stage">
         <div className="npd-left">
-          <div
-            ref={swipe.ref} className={`npd-cover-swipe ${swipeLocked ? "is-locked" : ""}`}
-            onPointerDown={swipe.onPointerDown} onPointerMove={swipe.onPointerMove}
-            onPointerUp={swipe.onPointerUp} onPointerCancel={swipe.onPointerCancel}
-          >
-            <div className={`npd-cover ${isPlaying ? "" : "is-paused"}`}>
-              <CoverCrossfade layerKey={coverTrack.cover || `t:${coverTrack.id}`} reduce={reduceMotion}>{cover}</CoverCrossfade>
-              <QualityLine track={currentTrack} visible={view === "controls"} />
+          <div ref={heroRef} className="npd-cover-hero">
+            <div
+              ref={swipe.ref} className={`npd-cover-swipe ${swipeLocked ? "is-locked" : ""}`}
+              onPointerDown={swipe.onPointerDown} onPointerMove={swipe.onPointerMove}
+              onPointerUp={swipe.onPointerUp} onPointerCancel={swipe.onPointerCancel}
+            >
+              <div className={`npd-cover ${isPlaying ? "" : "is-paused"}`}>
+                <CoverCrossfade layerKey={coverTrack.cover || `t:${coverTrack.id}`} reduce={reduceMotion}>{cover}</CoverCrossfade>
+                <QualityLine track={currentTrack} visible={view === "controls"} />
+              </div>
             </div>
           </div>
 
