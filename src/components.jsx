@@ -5009,7 +5009,7 @@ export function Sidebar() {
               <div className="sp-more-menu" role="menu">
                 <Link to="donate" role="menuitem" className="sp-more-item" onClick={() => setMoreOpen(false)}><Heart size={16} /><span>{tt("Donasi", "Donate")}</span></Link>
                 {settings.showSideAbout && <a href="/about" role="menuitem" className="sp-more-item" onClick={() => setMoreOpen(false)}><Info size={16} /><span>{tt("Tentang", "About")}</span></a>}
-                {settings.showSideDiscord && <a href="https://discord.gg/" target="_blank" rel="noreferrer" role="menuitem" className="sp-more-item" onClick={() => setMoreOpen(false)}><Users size={16} /><span>Discord</span></a>}
+                {settings.showSideDiscord && <a href="https://discord.gg/RMpHWC6c5h" target="_blank" rel="noreferrer" role="menuitem" className="sp-more-item" onClick={() => setMoreOpen(false)}><Users size={16} /><span>Discord</span></a>}
                 {settings.showSideGithub && <a href="https://github.com/" target="_blank" rel="noreferrer" role="menuitem" className="sp-more-item" onClick={() => setMoreOpen(false)}><Github size={16} /><span>GitHub</span></a>}
               </div>
             )}

@@ -993,12 +993,6 @@ export function SettingsPage() {
     <>
       <Group title={tt("Kualitas suara", "Sound quality")}>
         <SegRow
-          label={tt("Kualitas audio", "Audio quality")}
-          hint={tt("Pratinjau memutar cuplikan resmi 30 detik. Penuh memutar lagu utuh, tapi masih tahap percobaan, jadi sesekali ada lagu yang gagal diputar.", "Preview plays the official 30-second clip. Full plays the whole song, but it's still experimental, so some songs may occasionally fail to play.")}
-          value={settings.audioQuality || "full"} onChange={set("audioQuality")}
-          options={[{ value: "preview", label: tt("Pratinjau 30 dtk", "30s preview") }, { value: "full", label: tt("Penuh", "Full") }]}
-        />
-        <SegRow
           label={tt("Format audio", "Audio format")}
           hint={formatHints[settings.audioFormat || "flac"] || formatHints.flac}
           value={settings.audioFormat || "flac"} onChange={set("audioFormat")}

@@ -359,6 +359,7 @@ function migrateSettings(obj) {
   if (next.theme === "forest") next.theme = "black";
   if (next.visualizerPreset === "matrix") next.visualizerPreset = "auto";
   next.liquidGlass = false;
+  next.audioQuality = "full";
   return next;
 }
 const LG_FLAG = "cosmicx_lg_v2";
@@ -1212,7 +1213,7 @@ export function PlayerProvider({ children }) {
       if (!track.localUrl) return null;
       return { src: track.localUrl, preview: false, local: true };
     }
-    const wantFull = settings.audioQuality === "full";
+    const wantFull = true;
     const fullSrcFor = async (videoId) => {
       try {
         const artistName = (track.artist?.name || (typeof track.artist === "string" ? track.artist : "") || "").trim();
