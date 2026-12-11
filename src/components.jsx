@@ -366,7 +366,7 @@ export function VolumeControl({ showEndIcon = false, coneAtZero = false, popover
   }, [effective, setVolume]);
 
   return (
-    <div className={`cosmicx-vol ${bumping ? "is-bumping" : ""} ${dragging ? "dragging" : ""} ${popover && open ? "is-open" : ""}`} ref={rootRef}>
+    <div className={`cosmicx-vol ${bumping ? "is-bumping" : ""} ${dragging ? "dragging" : ""} ${effective >= 0.99 ? "is-full" : ""} ${effective <= 0.01 ? "is-zero" : ""} ${popover && open ? "is-open" : ""}`} ref={rootRef}>
       <button className="cosmicx-icon-btn sm" onClick={onIconClick} aria-label={muted ? t("unmute") : t("mute")} {...(popover ? { "aria-expanded": open } : {})}>{coneAtZero ? <NpxVolLowIcon /> : <VolIcon size={17} />}</button>
       <div
         ref={trackRef} className="track"
@@ -2262,10 +2262,10 @@ function NpxVolLowIcon() {
 }
 function NpxVolHighIcon() {
   return (
-    <svg viewBox="0 0 23 21" aria-hidden="true" fill="currentColor">
-      <path d="M0 7h4.6L11.5 1.5v18L4.6 14H0z" />
-      <path d="M14.8 6.6a5.6 5.6 0 0 1 0 7.8" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" />
-      <path d="M18.2 3.6a9.6 9.6 0 0 1 0 13.8" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" />
+    <svg className="vol-hi-svg" viewBox="0 0 23 21" aria-hidden="true" fill="currentColor">
+      <path className="vol-cone" d="M0 7h4.6L11.5 1.5v18L4.6 14H0z" />
+      <path className="vol-arc1" d="M14.8 6.6a5.6 5.6 0 0 1 0 7.8" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" />
+      <path className="vol-arc2" d="M18.2 3.6a9.6 9.6 0 0 1 0 13.8" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" />
     </svg>
   );
 }
