@@ -5,15 +5,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import {
   X, Sparkles, Image as ImageIcon, Type, Palette, Download, Share2,
-  Play, Pause, Upload, Layers, Film, FileImage, AlignLeft, AlignCenter,
+  Play, Pause, Upload, Layers, FileImage, AlignLeft, AlignCenter,
   Check, RotateCcw, User,
 } from "lucide-react";
 import { getPlaybackTime, usePlayer, useUI } from "./context.jsx";
 import {
   ACCENT_SWATCHES, ASPECT_RATIOS, BG_PRESETS,
   buildCenterSubjectCanvas,
-  exportLiveGif, exportLiveVideo, exportStaticPng,
-  extractSafePalette, loadSafeCanvasImage, pickSupportedVideoMime,
+  exportLiveApng, exportStaticPng,
+  extractSafePalette, loadSafeCanvasImage,
   renderShareFrame, resolveTrackLyrics, shareBlobFile, triggerBlobDownload,
 } from "./lib/lyricShareRenderer.js";
 import "./styles/lyric-share.css";
@@ -154,7 +154,7 @@ function LyricShareStudio({
   const initialProg = Math.max(0.08, Math.min(0.92, (openedAtTime || 0) / initialDuration || 0.32));
 
   const [tab, setTab] = useState("lyrics");
-  const [saveFmt, setSaveFmt] = useState("photo"); // "photo" | "video" | "gif" (live formats only in poster mode)
+  const [saveFmt, setSaveFmt] = useState("photo"); // "photo" (static PNG) | "live" (animated APNG .png, poster only)
   const [motionPreview, setMotionPreview] = useState(true);
   const [canvasTool, setCanvasTool] = useState("pan"); // "pan" | "front" | "back"
   const [maskRev, setMaskRev] = useState(0);
@@ -492,8 +492,6 @@ function LyricShareStudio({
     e.target.value = "";
   };
 
-  const videoSupported = useMemo(() => !!pickSupportedVideoMime() && typeof HTMLCanvasElement.prototype.captureStream === "function", []);
-
   const runExport = async (viaShare = false) => {
     if (busyExport) return;
     setBusyExport(true);
@@ -502,24 +500,17 @@ function LyricShareStudio({
       const activeFmt = isPoster ? saveFmt : "photo";
       const maskArg = { customMaskCanvas: customMaskRef.current };
       let result;
-      if (activeFmt === "photo") {
-        setExportPct(55);
-        result = await exportStaticPng(design, maskArg);
-        setExportPct(100);
-      } else if (activeFmt === "video" && videoSupported) {
-        result = await exportLiveVideo(design, {
-          fps: 30,
-          durationSec: 4.2,
-          onProgress: (p) => setExportPct(p),
-          ...maskArg,
-        });
-      } else {
-        result = await exportLiveGif(design, {
+      if (activeFmt === "live") {
+        result = await exportLiveApng(design, {
           fps: 16,
           durationSec: 3.0,
           onProgress: (p) => setExportPct(p),
           ...maskArg,
         });
+      } else {
+        setExportPct(55);
+        result = await exportStaticPng(design, maskArg);
+        setExportPct(100);
       }
 
       if (viaShare) {
@@ -1212,29 +1203,15 @@ function LyricShareStudio({
                   </button>
                   <button
                     type="button"
-                    className={`cx-lshare-fmt-btn ${saveFmt === "video" ? "is-active" : ""}`}
-                    disabled={!videoSupported}
-                    title={!videoSupported ? tx("Browser belum dukung video recorder", "Video recorder unsupported") : undefined}
+                    className={`cx-lshare-fmt-btn ${saveFmt === "live" ? "is-active" : ""}`}
                     onClick={() => {
-                      setSaveFmt("video");
-                      if (design.animMotion === "still") setDesign((d) => ({ ...d, animMotion: "float" }));
-                      setMotionPreview(true);
-                    }}
-                  >
-                    <Film size={13} />
-                    <span>{tx("Live Video", "Live Video")}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`cx-lshare-fmt-btn ${saveFmt === "gif" ? "is-active" : ""}`}
-                    onClick={() => {
-                      setSaveFmt("gif");
+                      setSaveFmt("live");
                       if (design.animMotion === "still") setDesign((d) => ({ ...d, animMotion: "float" }));
                       setMotionPreview(true);
                     }}
                   >
                     <Sparkles size={13} />
-                    <span>{tx("Live GIF", "Live GIF")}</span>
+                    <span>{tx("Foto Live (PNG)", "Live Photo (PNG)")}</span>
                   </button>
                 </div>
               )}
@@ -1252,7 +1229,7 @@ function LyricShareStudio({
                       ? tx(`Merender ${exportPct}%…`, `Rendering ${exportPct}%…`)
                       : !isPoster || saveFmt === "photo"
                         ? tx("Simpan Foto (PNG)", "Save Photo (PNG)")
-                        : tx("Simpan Foto Live", "Save Live Photo")}
+                        : tx("Simpan Foto Live (PNG)", "Save Live Photo (PNG)")}
                   </span>
                   {busyExport && <span className="cx-lshare-progress" style={{ width: `${exportPct}%` }} />}
                 </button>

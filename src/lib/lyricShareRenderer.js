@@ -4,12 +4,12 @@
 import { Api } from "./api.js";
 import { cleanTrackTitleForLyrics, formatTime, hashStr } from "./utils.js";
 import { extractFluidColors, getCachedFluidColors } from "./FluidBackground.jsx";
-import { encodeAnimatedGif } from "./gifEncoder.js";
+import { encodeAnimatedPng } from "./apngEncoder.js";
 
 export const ASPECT_RATIOS = {
-  "9:16": { id: "9:16", w: 1080, h: 1920, gifW: 450, label: "9:16" },
-  "4:5": { id: "4:5", w: 1080, h: 1350, gifW: 480, label: "4:5" },
-  "1:1": { id: "1:1", w: 1080, h: 1080, gifW: 540, label: "1:1" },
+  "9:16": { id: "9:16", w: 1080, h: 1920, liveW: 540, label: "9:16" },
+  "4:5": { id: "4:5", w: 1080, h: 1350, liveW: 540, label: "4:5" },
+  "1:1": { id: "1:1", w: 1080, h: 1080, liveW: 600, label: "1:1" },
 };
 
 export const BG_PRESETS = [
@@ -1593,93 +1593,9 @@ export async function exportStaticPng(state, { customMaskCanvas = null } = {}) {
   };
 }
 
-export function pickSupportedVideoMime() {
-  if (typeof MediaRecorder === "undefined") return null;
-  const cands = [
-    "video/mp4;codecs=avc1.42E01E",
-    "video/mp4",
-    "video/webm;codecs=vp9",
-    "video/webm;codecs=vp8",
-    "video/webm",
-  ];
-  for (const m of cands) {
-    try {
-      if (MediaRecorder.isTypeSupported(m)) return m;
-    } catch {}
-  }
-  return null;
-}
-
-export async function exportLiveVideo(state, { fps = 30, durationSec = 4.2, onProgress, customMaskCanvas = null } = {}) {
-  const mime = pickSupportedVideoMime();
-  if (!mime || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
-    throw new Error("Video recording not supported in this browser");
-  }
+export async function exportLiveApng(state, { fps = 16, durationSec = 3.0, onProgress, customMaskCanvas = null } = {}) {
   const ratio = ASPECT_RATIOS[state.aspect] || ASPECT_RATIOS["9:16"];
-  const canvas = document.createElement("canvas");
-  canvas.width = ratio.w;
-  canvas.height = ratio.h;
-
-  const assets = await prepareRenderAssets(state, customMaskCanvas);
-  const liveState = {
-    ...state,
-    mode: "poster",
-    animMotion: state.animMotion === "still" ? "float" : state.animMotion,
-  };
-
-  renderShareFrame(canvas, liveState, assets, 0);
-  const stream = canvas.captureStream(fps);
-  const chunks = [];
-  const recorder = new MediaRecorder(stream, {
-    mimeType: mime,
-    videoBitsPerSecond: 6_000_000,
-  });
-
-  recorder.ondataavailable = (ev) => {
-    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-  };
-
-  const totalMs = Math.round(durationSec * 1000);
-  const donePromise = new Promise((resolve, reject) => {
-    recorder.onstop = () => {
-      const ext = mime.includes("mp4") ? "mp4" : "webm";
-      const blob = new Blob(chunks, { type: mime.split(";")[0] });
-      resolve({
-        blob,
-        mime: mime.split(";")[0],
-        filename: `poster-live-${slugFile(state.trackTitle)}.${ext}`,
-      });
-    };
-    recorder.onerror = (e) => reject(e?.error || new Error("Recording failed"));
-  });
-
-  recorder.start(120);
-  const start = performance.now();
-  await new Promise((resolve) => {
-    const step = (now) => {
-      const elapsed = now - start;
-      const p = Math.min(1, elapsed / totalMs);
-      renderShareFrame(canvas, liveState, assets, p);
-      onProgress?.(Math.round(p * 95));
-      if (elapsed < totalMs) {
-        requestAnimationFrame(step);
-      } else {
-        resolve();
-      }
-    };
-    requestAnimationFrame(step);
-  });
-
-  recorder.stop();
-  stream.getTracks().forEach((t) => t.stop());
-  const out = await donePromise;
-  onProgress?.(100);
-  return out;
-}
-
-export async function exportLiveGif(state, { fps = 16, durationSec = 3.0, onProgress, customMaskCanvas = null } = {}) {
-  const ratio = ASPECT_RATIOS[state.aspect] || ASPECT_RATIOS["9:16"];
-  const w = ratio.gifW;
+  const w = ratio.liveW || 540;
   const h = Math.round((ratio.h / ratio.w) * w);
 
   const canvas = document.createElement("canvas");
@@ -1694,27 +1610,28 @@ export async function exportLiveGif(state, { fps = 16, durationSec = 3.0, onProg
     animMotion: state.animMotion === "still" ? "float" : state.animMotion,
   };
 
-  const frameCount = Math.max(12, Math.round(fps * durationSec));
+  const frameCount = Math.max(16, Math.round(fps * durationSec));
   const frames = [];
   for (let i = 0; i < frameCount; i++) {
     const phase = i / frameCount;
     renderShareFrame(canvas, liveState, assets, phase);
     frames.push(ctx.getImageData(0, 0, w, h).data);
-    onProgress?.(Math.round(((i + 1) / frameCount) * 80));
+    onProgress?.(Math.round(((i + 1) / frameCount) * 45));
     if (i % 4 === 0) await new Promise((r) => setTimeout(r, 0));
   }
 
-  const blob = encodeAnimatedGif({
+  const blob = await encodeAnimatedPng({
     width: w,
     height: h,
     frames,
     delayMs: Math.round(1000 / fps),
+    onProgress: (p) => onProgress?.(45 + Math.round(p * 55)),
   });
   onProgress?.(100);
   return {
     blob,
-    mime: "image/gif",
-    filename: `poster-live-${slugFile(state.trackTitle)}.gif`,
+    mime: "image/png",
+    filename: `poster-live-${slugFile(state.trackTitle)}.png`,
   };
 }
 
