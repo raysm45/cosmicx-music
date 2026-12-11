@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
-  Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Heart, MoreHorizontal,
+  Shuffle, Repeat, Repeat1, Heart, MoreHorizontal,
   ChevronRight, Infinity as InfinityIcon,
   AudioLines, Trash2, Globe, Languages, Download, Sparkles, RefreshCw, Share2,
 } from "lucide-react";
@@ -93,6 +93,41 @@ function IconMusicNote({ size = 17 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor">
       <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+    </svg>
+  );
+}
+
+function IconAmPrev() {
+  return (
+    <svg className="npd-am-skip is-prev" viewBox="0 0 67 38" aria-hidden="true" focusable="false" fill="currentColor" stroke="currentColor" strokeWidth="5" strokeLinejoin="round">
+      <path className="t1" d="M33 2.5v33L2.5 19z" />
+      <path className="t2" d="M64.5 2.5v33L34 19z" />
+    </svg>
+  );
+}
+
+function IconAmNext() {
+  return (
+    <svg className="npd-am-skip is-next" viewBox="0 0 67 38" aria-hidden="true" focusable="false" fill="currentColor" stroke="currentColor" strokeWidth="5" strokeLinejoin="round">
+      <path className="t1" d="M2.5 2.5v33L33 19z" />
+      <path className="t2" d="M34 2.5v33L64.5 19z" />
+    </svg>
+  );
+}
+
+function IconAmPlay() {
+  return (
+    <svg className="npd-am-play" viewBox="0 0 44 54" aria-hidden="true" focusable="false" fill="currentColor" stroke="currentColor" strokeWidth="7.5" strokeLinejoin="round">
+      <path d="M5 4.5l35 22.5-35 22.5z" />
+    </svg>
+  );
+}
+
+function IconAmPause() {
+  return (
+    <svg className="npd-am-pause" viewBox="0 0 44 54" aria-hidden="true" focusable="false" fill="currentColor">
+      <rect x="4" y="3.5" width="13.5" height="47" rx="4.2" />
+      <rect x="26.5" y="3.5" width="13.5" height="47" rx="4.2" />
     </svg>
   );
 }
@@ -784,6 +819,22 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, onNext, onPrev, leavi
   const { navigate } = useRouter();
   const menuItems = useTrackMenuItems(track || {});
   const up = useFlacUpgrade(!isPreviewClip ? track : null, settings?.language === "en" ? "en" : "id");
+  const [prevKick, setPrevKick] = useState(0);
+  const [nextKick, setNextKick] = useState(0);
+  const [playPop, setPlayPop] = useState(0);
+
+  const handlePrevClick = () => {
+    setPrevKick((n) => n + 1);
+    (onPrev || prev)();
+  };
+  const handleNextClick = () => {
+    setNextKick((n) => n + 1);
+    (onNext || (() => next(false)))();
+  };
+  const handleTogglePlay = () => {
+    setPlayPop((n) => n + 1);
+    togglePlay();
+  };
 
   const isHost = !room || !authUser || room.hostId === authUser.id;
   const locked = !!(room && room.hostOnlyControl && !isHost);
@@ -851,19 +902,21 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, onNext, onPrev, leavi
       <ScrubRow track={track} />
 
       <div className="npd-transport">
-        <button type="button" className="npd-tbtn" onClick={onPrev || prev} disabled={locked} aria-label={t("previous")}>
-          <SkipBack size={40} fill="currentColor" />
+        <button type="button" className="npd-tbtn is-skip" onClick={handlePrevClick} disabled={locked} aria-label={t("previous")}>
+          <span key={prevKick} className={prevKick > 0 ? "npd-kick-prev" : undefined}><IconAmPrev /></span>
         </button>
-        <button type="button" className="npd-tbtn" onClick={togglePlay} disabled={locked} aria-label={isPlaying ? t("pause") : t("play")}>
-          {isPlaying ? <Pause size={52} fill="currentColor" /> : <Play size={52} fill="currentColor" />}
+        <button type="button" className="npd-tbtn is-play" onClick={handleTogglePlay} disabled={locked} aria-label={isPlaying ? t("pause") : t("play")}>
+          <span key={`${isPlaying ? "p" : "s"}-${playPop}`} className={playPop > 0 ? "npd-play-glyph is-pop" : "npd-play-glyph"}>
+            {isPlaying ? <IconAmPause /> : <IconAmPlay />}
+          </span>
         </button>
-        <button type="button" className="npd-tbtn" onClick={onNext || (() => next(false))} disabled={locked} aria-label={t("next")}>
-          <SkipForward size={40} fill="currentColor" />
+        <button type="button" className="npd-tbtn is-skip" onClick={handleNextClick} disabled={locked} aria-label={t("next")}>
+          <span key={nextKick} className={nextKick > 0 ? "npd-kick-next" : undefined}><IconAmNext /></span>
         </button>
       </div>
 
       <div className="npd-volume">
-        <VolumeControl showEndIcon />
+        <VolumeControl showEndIcon coneAtZero />
       </div>
     </div>
   );

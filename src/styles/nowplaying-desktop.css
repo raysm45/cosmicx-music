@@ -305,33 +305,163 @@
 .npd-album svg{ flex-shrink: 0; color: rgba(255,255,255,.6); }
 .npd-album:hover span{ text-decoration: underline; }
 
-.npd-scrub{ margin-top: 4px; }
-.npd-titlerow + .npd-scrub{ margin-top: 14px; }
-.npd .cosmicx-scrubber{ height: 28px; }
-.npd .cosmicx-scrubber .track{ height: 8px; background: rgba(255,255,255,.26); }
-.npd .cosmicx-scrubber:hover .track, .npd .cosmicx-scrubber.dragging .track{ height: 11px; }
-.npd .cosmicx-scrubber .fill{ background: rgba(255,255,255,.9); }
-.npd .cosmicx-scrubber .thumb{ background: #fff; }
-.npd .cosmicx-scrubber{ --mix-shine: rgba(255,255,255,.95); }
-.npd .cosmicx-scrubber.is-loading .track{ background: rgba(255,255,255,.2); }
-.npd-times{ display: flex; justify-content: space-between; margin-top: 3px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; }
-
-.npd-transport{ display: grid; grid-template-columns: 1fr 1fr 1fr; justify-items: center; align-items: center; margin-top: 28px; }
-.npd-tbtn{
-  width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: none; border: none; color: #fff; cursor: pointer; transition: transform .15s ease, opacity .2s ease;
+.npd-scrub{ margin-top: 8px; }
+.npd-titlerow + .npd-scrub{ margin-top: 18px; }
+.npd .cosmicx-scrubber{ height: 26px; cursor: pointer; }
+.npd .cosmicx-scrubber .track{
+  height: 7px; border-radius: 999px; overflow: hidden;
+  background: rgba(255,255,255,.22);
+  transition: height .28s cubic-bezier(.34,1.45,.64,1), background .22s ease, transform .28s cubic-bezier(.34,1.45,.64,1);
+  will-change: height, transform;
 }
-.npd-tbtn:hover{ transform: scale(1.06); }
-.npd-tbtn:active{ transform: scale(.9); }
-.npd-tbtn:disabled{ opacity: .35; cursor: default; transform: none; }
+.npd .cosmicx-scrubber:hover .track,
+.npd .cosmicx-scrubber.dragging .track{
+  height: 13px;
+  background: rgba(255,255,255,.28);
+}
+.npd .cosmicx-scrubber .fill{
+  background: rgba(255,255,255,.64);
+  border-radius: 999px;
+  transition: background .22s ease;
+}
+.npd .cosmicx-scrubber:hover .fill,
+.npd .cosmicx-scrubber.dragging .fill{
+  background: rgba(255,255,255,.96);
+}
+.npd .cosmicx-scrubber .thumb{ display: none; }
+.npd .cosmicx-scrubber{ --mix-shine: rgba(255,255,255,.95); }
+.npd .cosmicx-scrubber.is-loading .track{ background: rgba(255,255,255,.18); }
+.npd-times{
+  display: flex; justify-content: space-between; margin-top: 4px;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .01em;
+  color: rgba(255,255,255,.48); font-variant-numeric: tabular-nums;
+  transition: color .22s ease, transform .28s cubic-bezier(.34,1.45,.64,1);
+}
+.npd-scrub:has(.cosmicx-scrubber:hover, .cosmicx-scrubber.dragging) .npd-times{
+  color: rgba(255,255,255,.92);
+  transform: translateY(3px);
+}
 
-.npd-volume{ margin-top: 26px; }
-.npd-volume .cosmicx-vol{ width: 100%; gap: 12px; }
-.npd .npd-volume .cosmicx-vol .track{ flex: 1; width: auto; max-width: none; height: 8px; background: rgba(255,255,255,.26); }
-.npd .npd-volume .cosmicx-vol .track::before{ content: ""; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }
-.npd .npd-volume .cosmicx-vol:hover .track, .npd .npd-volume .cosmicx-vol.dragging .track{ height: 11px; }
-.npd-volume .cosmicx-vol .fill{ background: rgba(255,255,255,.88); }
-.npd-volume .cosmicx-vol .cosmicx-icon-btn, .npd-volume .cosmicx-vol .vol-end{ color: rgba(255,255,255,.7); display: flex; align-items: center; }
+.npd-transport{
+  display: grid; grid-template-columns: 1fr 1fr 1fr; justify-items: center; align-items: center;
+  margin-top: 26px;
+}
+.npd-tbtn{
+  position: relative; width: 76px; height: 76px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: none; color: rgba(255,255,255,.96); cursor: pointer;
+  transition: transform .38s cubic-bezier(.34,1.56,.64,1), opacity .2s ease;
+  will-change: transform;
+}
+.npd-tbtn::before{
+  content: ""; position: absolute; inset: 4px; border-radius: 50%; pointer-events: none;
+  background: rgba(255,255,255,.16);
+  opacity: 0; transform: scale(.65);
+  transition: opacity .22s ease, transform .34s cubic-bezier(.22,1,.36,1), background .18s ease;
+}
+.npd-tbtn:hover::before{ opacity: .75; transform: scale(1); }
+.npd-tbtn:active{ transform: scale(.84); transition-duration: .09s; }
+.npd-tbtn:active::before{ opacity: 1; transform: scale(1.04); background: rgba(255,255,255,.26); }
+.npd-tbtn:disabled{ opacity: .35; cursor: default; transform: none; }
+.npd-tbtn:disabled::before{ opacity: 0; }
+.npd-tbtn > span{ position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; }
+
+.npd-am-skip{ width: 42px; height: 24px; overflow: visible; }
+.npd-am-play{ width: 32px; height: 40px; transform: translateX(2px); overflow: visible; }
+.npd-am-pause{ width: 32px; height: 40px; overflow: visible; }
+
+.npd-play-glyph.is-pop{
+  animation: npd-am-playpop .32s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes npd-am-playpop{
+  0%   { transform: scale(.7); opacity: .55; }
+  60%  { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.npd-kick-prev .npd-am-skip .t1{
+  animation: npd-am-prev-lead .36s cubic-bezier(.22,1,.36,1);
+  transform-box: fill-box; transform-origin: 50% 50%;
+}
+.npd-kick-prev .npd-am-skip .t2{
+  animation: npd-am-prev-trail .36s cubic-bezier(.22,1,.36,1);
+  transform-box: fill-box; transform-origin: 50% 50%;
+}
+.npd-kick-next .npd-am-skip .t2{
+  animation: npd-am-next-lead .36s cubic-bezier(.22,1,.36,1);
+  transform-box: fill-box; transform-origin: 50% 50%;
+}
+.npd-kick-next .npd-am-skip .t1{
+  animation: npd-am-next-trail .36s cubic-bezier(.22,1,.36,1);
+  transform-box: fill-box; transform-origin: 50% 50%;
+}
+@keyframes npd-am-prev-lead{
+  0%   { transform: translateX(0) scale(1); }
+  38%  { transform: translateX(-7px) scale(.86); }
+  72%  { transform: translateX(2px) scale(1.04); }
+  100% { transform: translateX(0) scale(1); }
+}
+@keyframes npd-am-prev-trail{
+  0%   { transform: translateX(0) scale(1); }
+  42%  { transform: translateX(-11px) scale(.92); }
+  76%  { transform: translateX(2px) scale(1.03); }
+  100% { transform: translateX(0) scale(1); }
+}
+@keyframes npd-am-next-lead{
+  0%   { transform: translateX(0) scale(1); }
+  38%  { transform: translateX(7px) scale(.86); }
+  72%  { transform: translateX(-2px) scale(1.04); }
+  100% { transform: translateX(0) scale(1); }
+}
+@keyframes npd-am-next-trail{
+  0%   { transform: translateX(0) scale(1); }
+  42%  { transform: translateX(11px) scale(.92); }
+  76%  { transform: translateX(-2px) scale(1.03); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+.npd-volume{ margin-top: 28px; }
+.npd-volume .cosmicx-vol{ width: 100%; gap: 14px; align-items: center; }
+.npd .npd-volume .cosmicx-vol .track{
+  flex: 1; width: auto; max-width: none; height: 7px; border-radius: 999px; overflow: visible;
+  background: rgba(255,255,255,.22);
+  transition: height .28s cubic-bezier(.34,1.45,.64,1), background .22s ease;
+  will-change: height;
+}
+.npd .npd-volume .cosmicx-vol .track::before{ content: ""; position: absolute; left: 0; right: 0; top: -11px; bottom: -11px; }
+.npd .npd-volume .cosmicx-vol:hover .track,
+.npd .npd-volume .cosmicx-vol.dragging .track,
+.npd .npd-volume .cosmicx-vol.is-bumping .track{
+  height: 13px;
+  background: rgba(255,255,255,.28);
+}
+.npd-volume .cosmicx-vol .fill{
+  background: rgba(255,255,255,.64);
+  border-radius: 999px;
+  transition: background .22s ease;
+}
+.npd .npd-volume .cosmicx-vol:hover .fill,
+.npd .npd-volume .cosmicx-vol.dragging .fill,
+.npd .npd-volume .cosmicx-vol.is-bumping .fill{
+  background: rgba(255,255,255,.96);
+}
+.npd-volume .cosmicx-vol .cosmicx-icon-btn,
+.npd-volume .cosmicx-vol .vol-end{
+  color: rgba(255,255,255,.52); display: flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; padding: 0;
+  transition: color .22s ease, transform .28s cubic-bezier(.34,1.45,.64,1);
+}
+.npd-volume .cosmicx-vol .cosmicx-icon-btn svg,
+.npd-volume .cosmicx-vol .vol-end svg{ width: 16px; height: 16px; }
+.npd .npd-volume .cosmicx-vol:hover .cosmicx-icon-btn,
+.npd .npd-volume .cosmicx-vol.dragging .cosmicx-icon-btn,
+.npd .npd-volume .cosmicx-vol.is-bumping .cosmicx-icon-btn,
+.npd .npd-volume .cosmicx-vol:hover .vol-end,
+.npd .npd-volume .cosmicx-vol.dragging .vol-end,
+.npd .npd-volume .cosmicx-vol.is-bumping .vol-end{
+  color: rgba(255,255,255,.94);
+  transform: scale(1.1);
+}
 
 .npd-lyrics{ display: none; flex-direction: column; }
 .npd-lyrics.is-active, .npd-lyrics.is-leaving{ display: flex; }
