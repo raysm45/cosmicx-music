@@ -914,6 +914,12 @@ export function PlayerProvider({ children }) {
   const resolvedFullCache = useRef(new Map());
   const recoveringRef = useRef(false);
   const recoverPlaybackRef = useRef(null);
+  const retryPlaybackRef = useRef(null);
+  const loadStartedAtRef = useRef(0);
+  const srcAssignedAtRef = useRef(0);
+  const lastProgressSampleRef = useRef({ time: 0, at: 0, epoch: 0 });
+  const autoResumeOnOnlineRef = useRef(false);
+  const inRoomRef = useRef(false);
   const retryCountRef = useRef(0);
   const isPlayingRef = useRef(false);
   // true hanya kalau elemen <audio> sudah memuat sumber milik lagu yang sedang aktif.
@@ -1337,13 +1343,24 @@ export function PlayerProvider({ children }) {
     setIsMixing(false);
   };
 
+  const NEXT_RESOLVED_TTL_MS = 120_000;
+  const freshNextResolved = (trackId) => {
+    const cached = nextResolvedRef.current;
+    if (!cached || cached.id !== trackId) return null;
+    if (cached.resolvedAt && Date.now() - cached.resolvedAt > NEXT_RESOLVED_TTL_MS) {
+      nextResolvedRef.current = null;
+      return null;
+    }
+    return cached.resolved;
+  };
+
   const preloadMixTarget = () => {
     const alt = altAudioRef.current;
-    const cached = nextResolvedRef.current;
-    if (!alt || !mixNextTrack || !cached || cached.id !== mixNextTrack.id || mixRef.current.active) return;
+    const resolved = mixNextTrack ? freshNextResolved(mixNextTrack.id) : null;
+    if (!alt || !mixNextTrack || !resolved || mixRef.current.active) return;
     if (alt.dataset.mixFor === String(mixNextTrack.id)) return;
     alt.dataset.mixFor = String(mixNextTrack.id);
-    alt.src = cached.resolved.src;
+    alt.src = resolved.src;
     try { alt.load(); } catch {}
   };
 
@@ -1362,7 +1379,7 @@ export function PlayerProvider({ children }) {
     const keyAtStart = currentKey;
     const stale = () => token !== m.token || audioRef.current !== audio;
     try {
-      let resolved = nextResolvedRef.current?.id === tr.id ? nextResolvedRef.current.resolved : null;
+      let resolved = freshNextResolved(tr.id);
       if (!resolved) resolved = await resolveAudioSrc(tr);
       if (!resolved || stale()) throw new Error("mix-unavailable");
       const inA = graph.inputs.get(audio);
@@ -1464,10 +1481,14 @@ export function PlayerProvider({ children }) {
   const failPlayback = useCallback((track, info) => {
     if (!track) return;
     const err = buildPlaybackError({ track, ...info });
+    const wasPlaying = isPlayingRef.current;
     playbackErrorRef.current = err;
     setPlaybackError(err);
     setLoadingAudio(false);
-    if (!inRoom) setIsPlaying(false);
+    if (!inRoom) {
+      autoResumeOnOnlineRef.current = !!(wasPlaying && ["offline", "network", "timeout", "server"].includes(err.kind));
+      setIsPlaying(false);
+    }
     try { audioRef.current?.pause(); } catch {}
     const msg = describePlaybackError(err, settings.language);
     pushToast(`${msg.title}: "${track.title}"`);
@@ -1511,11 +1532,13 @@ export function PlayerProvider({ children }) {
     if (!currentTrack) return;
     retryCountRef.current = 0;
     forceFreshRef.current = true;
+    autoResumeOnOnlineRef.current = false;
     playbackErrorRef.current = null;
     setPlaybackError(null);
     if (!inRoom) setIsPlaying(true);
     setLoadNonce((n) => n + 1);
   }, [currentTrack, inRoom]);
+  retryPlaybackRef.current = retryPlayback;
 
   const reportPlaybackError = useCallback(async () => {
     const err = playbackErrorRef.current;
@@ -1556,9 +1579,12 @@ export function PlayerProvider({ children }) {
     if (!audio) return;
     loadEpochRef.current += 1;
     recoveringRef.current = false;
+    autoResumeOnOnlineRef.current = false;
+    loadStartedAtRef.current = Date.now();
+    lastProgressSampleRef.current = { time: 0, at: Date.now(), epoch: loadEpochRef.current };
     if (!currentTrack) {
       abortMixRef.current?.(); audio.pause(); audio.removeAttribute("src"); setAudioFormat(null);
-      srcReadyRef.current = false; playbackErrorRef.current = null; setPlaybackError(null); setClipDuration(0);
+      srcReadyRef.current = false; srcAssignedAtRef.current = 0; playbackErrorRef.current = null; setPlaybackError(null); setClipDuration(0);
       return;
     }
     let cancelled = false;
@@ -1593,8 +1619,14 @@ export function PlayerProvider({ children }) {
       }
       setIsPreviewClip(resolved.preview);
       const isNewSrc = !handoff && audio.src !== resolved.src;
-      if (isNewSrc) audio.src = resolved.src;
+      if (isNewSrc) {
+        audio.src = resolved.src;
+        srcAssignedAtRef.current = Date.now();
+      } else if (handoff) {
+        srcAssignedAtRef.current = Date.now();
+      }
       srcReadyRef.current = true;
+      lastProgressSampleRef.current = { time: audio.currentTime || 0, at: Date.now(), epoch: loadEpochRef.current };
       if (pendingResumeTimeRef.current > 0 && audio.readyState >= 1) {
         audio.currentTime = pendingResumeTimeRef.current;
         pendingResumeTimeRef.current = 0;
@@ -1671,8 +1703,22 @@ export function PlayerProvider({ children }) {
     const audio = audioRef.current;
     if (!audio || !currentTrack) return;
     if (isPlaying) {
-      // Sumber lagu aktif belum siap: biarkan effect pemuatan yang memutar begitu sumbernya ada.
-      if (!srcReadyRef.current) return;
+      lastProgressSampleRef.current = { time: audio.currentTime || 0, at: Date.now(), epoch: loadEpochRef.current };
+      // Sumber lagu aktif belum siap: kalau menggantung terlalu lama (mis. habis tidur semalaman), muat ulang.
+      if (!srcReadyRef.current) {
+        if (!inRoom && loadStartedAtRef.current > 0 && Date.now() - loadStartedAtRef.current > 20_000) {
+          loadStartedAtRef.current = Date.now();
+          forceFreshRef.current = true;
+          setLoadNonce((n) => n + 1);
+        }
+        return;
+      }
+      // Kalau sumber sudah lama menganggur (mis. ditinggal tidur/pause berjam-jam) dan belum terbuffer,
+      // langsung perbarui tiket stream supaya tidak nyangkut di 0:00.
+      if (!inRoom && audio.readyState < 2 && srcAssignedAtRef.current > 0 && Date.now() - srcAssignedAtRef.current > 180_000 && recoverPlaybackRef.current) {
+        recoverPlaybackRef.current("stall");
+        return;
+      }
       resumeAudioCtx(); startPlay(audio, currentTrack);
     } else {
       if (mixRef.current.active || mixRef.current.starting) abortMixRef.current?.();
@@ -1688,6 +1734,7 @@ export function PlayerProvider({ children }) {
   }, [volume, muted]);
 
   isPlayingRef.current = isPlaying;
+  inRoomRef.current = inRoom;
   useEffect(() => { retryCountRef.current = 0; }, [currentKey]);
 
   // Siapkan sampul (gambar besar yang sudah di-decode + warna latar) untuk layar Now Playing penuh begitu lagu
@@ -1717,7 +1764,7 @@ export function PlayerProvider({ children }) {
     const skipBody = getPreferredAudioFormat() === "flac";
     resolveAudioSrc(nextTrack, { prefetch: true }).then((resolved) => {
       if (cancelled || !resolved) return;
-      nextResolvedRef.current = { id: nextTrack.id, resolved };
+      nextResolvedRef.current = { id: nextTrack.id, resolved, resolvedAt: Date.now() };
       if (skipBody) return;
       const pre = preloadAudioRef.current;
       if (pre && pre.src !== resolved.src) {
@@ -1743,6 +1790,11 @@ export function PlayerProvider({ children }) {
       }
     };
     const onTimeUpdate = () => {
+      const cur = audio.currentTime || 0;
+      const sample = lastProgressSampleRef.current;
+      if (sample.epoch !== loadEpochRef.current || Math.abs(cur - sample.time) > 0.05) {
+        lastProgressSampleRef.current = { time: cur, at: Date.now(), epoch: loadEpochRef.current };
+      }
       setCurrentTime(audio.currentTime);
       writeProgress(audio.currentTime, audio.duration || clipDuration);
       const cf = mixOn ? 0 : (settings.crossfadeSeconds || 0);
@@ -1811,6 +1863,8 @@ export function PlayerProvider({ children }) {
         }
         if (resumeAt > 0.5) pendingResumeTimeRef.current = resumeAt;
         audio.src = resolved.src;
+        srcAssignedAtRef.current = Date.now();
+        lastProgressSampleRef.current = { time: resumeAt > 0.5 ? resumeAt : 0, at: Date.now(), epoch };
         try { audio.load(); } catch {}
         if (epoch === loadEpochRef.current) recoveringRef.current = false;
         if (isPlayingRef.current) {
@@ -1845,8 +1899,20 @@ export function PlayerProvider({ children }) {
     const onProgress = () => {
       writeProgress(audio.currentTime || 0, audio.duration || clipDuration);
     };
-    const onCanPlay = () => { setLoadingAudio(false); retryCountRef.current = 0; clearStalledTimer(); onProgress(); };
-    const onPlaying = () => { setLoadingAudio(false); retryCountRef.current = 0; clearStalledTimer(); clearErrorIfAny(); };
+    const onCanPlay = () => {
+      setLoadingAudio(false);
+      retryCountRef.current = 0;
+      clearStalledTimer();
+      lastProgressSampleRef.current = { time: audio.currentTime || 0, at: Date.now(), epoch: loadEpochRef.current };
+      onProgress();
+    };
+    const onPlaying = () => {
+      setLoadingAudio(false);
+      retryCountRef.current = 0;
+      clearStalledTimer();
+      clearErrorIfAny();
+      lastProgressSampleRef.current = { time: audio.currentTime || 0, at: Date.now(), epoch: loadEpochRef.current };
+    };
     const onWaiting = () => {
       setLoadingAudio(true);
       clearStalledTimer();
@@ -1896,24 +1962,94 @@ export function PlayerProvider({ children }) {
 
   useEffect(() => {
     if (!audioRef.current) return undefined;
-    const nudge = () => {
+    const watchdog = (evt) => {
       const audio = audioRef.current;
-      if (!audio || !isPlayingRef.current) return;
-      // Jangan "membangunkan" audio yang belum siap / gagal: itulah yang dulu memutar lagu lama selagi lagu baru dimuat.
-      if (!srcReadyRef.current || playbackErrorRef.current) return;
+      if (!audio) return;
+      const isOnline = typeof navigator === "undefined" || navigator.onLine !== false;
+      // Koneksi kembali atau tab baru bangun setelah gagal jaringan/timeout semalaman -> lanjut otomatis.
+      if (isOnline && autoResumeOnOnlineRef.current && playbackErrorRef.current && !inRoomRef.current) {
+        if (evt?.type === "online" || document.visibilityState === "visible") {
+          autoResumeOnOnlineRef.current = false;
+          retryPlaybackRef.current?.();
+          return;
+        }
+      }
+      if (!isPlayingRef.current) return;
       const graph = audioGraphRef.current;
       if (graph?.ctx && graph.ctx.state !== "running") graph.ctx.resume().catch(() => {});
-      if (audio.paused && !audio.ended) audio.play().catch(() => {});
+
+      // 1. resolveAudioSrc menggantung terlalu lama (mis. soket mati semalaman) -> muat ulang dengan tiket baru.
+      if (!srcReadyRef.current) {
+        if (!playbackErrorRef.current && !recoveringRef.current && !inRoomRef.current
+          && loadStartedAtRef.current > 0 && Date.now() - loadStartedAtRef.current > 25_000) {
+          loadStartedAtRef.current = Date.now();
+          forceFreshRef.current = true;
+          setLoadNonce((n) => n + 1);
+        }
+        return;
+      }
+      if (playbackErrorRef.current || recoveringRef.current) return;
+
+      // 2. Event "ended" terlewat saat laptop/tab tidur -> lanjut ke lagu berikutnya.
+      const dur = audio.duration;
+      if (audio.ended || (isFinite(dur) && dur > 1 && audio.currentTime >= dur - 0.15 && audio.paused)) {
+        if (!inRoomRef.current) nextRef.current?.(true);
+        return;
+      }
+
+      // 3. Elemen <audio> menyimpan error diam-diam -> langsung recovery.
+      if (audio.error) {
+        recoverPlaybackRef.current?.("media", audio.error);
+        return;
+      }
+
+      // 4. <audio> berhenti/pause sendiri (tab sleep / tiket basi) padahal isPlaying = true.
+      if (audio.paused) {
+        if (!inRoomRef.current && audio.readyState < 2 && srcAssignedAtRef.current > 0 && Date.now() - srcAssignedAtRef.current > 180_000) {
+          recoverPlaybackRef.current?.("stall");
+          return;
+        }
+        audio.play().catch((e) => {
+          if (audio !== audioRef.current || !isPlayingRef.current || recoveringRef.current) return;
+          if (e?.name === "AbortError" || e?.name === "NotAllowedError") return;
+          if (!inRoomRef.current && (e?.name === "NotSupportedError" || audio.error)) {
+            recoverPlaybackRef.current?.("media", audio.error || { code: 4, message: e?.message || "" });
+          }
+        });
+        return;
+      }
+
+      // 5. Zombie state: !audio.paused tapi currentTime tidak bergerak >= 12 detik (sering nyangkut di 0:00 tanpa error).
+      const now = Date.now();
+      const cur = audio.currentTime || 0;
+      const sample = lastProgressSampleRef.current;
+      if (sample.epoch !== loadEpochRef.current || Math.abs(cur - sample.time) > 0.1) {
+        lastProgressSampleRef.current = { time: cur, at: now, epoch: loadEpochRef.current };
+        return;
+      }
+      const isWakeEvt = evt && (evt.type === "visibilitychange" || evt.type === "focus" || evt.type === "pageshow");
+      const unbuffered = audio.readyState < 2 || !isFinite(dur) || dur <= 0;
+      if (isWakeEvt && !unbuffered) {
+        // Baru bangun dari sleep & buffer masih ada: beri 1 siklus (4 dtk) untuk jalan normal sebelum recovery.
+        lastProgressSampleRef.current = { time: cur, at: now - 8_000, epoch: loadEpochRef.current };
+        return;
+      }
+      if (!inRoomRef.current && (now - sample.at >= 12_000 || (isWakeEvt && unbuffered && now - sample.at >= 5_000))) {
+        lastProgressSampleRef.current = { time: cur, at: now, epoch: loadEpochRef.current };
+        recoverPlaybackRef.current?.("stall");
+      }
     };
-    const id = setInterval(nudge, 3000);
-    document.addEventListener("visibilitychange", nudge);
-    window.addEventListener("focus", nudge);
-    window.addEventListener("pageshow", nudge);
+    const id = setInterval(() => watchdog(), 4000);
+    document.addEventListener("visibilitychange", watchdog);
+    window.addEventListener("focus", watchdog);
+    window.addEventListener("pageshow", watchdog);
+    window.addEventListener("online", watchdog);
     return () => {
       clearInterval(id);
-      document.removeEventListener("visibilitychange", nudge);
-      window.removeEventListener("focus", nudge);
-      window.removeEventListener("pageshow", nudge);
+      document.removeEventListener("visibilitychange", watchdog);
+      window.removeEventListener("focus", watchdog);
+      window.removeEventListener("pageshow", watchdog);
+      window.removeEventListener("online", watchdog);
     };
   }, []);
 
@@ -2164,6 +2300,7 @@ export function PlayerProvider({ children }) {
     }
     // Lagu sedang error: tombol play = coba lagi dengan tiket stream baru.
     if (playbackErrorRef.current && !isPlaying) { retryPlayback(); return; }
+    autoResumeOnOnlineRef.current = false;
     setIsPlaying((p) => !p);
   }, [currentTrack, inRoom, room, isPlaying, resumeAudioCtx, retryPlayback]);
 

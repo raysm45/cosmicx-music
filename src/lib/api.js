@@ -44,14 +44,26 @@ async function apiGetPublic(path) {
   if (!res.ok) await throwApiError(res);
   return res.json();
 }
+function fetchWithTimeout(url, opts = {}, timeoutMs = 0) {
+  if (!timeoutMs || typeof AbortController === "undefined") return fetch(url, opts);
+  const ctrl = new AbortController();
+  const ext = opts.signal;
+  if (ext) {
+    if (ext.aborted) ctrl.abort(ext.reason);
+    else ext.addEventListener("abort", () => ctrl.abort(ext.reason), { once: true });
+  }
+  const timer = setTimeout(() => ctrl.abort(new Error("request timeout")), timeoutMs);
+  return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
+
 async function apiSend(path, method, body, opts = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetchWithTimeout(`${API_BASE}${path}`, {
     method,
     credentials: "include",
     headers: withAuth(body ? { "Content-Type": "application/json" } : undefined),
     body: body ? JSON.stringify(body) : undefined,
     keepalive: !!opts.keepalive,
-  });
+  }, opts.timeoutMs ?? 20000);
   if (!res.ok) await throwApiError(res);
   const text = await res.text();
   return text ? JSON.parse(text) : null;
@@ -73,9 +85,9 @@ function qs(params) {
   const out = sp.toString();
   return out ? `?${out}` : "";
 }
-async function snapGet(path, { signal, nullOn404 = false, tries = 3 } = {}) {
+async function snapGet(path, { signal, nullOn404 = false, tries = 3, timeoutMs = 15000 } = {}) {
   for (let i = 0; i < tries; i++) {
-    const res = await fetch(`${API_BASE}${path}`, { credentials: "omit", signal });
+    const res = await fetchWithTimeout(`${API_BASE}${path}`, { credentials: "omit", signal }, timeoutMs);
     if (res.ok) return res.json();
     if (res.status === 404 && nullOn404) return null;
     if (res.status === 503 && i < tries - 1) {
@@ -218,7 +230,7 @@ export const Api = {
     const body = { videoId, quality, format };
     if (title) body.title = title;
     if (artist) body.artist = artist;
-    const ticket = await apiSend("/api/stream-ticket", "POST", body);
+    const ticket = await apiSend("/api/stream-ticket", "POST", body, { timeoutMs: 15000 });
     if (!ticket?.sid) throw new Error("tiket stream kosong");
     streamTicketCache.set(cacheKey, ticket);
     return `${API_BASE}/api/s/${encodeURIComponent(ticket.sid)}`;
@@ -240,7 +252,7 @@ export const Api = {
     if (!url) return null;
     const u = url.includes("?") ? `${url}&warm=1` : `${url}?warm=1`;
     try {
-      const res = await fetch(u, { method: "GET", cache: "no-store" });
+      const res = await fetchWithTimeout(u, { method: "GET", cache: "no-store" }, 10000);
       if (!res.ok) return { ok: false, status: res.status };
       const data = await res.json().catch(() => null);
       return { ...(data && typeof data === "object" ? data : {}), ok: true, status: res.status };
