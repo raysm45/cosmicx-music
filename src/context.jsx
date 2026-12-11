@@ -1163,20 +1163,48 @@ export function PlayerProvider({ children }) {
     try { const rows = await Api.playlists(); setPlaylists(rows); } catch { }
   }, []);
 
+  const readBufferRatio = useCallback((t, dur) => {
+    const audio = audioRef.current;
+    if (!audio || !(dur > 0) || !audio.buffered || audio.buffered.length === 0) return 0;
+    let end = 0;
+    for (let i = 0; i < audio.buffered.length; i++) {
+      const s = audio.buffered.start(i);
+      const e = audio.buffered.end(i);
+      if (t >= s - 0.5 && t <= e + 0.5) end = Math.max(end, e);
+      else if (e > end && s <= t + 0.5) end = e;
+    }
+    if (!end) end = audio.buffered.end(audio.buffered.length - 1);
+    return clamp(end / dur, 0, 1);
+  }, []);
   const registerProgressEl = useCallback((el, mode = "width") => {
     if (!el) return;
     progressElsRef.current.set(el, mode);
+    const audio = audioRef.current;
+    if (audio) {
+      const dur = audio.duration || 0;
+      const t = audio.currentTime || 0;
+      if (mode === "buffer") {
+        el.style.transform = `scaleX(${readBufferRatio(t, dur)})`;
+      } else if (dur > 0) {
+        const ratio = clamp(t / dur, 0, 1);
+        if (mode === "left") el.style.left = `${ratio * 100}%`;
+        else if (mode === "ring") { el.style.strokeDashoffset = String(1 - ratio); el.style.opacity = ratio > 0 ? "1" : "0"; }
+        else el.style.transform = `scaleX(${ratio})`;
+      }
+    }
     return () => progressElsRef.current.delete(el);
-  }, []);
+  }, [readBufferRatio]);
   const writeProgress = useCallback((t, dur) => {
     const pct = dur > 0 ? clamp(t / dur, 0, 1) * 100 : 0;
+    const bufRatio = readBufferRatio(t, dur);
     progressElsRef.current.forEach((mode, el) => {
       if (!el) return;
       if (mode === "left") el.style.left = `${pct}%`;
+      else if (mode === "buffer") el.style.transform = `scaleX(${bufRatio})`;
       else if (mode === "ring") { el.style.strokeDashoffset = String(1 - pct / 100); el.style.opacity = pct > 0 ? "1" : "0"; }
       else el.style.transform = `scaleX(${pct / 100})`;
     });
-  }, []);
+  }, [readBufferRatio]);
 
   const resolveAudioSrc = useCallback(async (track, { prefetch = false, forceFresh = false, onError = null } = {}) => {
     if (!track) return null;
@@ -1772,7 +1800,10 @@ export function PlayerProvider({ children }) {
     const clearErrorIfAny = () => {
       if (playbackErrorRef.current) { playbackErrorRef.current = null; setPlaybackError(null); }
     };
-    const onCanPlay = () => { setLoadingAudio(false); retryCountRef.current = 0; clearStalledTimer(); };
+    const onProgress = () => {
+      writeProgress(audio.currentTime || 0, audio.duration || clipDuration);
+    };
+    const onCanPlay = () => { setLoadingAudio(false); retryCountRef.current = 0; clearStalledTimer(); onProgress(); };
     const onPlaying = () => { setLoadingAudio(false); retryCountRef.current = 0; clearStalledTimer(); clearErrorIfAny(); };
     const onWaiting = () => {
       setLoadingAudio(true);
@@ -1782,6 +1813,7 @@ export function PlayerProvider({ children }) {
     };
     audio.addEventListener("loadedmetadata", syncDuration);
     audio.addEventListener("durationchange", syncDuration);
+    audio.addEventListener("progress", onProgress);
     audio.addEventListener("timeupdate", onTimeUpdate);
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("seeking", onSeeking);
@@ -1794,6 +1826,7 @@ export function PlayerProvider({ children }) {
       clearStalledTimer();
       audio.removeEventListener("loadedmetadata", syncDuration);
       audio.removeEventListener("durationchange", syncDuration);
+      audio.removeEventListener("progress", onProgress);
       audio.removeEventListener("timeupdate", onTimeUpdate);
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("seeking", onSeeking);

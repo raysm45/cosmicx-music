@@ -237,7 +237,7 @@ function WaveformBars({ seed, className }) {
   );
 }
 
-export function Scrubber({ getRatio, onSeekRatio, registerFill, registerThumb, className = "", loading = false, waveformSeed = null }) {
+export function Scrubber({ getRatio, onSeekRatio, registerFill, registerThumb, registerBuffer, className = "", loading = false, waveformSeed = null }) {
   const trackRef = useRef(null);
   const dragIdRef = useRef(null);
   const [dragging, setDragging] = useState(false);
@@ -314,6 +314,7 @@ export function Scrubber({ getRatio, onSeekRatio, registerFill, registerThumb, c
     >
       <div className="track">
         {waveformSeed && <WaveformBars seed={waveformSeed} className="wave-bg" />}
+        {registerBuffer && <div className="buffer" ref={registerBuffer} aria-hidden="true" />}
         <div className="fill" ref={registerFill}>
           {waveformSeed && <WaveformBars seed={waveformSeed} className="wave-fg" />}
         </div>
@@ -388,6 +389,7 @@ export function useScrubberBinding() {
   const currentTime = usePlayerTime();
   const fillCleanupRef = useRef(null);
   const thumbCleanupRef = useRef(null);
+  const bufferCleanupRef = useRef(null);
   const registerFill = useCallback((el) => {
     fillCleanupRef.current?.();
     fillCleanupRef.current = el ? registerProgressEl(el, "width") : null;
@@ -396,8 +398,12 @@ export function useScrubberBinding() {
     thumbCleanupRef.current?.();
     thumbCleanupRef.current = el ? registerProgressEl(el, "left") : null;
   }, [registerProgressEl]);
+  const registerBuffer = useCallback((el) => {
+    bufferCleanupRef.current?.();
+    bufferCleanupRef.current = el ? registerProgressEl(el, "buffer") : null;
+  }, [registerProgressEl]);
   const getRatio = useCallback(() => (duration > 0 ? Math.max(0, Math.min(1, currentTime / duration)) : 0), [currentTime, duration]);
-  return { registerFill, registerThumb, getRatio, onSeekRatio: seekRatio, currentTime, duration };
+  return { registerFill, registerThumb, registerBuffer, getRatio, onSeekRatio: seekRatio, currentTime, duration };
 }
 
 export function useScrubberBindingStatic() {
@@ -1628,7 +1634,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
   } = useUI();
   const up = useFlacUpgrade(!isPreviewClip ? currentTrack : null, settings.language === "en" ? "en" : "id");
   const showUpgrade = !!(currentTrack && !isPreviewClip && up.actionVisible);
-  const { registerFill, registerThumb, getRatio, onSeekRatio, currentTime, duration } = useScrubberBinding();
+  const { registerFill, registerThumb, registerBuffer, getRatio, onSeekRatio, currentTime, duration } = useScrubberBinding();
   const playFailed = !!useActivePlaybackError();
 
   const handleQueueClick = () => { if (mobileQueueOpen) closeMobileQueue(); else openMobileQueue(); };
@@ -1753,7 +1759,7 @@ export function PlayerBar({ onOpenNowPlaying, onOpenFullscreen }) {
             <span className="am-time right font-mono">{loadingAudio || playFailed ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
             <div className="cosmicx-scrubber-row">
               <Scrubber
-                getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} loading={loadingAudio}
+                getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} registerBuffer={registerBuffer} loading={loadingAudio}
                 waveformSeed={settings.waveformSeekbar ? String(currentTrack.id || currentTrack.title || "") : null}
               />
             </div>

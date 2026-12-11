@@ -310,26 +310,36 @@
 .npd .cosmicx-scrubber{ height: 32px; cursor: pointer; }
 .npd .cosmicx-scrubber .track{
   height: 18px; border-radius: 999px; overflow: hidden;
-  background: rgba(255,255,255,.22);
+  background: rgba(255,255,255,.16);
   transform: scaleY(.56);
   transform-origin: 50% 50%;
-  transition: transform .42s cubic-bezier(.22, 1.32, .36, 1), background .28s ease;
+  /* Subtle jelly settle when leaving hover/drag */
+  transition: transform .48s cubic-bezier(.34, 1.48, .44, 1), background .28s ease;
   will-change: transform;
 }
 .npd .cosmicx-scrubber:hover .track,
 .npd .cosmicx-scrubber.dragging .track{
   height: 18px;
   transform: scaleY(1);
-  background: rgba(255,255,255,.28);
+  background: rgba(255,255,255,.22);
+  transition: transform .36s cubic-bezier(.22, 1.24, .36, 1), background .24s ease;
+}
+.npd .cosmicx-scrubber .buffer{
+  background: rgba(255,255,255,.32);
+  transition: transform .38s cubic-bezier(.22, 1, .36, 1), background .24s ease, opacity .25s ease;
+}
+.npd .cosmicx-scrubber:hover .buffer,
+.npd .cosmicx-scrubber.dragging .buffer{
+  background: rgba(255,255,255,.40);
 }
 .npd .cosmicx-scrubber .fill{
-  background: rgba(255,255,255,.68);
+  background: rgba(255,255,255,.82);
   border-radius: 999px;
   transition: background .28s ease;
 }
 .npd .cosmicx-scrubber:hover .fill,
 .npd .cosmicx-scrubber.dragging .fill{
-  background: rgba(255,255,255,.97);
+  background: rgba(255,255,255,.98);
 }
 .npd .cosmicx-scrubber .thumb{ display: none; }
 .npd .cosmicx-scrubber{ --mix-shine: rgba(255,255,255,.95); }
@@ -428,10 +438,11 @@
 .npd-volume .cosmicx-vol{ width: 100%; height: 32px; gap: 15px; align-items: center; }
 .npd .npd-volume .cosmicx-vol .track{
   flex: 1; width: auto; max-width: none; height: 18px; border-radius: 999px; overflow: visible;
-  background: rgba(255,255,255,.22);
+  background: rgba(255,255,255,.20);
   transform: scaleY(.56);
   transform-origin: 50% 50%;
-  transition: transform .42s cubic-bezier(.22, 1.32, .36, 1), background .28s ease;
+  /* Subtle jelly settle when leaving hover/drag */
+  transition: transform .48s cubic-bezier(.34, 1.48, .44, 1), background .28s ease;
   will-change: transform;
 }
 .npd .npd-volume .cosmicx-vol .track::before{ content: ""; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }
@@ -441,6 +452,7 @@
   height: 18px;
   transform: scaleY(1);
   background: rgba(255,255,255,.28);
+  transition: transform .36s cubic-bezier(.22, 1.24, .36, 1), background .24s ease;
 }
 .npd .npd-volume .cosmicx-vol.is-full:is(:hover, .dragging, .is-bumping) .track{
   animation: npd-vol-bump-max .46s cubic-bezier(.22, 1.35, .36, 1);

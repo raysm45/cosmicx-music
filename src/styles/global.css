@@ -428,6 +428,15 @@ body.cosmicx-artist-immersive .cosmicx-topbar-username{ color: #fff; }
   transition: height .16s cubic-bezier(.22,.9,.32,1);
 }
 .cosmicx-scrubber:hover .track, .cosmicx-scrubber.dragging .track{ height: 7px; }
+.cosmicx-scrubber .buffer{
+  position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+  transform: scaleX(0); transform-origin: left;
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
+  border-radius: 999px; pointer-events: none;
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1), opacity .25s ease;
+  will-change: transform;
+}
+.cosmicx-scrubber.is-loading .buffer{ opacity: 0; }
 .cosmicx-scrubber .fill{ position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform: scaleX(0); transform-origin: left; background: var(--ink-dim); border-radius: 999px; will-change: transform; }
 .cosmicx-scrubber:hover .fill, .cosmicx-scrubber.dragging .fill{ background: var(--accent-strong); }
 .cosmicx-scrubber .thumb{

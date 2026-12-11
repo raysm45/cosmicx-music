@@ -796,13 +796,13 @@ function LyricLine({ track, onAlbum, onOpenLyrics }) {
 function ScrubRow({ track }) {
   const { loadingAudio } = usePlayer();
   const { settings } = useUI();
-  const { registerFill, registerThumb, getRatio, onSeekRatio, currentTime, duration } = useScrubberBinding();
+  const { registerFill, registerThumb, registerBuffer, getRatio, onSeekRatio, currentTime, duration } = useScrubberBinding();
   const failed = !!useActivePlaybackError();
   const remaining = Math.max(0, (duration || 0) - (currentTime || 0));
   return (
     <div className="npd-scrub">
       <Scrubber
-        getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} loading={loadingAudio}
+        getRatio={getRatio} onSeekRatio={onSeekRatio} registerFill={registerFill} registerThumb={registerThumb} registerBuffer={registerBuffer} loading={loadingAudio}
         waveformSeed={settings.waveformSeekbar && track ? String(track.id || track.title || "") : null}
       />
       <div className="npd-times">
