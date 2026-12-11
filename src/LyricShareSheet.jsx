@@ -1,19 +1,20 @@
 // src/LyricShareSheet.jsx
-// Language: JavaScript (React) / Customizable Lyrics Card (static PNG) & 3D Floating Poster (PNG/Live Video/Live GIF + center-subject depth layering).
+// Language: JavaScript (React) / Customizable Lyrics Card (static PNG) & 3D Extruded Poster (static PNG / Animated APNG + neural subject cutout + tap-to-swap card picker).
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   X, Sparkles, Image as ImageIcon, Type, Palette, Download, Share2,
   Play, Pause, Upload, Layers, FileImage, AlignLeft, AlignCenter,
-  Check, RotateCcw, User,
+  Check, RotateCcw, User, Search,
 } from "lucide-react";
+import { Api } from "./lib/api.js";
 import { getPlaybackTime, usePlayer, useUI } from "./context.jsx";
 import {
   ACCENT_SWATCHES, ASPECT_RATIOS, BG_PRESETS,
-  buildCenterSubjectCanvas,
+  computeSubjectConfidenceMap, renderSubjectFromConfidence,
   exportLiveApng, exportStaticPng,
-  extractSafePalette, loadSafeCanvasImage,
+  extractSafePalette, hitTestPosterCard, loadSafeCanvasImage,
   renderShareFrame, resolveTrackLyrics, shareBlobFile, triggerBlobDownload,
 } from "./lib/lyricShareRenderer.js";
 import "./styles/lyric-share.css";
@@ -82,7 +83,6 @@ export function LyricShareHost() {
     closeTimer.current = setTimeout(() => setSession(null), 240);
   }, []);
 
-  // Unmount-only timer cleanup (never tied to playback ticks so closing always finishes cleanly)
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   useEffect(() => {
@@ -154,12 +154,20 @@ function LyricShareStudio({
   const initialProg = Math.max(0.08, Math.min(0.92, (openedAtTime || 0) / initialDuration || 0.32));
 
   const [tab, setTab] = useState("lyrics");
-  const [saveFmt, setSaveFmt] = useState("photo"); // "photo" (static PNG) | "live" (animated APNG .png, poster only)
+  const [saveFmt, setSaveFmt] = useState("photo"); // "photo" | "live" (APNG .png, poster only)
   const [motionPreview, setMotionPreview] = useState(true);
   const [canvasTool, setCanvasTool] = useState("pan"); // "pan" | "front" | "back"
   const [maskRev, setMaskRev] = useState(0);
   const [busyExport, setBusyExport] = useState(false);
   const [exportPct, setExportPct] = useState(0);
+  const [segmenting, setSegmenting] = useState(false);
+
+  // Direct card-click song picker state
+  const [activeSlotIdx, setActiveSlotIdx] = useState(null);
+  const [hoveringCard, setHoveringCard] = useState(false);
+  const [searchQ, setSearchQ] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [searching, setSearching] = useState(false);
 
   const [lines, setLines] = useState([]);
   const [loadingLyrics, setLoadingLyrics] = useState(true);
@@ -176,11 +184,11 @@ function LyricShareStudio({
     progress: initialProg,
     liked: liked ? liked.has(String(track?.videoId || track?.id)) : false,
     lyricText: opts.initialLine || track?.title || "",
-    bgType: opts.initialMode === "poster" ? "mesh" : "cover",
+    bgType: "cover",
     bgPresetId: "obsidian",
     bgSolidColor: "#11131a",
-    bgBlur: opts.initialMode === "poster" ? 0 : 40,
-    bgDim: opts.initialMode === "poster" ? 18 : 34,
+    bgBlur: opts.initialMode === "poster" ? 18 : 40,
+    bgDim: opts.initialMode === "poster" ? 20 : 34,
     photoUrl: "",
     photoZoom: 1,
     photoPanX: 0,
@@ -194,7 +202,7 @@ function LyricShareStudio({
     showTimestamp: true,
     showSparkles: true,
     showWatermark: true,
-    animMotion: "float", // "float" | "sway" | "pulse" | "still"
+    animMotion: "float",
     posterLayout: "collage4",
     posterTilt: 100,
     posterScale: 100,
@@ -207,11 +215,33 @@ function LyricShareStudio({
 
   const isPoster = design.mode === "poster";
 
-  // Keep save format strictly static photo when in Lyrics Card mode
   useEffect(() => {
-    if (!isPoster && saveFmt !== "photo") setSaveFmt("photo");
-    if (!isPoster && canvasTool !== "pan") setCanvasTool("pan");
-  }, [isPoster, saveFmt, canvasTool]);
+    if (!isPoster) {
+      if (saveFmt !== "photo") setSaveFmt("photo");
+      if (canvasTool !== "pan") setCanvasTool("pan");
+      if (activeSlotIdx !== null) setActiveSlotIdx(null);
+    }
+  }, [isPoster, saveFmt, canvasTool, activeSlotIdx]);
+
+  // Debounced song search when card picker is open
+  useEffect(() => {
+    if (activeSlotIdx === null) return undefined;
+    const q = searchQ.trim();
+    if (!q) {
+      setSearchResults([]);
+      setSearching(false);
+      return undefined;
+    }
+    let alive = true;
+    setSearching(true);
+    const timer = setTimeout(() => {
+      Api.search(q)
+        .then((res) => { if (alive) setSearchResults(Array.isArray(res) ? res.slice(0, 18) : []); })
+        .catch(() => { if (alive) setSearchResults([]); })
+        .finally(() => { if (alive) setSearching(false); });
+    }, 280);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [searchQ, activeSlotIdx]);
 
   const photoBlobRef = useRef("");
   const customMaskRef = useRef(null);
@@ -253,9 +283,11 @@ function LyricShareStudio({
     posterCoverImgs: [],
     subjectCanvas: null,
     cardCanvases: [],
+    cardHitPolys: [],
   });
   const [assetTick, setAssetTick] = useState(0);
   const [loadedPhotoImg, setLoadedPhotoImg] = useState(null);
+  const [subjectConfMap, setSubjectConfMap] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -282,10 +314,26 @@ function LyricShareStudio({
     return () => { alive = false; };
   }, [design.coverUrl, design.photoUrl, design.bgType, design.trackTitle, design.artistName, design.posterCards]);
 
-  // Rebuild center subject foreground cutout whenever photo / toggle / sensitivity / manual brush changes
+  // Step 1: Compute neural foreground confidence map once per uploaded photo (cached)
   useEffect(() => {
-    if (isPoster && design.bgType === "photo" && design.posterSubjectFront && loadedPhotoImg) {
-      assetsRef.current.subjectCanvas = buildCenterSubjectCanvas(loadedPhotoImg, {
+    if (!isPoster || design.bgType !== "photo" || !design.posterSubjectFront || !loadedPhotoImg) {
+      setSubjectConfMap(null);
+      setSegmenting(false);
+      return undefined;
+    }
+    let alive = true;
+    setSegmenting(true);
+    computeSubjectConfidenceMap(loadedPhotoImg)
+      .then((map) => { if (alive) setSubjectConfMap(map); })
+      .catch(() => { if (alive) setSubjectConfMap(null); })
+      .finally(() => { if (alive) setSegmenting(false); });
+    return () => { alive = false; };
+  }, [isPoster, design.bgType, design.posterSubjectFront, loadedPhotoImg]);
+
+  // Step 2: Render cutout canvas synchronously whenever confidence map, sensitivity slider, or manual brush changes
+  useEffect(() => {
+    if (isPoster && design.bgType === "photo" && design.posterSubjectFront && loadedPhotoImg && subjectConfMap) {
+      assetsRef.current.subjectCanvas = renderSubjectFromConfidence(loadedPhotoImg, subjectConfMap, {
         sensitivity: design.subjectSensitivity,
         customMaskCanvas: customMaskRef.current,
       });
@@ -293,12 +341,12 @@ function LyricShareStudio({
       assetsRef.current.subjectCanvas = null;
     }
     setAssetTick((n) => n + 1);
-  }, [isPoster, design.bgType, loadedPhotoImg, design.posterSubjectFront, design.subjectSensitivity, maskRev]);
+  }, [isPoster, design.bgType, loadedPhotoImg, subjectConfMap, design.posterSubjectFront, design.subjectSensitivity, maskRev]);
 
-  // Preview rendering loop (animated ONLY in Poster mode; Lyrics Card is crisp static)
+  // Preview rendering loop
   const canvasRef = useRef(null);
-  const designRef = useRef(design);
-  designRef.current = design;
+  const renderStateRef = useRef({ ...design, selectedSlotIdx: activeSlotIdx });
+  renderStateRef.current = { ...design, selectedSlotIdx: activeSlotIdx };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -311,7 +359,7 @@ function LyricShareStudio({
 
     const shouldAnimate = isPoster && motionPreview && design.animMotion !== "still";
     if (!shouldAnimate) {
-      renderShareFrame(canvas, designRef.current, assetsRef.current, 0.14);
+      renderShareFrame(canvas, renderStateRef.current, assetsRef.current, 0.14);
       return undefined;
     }
 
@@ -320,28 +368,37 @@ function LyricShareStudio({
     const t0 = performance.now();
     const tick = (now) => {
       const p = ((now - t0) % loopMs) / loopMs;
-      renderShareFrame(canvas, designRef.current, assetsRef.current, p);
+      renderShareFrame(canvas, renderStateRef.current, assetsRef.current, p);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [isPoster, design.aspect, design.animMotion, motionPreview, assetTick, design]);
+  }, [isPoster, design.aspect, design.animMotion, motionPreview, assetTick, design, activeSlotIdx]);
+
+  const toCanvasCoords = (clientX, clientY) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    return [
+      ((clientX - rect.left) / rect.width) * canvas.width,
+      ((clientY - rect.top) / rect.height) * canvas.height,
+    ];
+  };
 
   const paintBrushAt = useCallback((clientX, clientY) => {
     const canvas = canvasRef.current;
     const photoImg = assetsRef.current.photoImg;
-    if (!canvas || !photoImg) return;
+    if (!canvas || !photoImg || !subjectConfMap) return;
     const iw = photoImg.naturalWidth || photoImg.width || 0;
     const ih = photoImg.naturalHeight || photoImg.height || 0;
     if (!iw || !ih) return;
 
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const px = ((clientX - rect.left) / rect.width) * canvas.width;
-    const py = ((clientY - rect.top) / rect.height) * canvas.height;
+    const coords = toCanvasCoords(clientX, clientY);
+    if (!coords) return;
+    const [px, py] = coords;
 
-    // Invert drawImageCover(-20, -20, w+40, h+40, zoom, panX, panY)
-    const d = designRef.current;
+    const d = renderStateRef.current;
     const rw = canvas.width + 40;
     const rh = canvas.height + 40;
     const scale = Math.max(rw / iw, rh / ih) * Math.max(1, d.photoZoom || 1);
@@ -354,7 +411,7 @@ function LyricShareStudio({
 
     if (!customMaskRef.current) {
       const mc = document.createElement("canvas");
-      const maxM = 240;
+      const maxM = 256;
       const ms = Math.min(1, maxM / Math.max(iw, ih));
       mc.width = Math.max(32, Math.round(iw * ms));
       mc.height = Math.max(32, Math.round(ih * ms));
@@ -370,40 +427,54 @@ function LyricShareStudio({
     mctx.arc(mx, my, Math.max(8, mc.width * 0.055), 0, Math.PI * 2);
     mctx.fill();
 
-    assetsRef.current.subjectCanvas = buildCenterSubjectCanvas(photoImg, {
+    assetsRef.current.subjectCanvas = renderSubjectFromConfidence(photoImg, subjectConfMap, {
       sensitivity: d.subjectSensitivity,
       customMaskCanvas: mc,
     });
     setAssetTick((n) => n + 1);
-  }, [canvasTool]);
+  }, [canvasTool, subjectConfMap]);
 
-  // Drag on canvas: either pan uploaded photo OR brush subject front/back in Poster mode
+  // Pointer handling: tap any card to swap song, drag to pan photo, or brush cutout
   const pointerState = useRef(null);
   const onCanvasPointerDown = (e) => {
-    if (design.bgType !== "photo" || !design.photoUrl) return;
-    if (isPoster && design.posterSubjectFront && canvasTool !== "pan") {
-      pointerState.current = { kind: "brush", id: e.pointerId };
+    if (isPoster && design.bgType === "photo" && design.photoUrl && design.posterSubjectFront && canvasTool !== "pan") {
+      pointerState.current = { kind: "brush", id: e.pointerId, moved: 100 };
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
       paintBrushAt(e.clientX, e.clientY);
       return;
     }
     pointerState.current = {
-      kind: "pan",
+      kind: design.bgType === "photo" && design.photoUrl ? "pan" : "tap",
       id: e.pointerId,
       x: e.clientX,
       y: e.clientY,
       px: design.photoPanX,
       py: design.photoPanY,
+      moved: 0,
     };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
   };
+
   const onCanvasPointerMove = (e) => {
     const s = pointerState.current;
-    if (!s || s.id !== e.pointerId) return;
+    if (!s) {
+      // Hover cursor hint over clickable poster cards
+      if (isPoster && canvasTool === "pan") {
+        const coords = toCanvasCoords(e.clientX, e.clientY);
+        const hit = coords ? hitTestPosterCard(coords[0], coords[1], assetsRef.current.cardHitPolys) : -1;
+        setHoveringCard(hit >= 0);
+      } else if (hoveringCard) {
+        setHoveringCard(false);
+      }
+      return;
+    }
+    if (s.id !== e.pointerId) return;
     if (s.kind === "brush") {
       paintBrushAt(e.clientX, e.clientY);
       return;
     }
+    s.moved = Math.max(s.moved, Math.hypot(e.clientX - s.x, e.clientY - s.y));
+    if (s.kind !== "pan" || s.moved < 4) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const dx = (e.clientX - s.x) / Math.max(120, rect.width * 0.45);
     const dy = (e.clientY - s.y) / Math.max(120, rect.height * 0.45);
@@ -413,10 +484,24 @@ function LyricShareStudio({
       photoPanY: Math.max(-1, Math.min(1, s.py + dy)),
     }));
   };
+
   const onCanvasPointerUp = (e) => {
-    if (pointerState.current && pointerState.current.id === e.pointerId) {
-      pointerState.current = null;
-      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+    const s = pointerState.current;
+    if (!s || s.id !== e.pointerId) return;
+    pointerState.current = null;
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+
+    // Tap (minimal drag) on a poster card -> open Song Picker for that exact card!
+    if (isPoster && s.kind !== "brush" && s.moved < 7) {
+      const coords = toCanvasCoords(e.clientX, e.clientY);
+      if (coords) {
+        const hit = hitTestPosterCard(coords[0], coords[1], assetsRef.current.cardHitPolys);
+        if (hit >= 0) {
+          setActiveSlotIdx(hit);
+          setSearchQ("");
+          setSearchResults([]);
+        }
+      }
     }
   };
 
@@ -441,6 +526,29 @@ function LyricShareStudio({
       posterSubjectFront: true,
     }));
     e.target.value = "";
+  };
+
+  const resetBackgroundToThumbnail = () => {
+    if (photoBlobRef.current) {
+      URL.revokeObjectURL(photoBlobRef.current);
+      photoBlobRef.current = "";
+    }
+    customMaskRef.current = null;
+    setLoadedPhotoImg(null);
+    setSubjectConfMap(null);
+    setCanvasTool("pan");
+    setMaskRev((n) => n + 1);
+    setDesign((prev) => ({
+      ...prev,
+      bgType: "cover",
+      photoUrl: "",
+      bgBlur: 0,
+      bgDim: prev.mode === "poster" ? 16 : 26,
+      photoZoom: 1,
+      photoPanX: 0,
+      photoPanY: 0,
+    }));
+    pushToast(tx("Latar direset ke thumbnail lagu", "Background reset to song cover"));
   };
 
   const resetCustomBrush = () => {
@@ -471,13 +579,12 @@ function LyricShareStudio({
     });
   };
 
-  const handleSlotTrackPick = (slotIdx, encodedIdx) => {
-    const picked = poolTracks[Number(encodedIdx)];
+  const applyTrackToSlot = (slotIdx, picked) => {
     if (!picked) return;
     updatePosterSlot(slotIdx, {
       id: picked.id || picked.videoId || `pick-${slotIdx}`,
       title: picked.title,
-      artistName: picked.artist?.name || "",
+      artistName: picked.artist?.name || picked.artistName || "",
       cover: picked.cover || picked.thumbnail || design.coverUrl,
       duration: Number(picked.duration) || 215,
       liked: liked ? liked.has(String(picked.videoId || picked.id)) : false,
@@ -498,10 +605,11 @@ function LyricShareStudio({
     setExportPct(4);
     try {
       const activeFmt = isPoster ? saveFmt : "photo";
+      const cleanExportDesign = { ...design, selectedSlotIdx: null };
       const maskArg = { customMaskCanvas: customMaskRef.current };
       let result;
       if (activeFmt === "live") {
-        result = await exportLiveApng(design, {
+        result = await exportLiveApng(cleanExportDesign, {
           fps: 16,
           durationSec: 3.0,
           onProgress: (p) => setExportPct(p),
@@ -509,7 +617,7 @@ function LyricShareStudio({
         });
       } else {
         setExportPct(55);
-        result = await exportStaticPng(design, maskArg);
+        result = await exportStaticPng(cleanExportDesign, maskArg);
         setExportPct(100);
       }
 
@@ -546,6 +654,8 @@ function LyricShareStudio({
   const slotCount = design.posterLayout === "hero1" ? 1 : design.posterLayout === "duo2" ? 2 : 4;
   const swatchPool = [...new Set([...coverSwatches, ...ACCENT_SWATCHES])].slice(0, 10);
   const canBrushSubject = isPoster && design.bgType === "photo" && !!design.photoUrl && design.posterSubjectFront;
+  const pickerTracks = searchQ.trim() ? searchResults : poolTracks;
+  const activeSlotData = activeSlotIdx !== null ? (design.posterCards[activeSlotIdx] || {}) : null;
 
   return (
     <div className={`cx-lshare-backdrop ${shown ? "is-open" : ""}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -600,14 +710,17 @@ function LyricShareStudio({
           <div className="cx-lshare-stage">
             <div
               className={`cx-lshare-canvas-wrap ${
-                design.bgType === "photo" && design.photoUrl
-                  ? (canBrushSubject && canvasTool !== "pan" ? "is-brushing" : "is-pannable")
-                  : ""
+                canBrushSubject && canvasTool !== "pan"
+                  ? "is-brushing"
+                  : hoveringCard
+                    ? "is-card-hover"
+                    : (design.bgType === "photo" && design.photoUrl ? "is-pannable" : "")
               }`}
               onPointerDown={onCanvasPointerDown}
               onPointerMove={onCanvasPointerMove}
               onPointerUp={onCanvasPointerUp}
               onPointerCancel={onCanvasPointerUp}
+              onPointerLeave={() => setHoveringCard(false)}
             >
               <canvas ref={canvasRef} className="cx-lshare-canvas" />
             </div>
@@ -638,7 +751,7 @@ function LyricShareStudio({
                     className={`cx-lshare-pill-btn ${canvasTool === "pan" ? "is-active" : ""}`}
                     onClick={() => setCanvasTool("pan")}
                   >
-                    <span>{tx("Geser Foto", "Pan")}</span>
+                    <span>{tx("Geser / Pilih Kartu", "Pan / Tap Card")}</span>
                   </button>
                   <button
                     type="button"
@@ -660,14 +773,111 @@ function LyricShareStudio({
                 </>
               )}
 
-              {!canBrushSubject && design.bgType === "photo" && design.photoUrl && (
-                <span className="cx-lshare-stage-hint">{tx("Geser foto untuk atur posisi", "Drag photo to reposition")}</span>
+              {segmenting && (
+                <span className="cx-lshare-stage-hint">{tx("Mendeteksi objek tengah…", "Detecting center subject…")}</span>
+              )}
+              {!segmenting && isPoster && canvasTool === "pan" && (
+                <span className="cx-lshare-stage-hint">{tx("Ketuk kartu lagu untuk ganti lagu", "Tap any song card to swap track")}</span>
               )}
             </div>
           </div>
 
           {/* Customizer Controls */}
           <div className="cx-lshare-panel">
+            {/* Inline Song Picker overlay when user taps any card in the preview */}
+            {isPoster && activeSlotIdx !== null && activeSlotData && (
+              <div className="cx-lshare-picker">
+                <div className="cx-lshare-picker-head">
+                  <span>{tx(`Ganti Lagu — Kartu ${activeSlotIdx + 1}`, `Swap Song — Card ${activeSlotIdx + 1}`)}</span>
+                  <button
+                    type="button"
+                    className="cx-lshare-close"
+                    style={{ width: 28, height: 28 }}
+                    onClick={() => setActiveSlotIdx(null)}
+                    aria-label={tx("Tutup pemilih lagu", "Close song picker")}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+
+                <div className="cx-lshare-picker-search">
+                  <Search size={14} />
+                  <input
+                    type="text"
+                    autoFocus
+                    value={searchQ}
+                    placeholder={tx("Cari lagu atau artis…", "Search song or artist…")}
+                    onChange={(e) => setSearchQ(e.target.value)}
+                  />
+                  {searchQ && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQ("")}
+                      style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0 }}
+                      aria-label={tx("Hapus pencarian", "Clear search")}
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="cx-lshare-picker-list cosmicx-scroll">
+                  {searching && (
+                    <span className="cx-lshare-stage-hint" style={{ padding: "6px 2px" }}>{tx("Mencari lagu…", "Searching…")}</span>
+                  )}
+                  {!searching && pickerTracks.length === 0 && (
+                    <span className="cx-lshare-stage-hint" style={{ padding: "6px 2px" }}>{tx("Lagu tidak ditemukan", "No songs found")}</span>
+                  )}
+                  {pickerTracks.map((pt, pi) => (
+                    <button
+                      key={`${pt.id || pt.videoId || pt.title}-${pi}`}
+                      type="button"
+                      className="cx-lshare-track-btn"
+                      onClick={() => {
+                        applyTrackToSlot(activeSlotIdx, pt);
+                        setActiveSlotIdx(null);
+                      }}
+                    >
+                      {pt.cover || pt.thumbnail ? (
+                        <img src={pt.cover || pt.thumbnail} alt="" />
+                      ) : (
+                        <div style={{ width: 38, height: 38, borderRadius: 7, background: "rgba(255,255,255,0.1)", flexShrink: 0 }} />
+                      )}
+                      <div className="cx-lshare-track-meta">
+                        <span className="t">{pt.title}</span>
+                        <span className="a">{pt.artist?.name || ""}</span>
+                      </div>
+                    </button>
+                  ))}
+
+                  <div className="cx-lshare-slot-card" style={{ marginTop: 8 }}>
+                    <div className="cx-lshare-slot-head">
+                      <span>{tx("Edit Manual Kartu Ini", "Edit Card Manually")}</span>
+                      <label className="cx-lshare-pill-btn" style={{ height: 24, padding: "0 8px", fontSize: 11 }}>
+                        <Upload size={11} />
+                        <span>{tx("Cover", "Cover")}</span>
+                        <input type="file" accept="image/*" hidden onChange={(e) => handleSlotCoverUpload(activeSlotIdx, e)} />
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      className="cx-lshare-input"
+                      value={activeSlotData.title || ""}
+                      placeholder={tx("Judul lagu", "Song title")}
+                      onChange={(e) => updatePosterSlot(activeSlotIdx, { title: e.target.value })}
+                    />
+                    <input
+                      type="text"
+                      className="cx-lshare-input"
+                      value={activeSlotData.artistName || ""}
+                      placeholder={tx("Nama artis", "Artist name")}
+                      onChange={(e) => updatePosterSlot(activeSlotIdx, { artistName: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="cx-lshare-tabs" role="tablist">
               <button type="button" className={`cx-lshare-tab ${tab === "lyrics" ? "is-active" : ""}`} onClick={() => setTab("lyrics")}>
                 <Type size={14} />
@@ -690,47 +900,27 @@ function LyricShareStudio({
                     <div className="cx-lshare-sec">
                       <div className="cx-lshare-label-row">
                         <span className="cx-lshare-label">{tx("Isi Kartu Poster", "Poster Cards")}</span>
-                        <span className="cx-lshare-val">{slotCount} {tx("kartu", "cards")}</span>
+                        <span className="cx-lshare-val">{tx("Klik kartu di preview / bawah", "Tap card in preview / below")}</span>
                       </div>
                       {Array.from({ length: slotCount }).map((_, idx) => {
                         const slot = design.posterCards[idx] || {};
                         return (
-                          <div key={idx} className="cx-lshare-slot-card">
-                            <div className="cx-lshare-slot-head">
-                              <span>{tx(`Kartu ${idx + 1}`, `Card ${idx + 1}`)}</span>
-                              <label className="cx-lshare-pill-btn" style={{ height: 24, padding: "0 8px", fontSize: 11 }}>
-                                <Upload size={11} />
-                                <span>{tx("Cover", "Cover")}</span>
-                                <input type="file" accept="image/*" hidden onChange={(e) => handleSlotCoverUpload(idx, e)} />
-                              </label>
-                            </div>
-                            {poolTracks.length > 1 && (
-                              <select
-                                className="cx-lshare-select"
-                                value=""
-                                onChange={(e) => handleSlotTrackPick(idx, e.target.value)}
-                              >
-                                <option value="">{tx("Pilih dari antrean / riwayat…", "Pick from queue / history…")}</option>
-                                {poolTracks.map((pt, pi) => (
-                                  <option key={pi} value={String(pi)}>{pt.title} — {pt.artist?.name || ""}</option>
-                                ))}
-                              </select>
+                          <button
+                            key={idx}
+                            type="button"
+                            className="cx-lshare-track-btn"
+                            onClick={() => { setActiveSlotIdx(idx); setSearchQ(""); setSearchResults([]); }}
+                          >
+                            {slot.cover ? (
+                              <img src={slot.cover} alt="" />
+                            ) : (
+                              <div style={{ width: 38, height: 38, borderRadius: 7, background: "rgba(255,255,255,0.1)", flexShrink: 0 }} />
                             )}
-                            <input
-                              type="text"
-                              className="cx-lshare-input"
-                              value={slot.title || ""}
-                              placeholder={tx("Judul lagu", "Song title")}
-                              onChange={(e) => updatePosterSlot(idx, { title: e.target.value })}
-                            />
-                            <input
-                              type="text"
-                              className="cx-lshare-input"
-                              value={slot.artistName || ""}
-                              placeholder={tx("Nama artis", "Artist name")}
-                              onChange={(e) => updatePosterSlot(idx, { artistName: e.target.value })}
-                            />
-                          </div>
+                            <div className="cx-lshare-track-meta">
+                              <span className="t">{tx(`Kartu ${idx + 1}`, `Card ${idx + 1}`)} · {slot.title || "Untitled"}</span>
+                              <span className="a">{slot.artistName || tx("Ketuk untuk pilih lagu", "Tap to choose song")}</span>
+                            </div>
+                          </button>
                         );
                       })}
                       <button
@@ -797,7 +987,7 @@ function LyricShareStudio({
                     <div className="cx-lshare-grid-btns">
                       {[
                         ["photo", tx("Foto Sendiri", "Custom Photo")],
-                        ["cover", tx("Blur Cover", "Cover Blur")],
+                        ["cover", tx("Thumbnail Lagu", "Song Cover")],
                         ["mesh", tx("Mesh Warna", "Color Mesh")],
                         ["gradient", tx("Gradien", "Gradient")],
                         ["solid", tx("Polos", "Solid")],
@@ -809,7 +999,7 @@ function LyricShareStudio({
                           onClick={() => setDesign((d) => ({
                             ...d,
                             bgType: id,
-                            bgBlur: id === "cover" ? Math.max(24, d.bgBlur || 40) : (id === "photo" ? 0 : d.bgBlur),
+                            bgBlur: id === "photo" ? 0 : d.bgBlur,
                           }))}
                         >
                           {label}
@@ -824,6 +1014,12 @@ function LyricShareStudio({
                       <span>{design.photoUrl ? tx("Ganti Foto Latar…", "Replace Background Photo…") : tx("Upload Foto untuk Poster / Lirik…", "Upload Photo for Poster / Lyrics…")}</span>
                       <input type="file" accept="image/*" hidden onChange={handlePhotoUpload} />
                     </label>
+
+                    <button type="button" className="cx-lshare-opt" onClick={resetBackgroundToThumbnail}>
+                      <RotateCcw size={13} />
+                      <span>{tx("Reset Background ke Thumbnail Lagu", "Reset Background to Song Thumbnail")}</span>
+                    </button>
+
                     {design.bgType === "photo" && design.photoUrl && (
                       <>
                         {isPoster && (
@@ -840,7 +1036,9 @@ function LyricShareStudio({
                               <>
                                 <div className="cx-lshare-label-row">
                                   <span className="cx-lshare-label">{tx("Sensitivitas Potong", "Cutout Sensitivity")}</span>
-                                  <span className="cx-lshare-val">{design.subjectSensitivity}%</span>
+                                  <span className="cx-lshare-val">
+                                    {segmenting ? tx("Mendeteksi…", "Detecting…") : `${design.subjectSensitivity}%`}
+                                  </span>
                                 </div>
                                 <input
                                   type="range" min="10" max="90" step="2"

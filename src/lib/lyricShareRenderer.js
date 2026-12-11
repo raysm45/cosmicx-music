@@ -5,6 +5,9 @@ import { Api } from "./api.js";
 import { cleanTrackTitleForLyrics, formatTime, hashStr } from "./utils.js";
 import { extractFluidColors, getCachedFluidColors } from "./FluidBackground.jsx";
 import { encodeAnimatedPng } from "./apngEncoder.js";
+import { computeSubjectConfidenceMap, renderSubjectFromConfidence } from "./subjectSegmenter.js";
+
+export { computeSubjectConfidenceMap, renderSubjectFromConfidence };
 
 export const ASPECT_RATIOS = {
   "9:16": { id: "9:16", w: 1080, h: 1920, liveW: 540, label: "9:16" },
@@ -258,335 +261,6 @@ export async function resolveTrackLyrics(track) {
   } catch {}
 
   return [];
-}
-
-/**
- * Extracts a center foreground subject cutout canvas (person/object in the middle)
- * using perceptual color distance from border background prototypes + edge-aware flood fill
- * + morphological cleanup + optional user touch-up mask overlay.
- */
-export function buildCenterSubjectCanvas(photoImg, { sensitivity = 50, customMaskCanvas = null } = {}) {
-  if (!photoImg) return null;
-  const iw = photoImg.naturalWidth || photoImg.width || 0;
-  const ih = photoImg.naturalHeight || photoImg.height || 0;
-  if (!iw || !ih) return null;
-
-  // Fast segmentation working size
-  const maxWork = 220;
-  const scale = Math.min(1, maxWork / Math.max(iw, ih));
-  const mw = Math.max(32, Math.round(iw * scale));
-  const mh = Math.max(32, Math.round(ih * scale));
-
-  const work = document.createElement("canvas");
-  work.width = mw;
-  work.height = mh;
-  const wctx = work.getContext("2d", { willReadFrequently: true });
-  wctx.drawImage(photoImg, 0, 0, mw, mh);
-  const rgba = wctx.getImageData(0, 0, mw, mh).data;
-
-  // Fast perceptual YCbCr-like coordinates per pixel for accurate background distance
-  const N = mw * mh;
-  const c0 = new Float32Array(N);
-  const c1 = new Float32Array(N);
-  const c2 = new Float32Array(N);
-  let hasRealAlpha = false;
-  for (let i = 0, p = 0; i < N; i++, p += 4) {
-    const r = rgba[p];
-    const g = rgba[p + 1];
-    const b = rgba[p + 2];
-    if (rgba[p + 3] < 240) hasRealAlpha = true;
-    c0[i] = 0.299 * r + 0.587 * g + 0.114 * b;
-    c1[i] = (b - c0[i]) * 0.565 + 128;
-    c2[i] = (r - c0[i]) * 0.713 + 128;
-  }
-
-  // If the user uploaded an already-transparent PNG cutout, respect its alpha directly!
-  if (hasRealAlpha && !customMaskCanvas) {
-    const out = document.createElement("canvas");
-    const outMax = 1080;
-    const oScale = Math.min(1, outMax / Math.max(iw, ih));
-    out.width = Math.max(1, Math.round(iw * oScale));
-    out.height = Math.max(1, Math.round(ih * oScale));
-    out.getContext("2d").drawImage(photoImg, 0, 0, out.width, out.height);
-    return out;
-  }
-
-  // 1. Sample background pixels along outer left, right, and top strips (skip bottom center where legs/body touch)
-  const borderSamples = [];
-  for (let y = 0; y < mh; y++) {
-    for (let x = 0; x < mw; x++) {
-      const rx = x / mw;
-      const ry = y / mh;
-      const isLeft = rx < 0.12;
-      const isRight = rx > 0.88;
-      const isTop = ry < 0.10;
-      const isBottomCorner = ry > 0.90 && (rx < 0.18 || rx > 0.82);
-      if ((isLeft || isRight || isTop || isBottomCorner) && ((x + y) % 2 === 0)) {
-        const idx = y * mw + x;
-        borderSamples.push([c0[idx], c1[idx], c2[idx]]);
-      }
-    }
-  }
-
-  // Build 12 representative border background clusters via farthest-point seeding + 3 k-means steps
-  const K = Math.min(12, Math.max(1, borderSamples.length));
-  const centers = [borderSamples[0] ? borderSamples[0].slice() : [128, 128, 128]];
-  for (let k = 1; k < K; k++) {
-    let bestIdx = 0;
-    let bestD = -1;
-    for (let s = 0; s < borderSamples.length; s += 2) {
-      const sp = borderSamples[s];
-      let minD = Infinity;
-      for (let j = 0; j < centers.length; j++) {
-        const d0 = sp[0] - centers[j][0];
-        const d1 = sp[1] - centers[j][1];
-        const d2 = sp[2] - centers[j][2];
-        const d = d0 * d0 * 0.65 + d1 * d1 * 1.4 + d2 * d2 * 1.4;
-        if (d < minD) minD = d;
-      }
-      if (minD > bestD) { bestD = minD; bestIdx = s; }
-    }
-    centers.push(borderSamples[bestIdx].slice());
-  }
-
-  for (let iter = 0; iter < 3; iter++) {
-    const sum0 = new Float64Array(K);
-    const sum1 = new Float64Array(K);
-    const sum2 = new Float64Array(K);
-    const cnt = new Uint32Array(K);
-    for (let s = 0; s < borderSamples.length; s++) {
-      const sp = borderSamples[s];
-      let best = 0;
-      let bestD = Infinity;
-      for (let j = 0; j < K; j++) {
-        const d0 = sp[0] - centers[j][0];
-        const d1 = sp[1] - centers[j][1];
-        const d2 = sp[2] - centers[j][2];
-        const d = d0 * d0 * 0.65 + d1 * d1 * 1.4 + d2 * d2 * 1.4;
-        if (d < bestD) { bestD = d; best = j; }
-      }
-      sum0[best] += sp[0];
-      sum1[best] += sp[1];
-      sum2[best] += sp[2];
-      cnt[best]++;
-    }
-    for (let j = 0; j < K; j++) {
-      if (cnt[j] > 0) {
-        centers[j][0] = sum0[j] / cnt[j];
-        centers[j][1] = sum1[j] / cnt[j];
-        centers[j][2] = sum2[j] / cnt[j];
-      }
-    }
-  }
-
-  // 2. Compute per-pixel distance to nearest background cluster & local color gradient
-  const distBg = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    const v0 = c0[i], v1 = c1[i], v2 = c2[i];
-    let minD = Infinity;
-    for (let j = 0; j < K; j++) {
-      const d0 = v0 - centers[j][0];
-      const d1 = v1 - centers[j][1];
-      const d2 = v2 - centers[j][2];
-      const d = d0 * d0 * 0.65 + d1 * d1 * 1.45 + d2 * d2 * 1.45;
-      if (d < minD) minD = d;
-    }
-    distBg[i] = Math.sqrt(minD);
-  }
-
-  // Map sensitivity (0..100, default 50) -> flood-fill background acceptance threshold
-  const sens = Math.max(0, Math.min(100, sensitivity));
-  const baseBgThresh = 18 + (sens / 100) * 52; // ~44 at default 50
-  const baseStepThresh = 11 + (sens / 100) * 26; // ~24 at default 50
-
-  // 3. Edge-aware flood fill from left, right, top edges + bottom corners
-  const isBg = new Uint8Array(N);
-  const queue = new Int32Array(N);
-  let qHead = 0;
-  let qTail = 0;
-
-  const seedPixel = (x, y) => {
-    const idx = y * mw + x;
-    if (isBg[idx]) return;
-    isBg[idx] = 1;
-    queue[qTail++] = idx;
-  };
-
-  for (let y = 0; y < mh; y++) {
-    seedPixel(0, y);
-    seedPixel(mw - 1, y);
-  }
-  for (let x = 0; x < mw; x++) {
-    seedPixel(x, 0);
-    if (x < mw * 0.18 || x > mw * 0.82) seedPixel(x, mh - 1);
-  }
-
-  const dx4 = [-1, 1, 0, 0];
-  const dy4 = [0, 0, -1, 1];
-
-  while (qHead < qTail) {
-    const cur = queue[qHead++];
-    const cx = cur % mw;
-    const cy = (cur - cx) / mw;
-    const cur0 = c0[cur], cur1 = c1[cur], cur2 = c2[cur];
-
-    for (let d = 0; d < 4; d++) {
-      const nx = cx + dx4[d];
-      const ny = cy + dy4[d];
-      if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
-      const nIdx = ny * mw + nx;
-      if (isBg[nIdx]) continue;
-
-      // Protect central subject region slightly more than outer margins
-      const rx = nx / mw;
-      const ry = ny / mh;
-      const centerDistX = Math.abs(rx - 0.5) * 2; // 0 at center, 1 at edge
-      const inCenterColumn = centerDistX < 0.44 && ry > 0.16 && ry < 0.96;
-      const regionMult = inCenterColumn ? 0.68 : (centerDistX < 0.65 ? 0.88 : 1.15);
-
-      const s0 = c0[nIdx] - cur0;
-      const s1 = c1[nIdx] - cur1;
-      const s2 = c2[nIdx] - cur2;
-      const stepDiff = Math.sqrt(s0 * s0 * 0.65 + s1 * s1 * 1.45 + s2 * s2 * 1.45);
-
-      const bgD = distBg[nIdx];
-      const canFlow =
-        (bgD < baseBgThresh * regionMult && stepDiff < baseStepThresh * 1.35) ||
-        (bgD < baseBgThresh * 0.52 * regionMult) ||
-        (stepDiff < baseStepThresh * 0.48 && bgD < baseBgThresh * 1.25 * regionMult);
-
-      if (canFlow) {
-        isBg[nIdx] = 1;
-        queue[qTail++] = nIdx;
-      }
-    }
-  }
-
-  // Convert to foreground mask (1 = subject, 0 = background), exclude outer 4% border strips so cards at edges stay clean
-  let fg = new Uint8Array(N);
-  for (let y = 0; y < mh; y++) {
-    const ry = y / mh;
-    for (let x = 0; x < mw; x++) {
-      const rx = x / mw;
-      const idx = y * mw + x;
-      if (isBg[idx]) {
-        fg[idx] = 0;
-      } else if (rx < 0.05 || rx > 0.95 || ry < 0.04) {
-        fg[idx] = 0;
-      } else {
-        fg[idx] = 1;
-      }
-    }
-  }
-
-  // Keep only connected components that touch the central corridor (drops stray wall specks behind cards)
-  const visited = new Uint8Array(N);
-  const kept = new Uint8Array(N);
-  const compQueue = new Int32Array(N);
-  for (let i = 0; i < N; i++) {
-    if (!fg[i] || visited[i]) continue;
-    let ch = 0;
-    let ct = 0;
-    compQueue[ct++] = i;
-    visited[i] = 1;
-    let touchesCenter = false;
-    while (ch < ct) {
-      const p = compQueue[ch++];
-      const px = p % mw;
-      const py = (p - px) / mw;
-      const rx = px / mw;
-      const ry = py / mh;
-      if (rx >= 0.30 && rx <= 0.70 && ry >= 0.16 && ry <= 0.94) touchesCenter = true;
-      for (let d = 0; d < 4; d++) {
-        const nx = px + dx4[d];
-        const ny = py + dy4[d];
-        if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
-        const nIdx = ny * mw + nx;
-        if (fg[nIdx] && !visited[nIdx]) {
-          visited[nIdx] = 1;
-          compQueue[ct++] = nIdx;
-        }
-      }
-    }
-    if (touchesCenter && ct > N * 0.015) {
-      for (let k = 0; k < ct; k++) kept[compQueue[k]] = 1;
-    }
-  }
-  fg = kept;
-
-  // 1-pass majority smoothing (morphological close + denoise)
-  const smooth = new Uint8Array(N);
-  for (let y = 1; y < mh - 1; y++) {
-    for (let x = 1; x < mw - 1; x++) {
-      const idx = y * mw + x;
-      let sum = 0;
-      for (let oy = -1; oy <= 1; oy++) {
-        for (let ox = -1; ox <= 1; ox++) {
-          sum += fg[(y + oy) * mw + (x + ox)];
-        }
-      }
-      smooth[idx] = sum >= 5 ? 1 : 0;
-    }
-  }
-
-  // Build alpha mask canvas
-  const maskCanvas = document.createElement("canvas");
-  maskCanvas.width = mw;
-  maskCanvas.height = mh;
-  const mctx = maskCanvas.getContext("2d");
-  const maskImg = mctx.createImageData(mw, mh);
-  for (let i = 0, p = 0; i < N; i++, p += 4) {
-    const a = smooth[i] ? 255 : 0;
-    maskImg.data[p] = 255;
-    maskImg.data[p + 1] = 255;
-    maskImg.data[p + 2] = 255;
-    maskImg.data[p + 3] = a;
-  }
-  mctx.putImageData(maskImg, 0, 0);
-
-  // Merge user manual touch-up mask (if painted in Brush mode: white adds subject, black erases subject)
-  if (customMaskCanvas) {
-    const cmCtx = customMaskCanvas.getContext("2d", { willReadFrequently: true });
-    const tmp = document.createElement("canvas");
-    tmp.width = mw;
-    tmp.height = mh;
-    const tctx = tmp.getContext("2d", { willReadFrequently: true });
-    tctx.drawImage(customMaskCanvas, 0, 0, mw, mh);
-    const brushData = tctx.getImageData(0, 0, mw, mh).data;
-    const curMask = mctx.getImageData(0, 0, mw, mh);
-    for (let p = 0; p < curMask.data.length; p += 4) {
-      const ba = brushData[p + 3];
-      if (ba > 20) {
-        // Green/white paint = force front (alpha 255), red/dark paint = force back (alpha 0)
-        const isFront = brushData[p + 1] > 128;
-        curMask.data[p + 3] = isFront ? 255 : 0;
-      }
-    }
-    mctx.putImageData(curMask, 0, 0);
-    void cmCtx;
-  }
-
-  // Render full-resolution soft-feathered foreground cutout
-  const outMax = 1080;
-  const outScale = Math.min(1, outMax / Math.max(iw, ih));
-  const ow = Math.max(1, Math.round(iw * outScale));
-  const oh = Math.max(1, Math.round(ih * outScale));
-
-  const out = document.createElement("canvas");
-  out.width = ow;
-  out.height = oh;
-  const octx = out.getContext("2d");
-
-  octx.save();
-  octx.filter = "blur(2px)";
-  octx.drawImage(maskCanvas, 0, 0, ow, oh);
-  octx.restore();
-
-  octx.globalCompositeOperation = "source-in";
-  octx.drawImage(photoImg, 0, 0, ow, oh);
-  octx.globalCompositeOperation = "source-over";
-
-  return out;
 }
 
 function roundRectPath(ctx, x, y, w, h, r) {
@@ -934,34 +608,76 @@ function paintMiniPlayerCard({ cardCanvas, track, coverImg, cardTheme, accentCol
   ctx.restore();
 }
 
-function project3DPoint(lx, ly, w, h, cx, cy, rx, ry, rz, scale, dz = 0, focal = 1100) {
-  let x = lx - w / 2;
-  let y = ly - h / 2;
-  let z = 0;
-
-  // Rotate Z
+function rotate3DVec(x, y, z, rx, ry, rz) {
   const cz = Math.cos(rz), sz = Math.sin(rz);
   let x1 = x * cz - y * sz;
   let y1 = x * sz + y * cz;
   x = x1;
   y = y1;
 
-  // Rotate Y
   const cyA = Math.cos(ry), syA = Math.sin(ry);
   x1 = x * cyA + z * syA;
   let z1 = -x * syA + z * cyA;
   x = x1;
   z = z1;
 
-  // Rotate X
   const cxA = Math.cos(rx), sxA = Math.sin(rx);
   y1 = y * cxA - z * sxA;
   z1 = y * sxA + z * cxA;
-  y = y1;
-  z = z1 + dz;
+  return [x, y1, z1];
+}
 
+function project3DPoint(lx, ly, lz, w, h, cx, cy, rx, ry, rz, scale, dz = 0, focal = 1050) {
+  const [x, y, zRot] = rotate3DVec(lx - w / 2, ly - h / 2, lz, rx, ry, rz);
+  const z = zRot + dz;
   const p = focal / Math.max(220, focal + z);
-  return [cx + x * scale * p, cy + y * scale * p];
+  return [cx + x * scale * p, cy + y * scale * p, z];
+}
+
+const PERIMETER_CACHE = new Map();
+function getRoundedPerimeter(w, h, r = 42, steps = 7) {
+  const key = `${w}x${h}:${r}:${steps}`;
+  if (PERIMETER_CACHE.has(key)) return PERIMETER_CACHE.get(key);
+  const pts = [];
+  const corners = [
+    { cx: w - r, cy: r, a0: -Math.PI / 2, a1: 0 },
+    { cx: w - r, cy: h - r, a0: 0, a1: Math.PI / 2 },
+    { cx: r, cy: h - r, a0: Math.PI / 2, a1: Math.PI },
+    { cx: r, cy: r, a0: Math.PI, a1: Math.PI * 1.5 },
+  ];
+  for (const c of corners) {
+    for (let i = 0; i <= steps; i++) {
+      const a = c.a0 + ((c.a1 - c.a0) * i) / steps;
+      pts.push({
+        x: c.cx + Math.cos(a) * r,
+        y: c.cy + Math.sin(a) * r,
+        nx: Math.cos(a),
+        ny: Math.sin(a),
+      });
+    }
+  }
+  PERIMETER_CACHE.set(key, pts);
+  return pts;
+}
+
+export function hitTestPosterCard(px, py, hitPolys) {
+  if (!Array.isArray(hitPolys)) return -1;
+  const inside = (x, y, poly) => {
+    if (!poly || poly.length < 3) return false;
+    let odd = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1];
+      const xj = poly[j][0], yj = poly[j][1];
+      if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / ((yj - yi) || 1e-6) + xi)) {
+        odd = !odd;
+      }
+    }
+    return odd;
+  };
+  for (let i = hitPolys.length - 1; i >= 0; i--) {
+    if (inside(px, py, hitPolys[i])) return i;
+  }
+  return -1;
 }
 
 function drawTexturedTriangle(ctx, img, sx0, sy0, sx1, sy1, sx2, sy2, dx0, dy0, dx1, dy1, dx2, dy2) {
@@ -1000,35 +716,92 @@ function drawTexturedTriangle(ctx, img, sx0, sy0, sx1, sy1, sx2, sy2, dx0, dy0, 
 }
 
 /**
- * Projects an offscreen card canvas in 3D perspective onto main canvas and returns projected corner positions for sparkles.
+ * Projects an offscreen card canvas as a real extruded 3D glass slab with rounded side thickness,
+ * directional bevel lighting, drop shadow, and specular sheen.
  */
-function drawProjected3DCard(ctx, cardCanvas, { cx, cy, rx, ry, rz, scale, dz = 0, shadowLift = 0, sheenPhase }) {
+function drawProjected3DCard(ctx, cardCanvas, {
+  cx, cy, rx, ry, rz, scale, dz = 0, shadowLift = 0, sheenPhase,
+  cardTheme = "glass-dark", depth = 30, isSelected = false,
+}) {
   const w = cardCanvas.width;
   const h = cardCanvas.height;
-  const proj = (lx, ly) => project3DPoint(lx, ly, w, h, cx, cy, rx, ry, rz, scale, dz);
+  const proj = (lx, ly, lz = 0) => project3DPoint(lx, ly, lz, w, h, cx, cy, rx, ry, rz, scale, dz);
 
-  const tl = proj(0, 0);
-  const tr = proj(w, 0);
-  const br = proj(w, h);
-  const bl = proj(0, h);
+  const tl = proj(0, 0, 0);
+  const tr = proj(w, 0, 0);
+  const br = proj(w, h, 0);
+  const bl = proj(0, h, 0);
 
-  // Soft depth-reactive drop shadow
+  const perim = getRoundedPerimeter(w, h, 42, 7);
+  const frontPts = perim.map((pt) => proj(pt.x, pt.y, 0));
+  const backPts = perim.map((pt) => proj(pt.x, pt.y, depth));
+
+  // 1. Soft depth-reactive drop shadow cast from back face
   ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.56)";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.62)";
   ctx.shadowBlur = (38 + shadowLift * 14) * scale;
-  ctx.shadowOffsetX = Math.sin(ry) * 20 * scale;
+  ctx.shadowOffsetX = Math.sin(ry) * 22 * scale;
   ctx.shadowOffsetY = (20 + shadowLift * 12) * scale;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+  ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
   ctx.beginPath();
-  ctx.moveTo(tl[0], tl[1]);
-  ctx.lineTo(tr[0], tr[1]);
-  ctx.lineTo(br[0], br[1]);
-  ctx.lineTo(bl[0], bl[1]);
+  ctx.moveTo(backPts[0][0], backPts[0][1]);
+  for (let i = 1; i < backPts.length; i++) ctx.lineTo(backPts[i][0], backPts[i][1]);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
 
-  // Subdivided 10x10 perspective mesh
+  // 2. Solid extruded 3D side walls (painter's sorted back-to-front by rotated Z)
+  const isLight = cardTheme === "glass-light" || cardTheme === "paper";
+  const isMidnight = cardTheme === "midnight";
+  const sideQuads = [];
+  const count = perim.length;
+  for (let i = 0; i < count; i++) {
+    const j = (i + 1) % count;
+    const f0 = frontPts[i], f1 = frontPts[j];
+    const b0 = backPts[i], b1 = backPts[j];
+    const avgZ = (f0[2] + f1[2] + b0[2] + b1[2]) * 0.25;
+    const nx = (perim[i].nx + perim[j].nx) * 0.5;
+    const ny = (perim[i].ny + perim[j].ny) * 0.5;
+    const [rnx, rny, rnz] = rotate3DVec(nx, ny, 0, rx, ry, rz);
+    // Directional light from top-left-front (-0.42, -0.62, -0.66)
+    const diff = Math.max(0, Math.min(1, 0.42 + (rnx * -0.42 + rny * -0.62 + rnz * -0.66) * 0.68));
+    sideQuads.push({ f0, f1, b0, b1, avgZ, diff });
+  }
+  sideQuads.sort((a, b) => b.avgZ - a.avgZ);
+
+  ctx.save();
+  for (let q = 0; q < sideQuads.length; q++) {
+    const { f0, f1, b0, b1, diff } = sideQuads[q];
+    let rCol, gCol, bCol;
+    if (isLight) {
+      rCol = Math.round(140 + diff * 102);
+      gCol = Math.round(145 + diff * 100);
+      bCol = Math.round(158 + diff * 94);
+    } else if (isMidnight) {
+      rCol = Math.round(24 + diff * 72);
+      gCol = Math.round(34 + diff * 86);
+      bCol = Math.round(62 + diff * 116);
+    } else {
+      rCol = Math.round(26 + diff * 92);
+      gCol = Math.round(30 + diff * 96);
+      bCol = Math.round(38 + diff * 108);
+    }
+    const col = `rgb(${rCol}, ${gCol}, ${bCol})`;
+    ctx.fillStyle = col;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(f0[0], f0[1]);
+    ctx.lineTo(f1[0], f1[1]);
+    ctx.lineTo(b1[0], b1[1]);
+    ctx.lineTo(b0[0], b0[1]);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 3. Front textured face (subdivided 10x10 perspective mesh at z = 0)
   const cols = 10;
   const rows = 10;
   const pts = [];
@@ -1037,7 +810,7 @@ function drawProjected3DCard(ctx, cardCanvas, { cx, cy, rx, ry, rz, scale, dz = 
     const sy = (r / rows) * h;
     for (let c = 0; c <= cols; c++) {
       const sx = (c / cols) * w;
-      const [dx, dy] = proj(sx, sy);
+      const [dx, dy] = proj(sx, sy, 0);
       rowPts.push({ sx, sy, dx, dy });
     }
     pts.push(rowPts);
@@ -1054,14 +827,12 @@ function drawProjected3DCard(ctx, cardCanvas, { cx, cy, rx, ry, rz, scale, dz = 
     }
   }
 
-  // Animated diagonal glass sheen
+  // 4. Animated diagonal glass sheen clipped to front rounded perimeter
   if (sheenPhase != null) {
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(tl[0], tl[1]);
-    ctx.lineTo(tr[0], tr[1]);
-    ctx.lineTo(br[0], br[1]);
-    ctx.lineTo(bl[0], bl[1]);
+    ctx.moveTo(frontPts[0][0], frontPts[0][1]);
+    for (let i = 1; i < frontPts.length; i++) ctx.lineTo(frontPts[i][0], frontPts[i][1]);
     ctx.closePath();
     ctx.clip();
 
@@ -1073,16 +844,34 @@ function drawProjected3DCard(ctx, cardCanvas, { cx, cy, rx, ry, rz, scale, dz = 
     const sx = minX + (maxX - minX) * sweep;
     const g = ctx.createLinearGradient(sx - 130, minY, sx + 130, maxY);
     g.addColorStop(0, "rgba(255,255,255,0)");
-    g.addColorStop(0.5, "rgba(255,255,255,0.13)");
+    g.addColorStop(0.5, "rgba(255,255,255,0.14)");
     g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g;
     ctx.fillRect(minX - 40, minY - 40, (maxX - minX) + 80, (maxY - minY) + 80);
     ctx.restore();
   }
 
+  // 5. Crisp specular bevel outline on front edge (and glow ring when selected for song swap)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(frontPts[0][0], frontPts[0][1]);
+  for (let i = 1; i < frontPts.length; i++) ctx.lineTo(frontPts[i][0], frontPts[i][1]);
+  ctx.closePath();
+  ctx.strokeStyle = isSelected
+    ? "rgba(255, 255, 255, 0.92)"
+    : (isLight ? "rgba(255,255,255,0.75)" : "rgba(255,255,255,0.34)");
+  ctx.lineWidth = (isSelected ? 4.5 : 2.2) * scale;
+  if (isSelected) {
+    ctx.shadowColor = "rgba(255,255,255,0.65)";
+    ctx.shadowBlur = 16 * scale;
+  }
+  ctx.stroke();
+  ctx.restore();
+
   return {
-    c1: proj(16, 16),
-    c2: proj(w - 16, 16),
+    c1: proj(16, 16, 0),
+    c2: proj(w - 16, 16, 0),
+    hitPoly: [tl, tr, br, bl],
     scale,
   };
 }
@@ -1102,9 +891,9 @@ function drawBackgroundLayer(ctx, w, h, state, assets, phase, allowMotion) {
     drawImageCover(ctx, assets.photoImg, -20, -20, w + 40, h + 40, (photoZoom || 1) * breathe, photoPanX || 0, photoPanY || 0);
     ctx.filter = "none";
   } else if (bgType === "cover" && assets.coverImg) {
-    const blurAmt = Math.max(12, bgBlur || 42) * (w / 1080);
-    ctx.filter = `blur(${Math.round(blurAmt)}px) saturate(1.28)`;
-    drawImageCover(ctx, assets.coverImg, -40, -40, w + 80, h + 80, 1.06 * breathe, 0, 0);
+    const blurAmt = Math.max(0, bgBlur ?? 40) * (w / 1080);
+    if (blurAmt > 0.5) ctx.filter = `blur(${Math.round(blurAmt)}px) saturate(1.25)`;
+    drawImageCover(ctx, assets.coverImg, -40, -40, w + 80, h + 80, (blurAmt > 0.5 ? 1.06 : 1.0) * breathe, 0, 0);
     ctx.filter = "none";
   } else if (bgType === "mesh") {
     const pal = assets.palette && assets.palette.length >= 3 ? assets.palette : defaultPaletteFromSeed(state.trackTitle);
@@ -1256,6 +1045,7 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
     const spreadFactor = (state.posterSpread ?? 100) / 100;
 
     if (!assets.cardCanvases) assets.cardCanvases = [];
+    assets.cardHitPolys = [];
     const sparkleAnchors = [];
 
     slots.forEach((slot, idx) => {
@@ -1300,7 +1090,11 @@ export function renderShareFrame(canvas, state, assets, phase = 0) {
         dz: m.dz,
         shadowLift: m.shadowLift,
         sheenPhase: state.animMotion !== "still" ? (phase + slot.phase) % 1 : null,
+        cardTheme: state.cardTheme || "glass-dark",
+        depth: 30,
+        isSelected: state.selectedSlotIdx === idx,
       });
+      assets.cardHitPolys[idx] = corners.hitPoly;
       sparkleAnchors.push({ ...corners, slotPhase: slot.phase, beat: m.beat });
     });
 
@@ -1558,13 +1352,14 @@ async function prepareRenderAssets(state, customMaskCanvas = null) {
 
   let subjectCanvas = null;
   if (state.mode === "poster" && state.bgType === "photo" && photoImg && state.posterSubjectFront !== false) {
-    subjectCanvas = buildCenterSubjectCanvas(photoImg, {
+    const confMap = await computeSubjectConfidenceMap(photoImg);
+    subjectCanvas = renderSubjectFromConfidence(photoImg, confMap, {
       sensitivity: state.subjectSensitivity ?? 50,
       customMaskCanvas,
     });
   }
 
-  return { coverImg, photoImg, palette, posterCoverImgs, subjectCanvas, cardCanvases: [] };
+  return { coverImg, photoImg, palette, posterCoverImgs, subjectCanvas, cardCanvases: [], cardHitPolys: [] };
 }
 
 function slugFile(str) {
