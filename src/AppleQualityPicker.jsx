@@ -244,7 +244,7 @@ export function AppleQualityPicker({ track, catalog, tx, variant = "desktop" }) 
 
   // Exact same SVG displacement-refraction Liquid Glass engine as desktop PlayerBar (.cosmicx-player).
   useEffect(() => {
-    if (!open || !refract) { setLg("off"); return undefined; }
+    if (!open || !refract || (!isMobile && !pos)) { setLg("off"); return undefined; }
     const el = popRef.current;
     if (!el) { setLg("off"); return undefined; }
     let tm = 0;
@@ -269,7 +269,7 @@ export function AppleQualityPicker({ track, catalog, tx, variant = "desktop" }) 
       clearTimeout(tm);
       if (ro) ro.disconnect();
     };
-  }, [open, refract, qualities.length, activeItem?.id, pos?.width]);
+  }, [open, refract, isMobile, qualities.length, activeItem?.id, pos?.width, pos?.top]);
 
   useEffect(() => {
     if (!open) return undefined;

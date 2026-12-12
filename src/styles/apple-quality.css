@@ -32,7 +32,7 @@
 
 /* Liquid Glass surface matching .cosmicx-player desktop control */
 .npd-qpop{
-  --lg-blur: 24px;
+  --lg-blur: 26px;
   --lg-sat: 190%;
   position: fixed; z-index: 2600;
   max-height: min(640px, calc(100vh - 28px));
@@ -40,33 +40,37 @@
   padding: 16px 14px 12px;
   border-radius: 26px;
   border: 0;
-  background: rgba(16, 16, 20, .24);
+  background: rgba(18, 18, 22, .36);
   box-shadow:
     0 1px 14px rgba(0, 0, 0, .20),
     0 1px 4px rgba(0, 0, 0, .11),
-    0 24px 64px rgba(0, 0, 0, .42);
+    0 24px 64px rgba(0, 0, 0, .44),
+    inset 0 0 0 1px rgba(255, 255, 255, .12);
   overflow: hidden;
   isolation: isolate;
   transform: translateZ(0);
   color: #fff; color-scheme: dark; font-family: var(--font-body);
-  transform-origin: 50% 85%;
-  animation: npd-qpop-in .28s cubic-bezier(.2, 1.2, .34, 1) backwards;
+  animation: npd-qfade-in .18s ease backwards;
 }
-.npd-qpop.lg-ready{
+:root .npd-qpop.lg-ready,
+:root[data-glass] .npd-qpop.lg-ready{
   --lg-blur: 0px;
   --lg-sat: 100%;
-  background: rgba(16, 16, 20, .18);
+  background: rgba(18, 18, 22, .28);
 }
-.npd-qpop.lg-ready .lg-warp{
+:root .npd-qpop.lg-ready .lg-warp,
+:root[data-glass] .npd-qpop.lg-ready .lg-warp{
   backdrop-filter: url(#lg-qpop);
   -webkit-backdrop-filter: url(#lg-qpop);
   filter: none;
 }
-:root .npd-qpop:not(.lg-ready) .lg-warp{
+:root .npd-qpop:not(.lg-ready) .lg-warp,
+:root[data-glass] .npd-qpop:not(.lg-ready) .lg-warp{
   backdrop-filter: blur(26px) saturate(190%);
   -webkit-backdrop-filter: blur(26px) saturate(190%);
 }
-.npd-qpop.lg-ready > .lg-rim{ display: none; }
+:root .npd-qpop.lg-ready > .lg-rim,
+:root[data-glass] .npd-qpop.lg-ready > .lg-rim{ display: none; }
 
 /* Mobile centered sheet layout */
 .npd-qpop.is-mobile{
@@ -75,16 +79,7 @@
   max-height: min(76dvh, 580px);
   border-radius: 28px;
   transform: translate3d(-50%, -50%, 0);
-  transform-origin: 50% 50%;
-  animation: npd-qpop-mob-in .28s cubic-bezier(.2, 1.18, .34, 1) backwards;
-}
-@keyframes npd-qpop-in{
-  from{ opacity: 0; transform: translate3d(0, 10px, 0) scale(.93); }
-  to{ opacity: 1; transform: translateZ(0); }
-}
-@keyframes npd-qpop-mob-in{
-  from{ opacity: 0; transform: translate3d(-50%, -46%, 0) scale(.93); }
-  to{ opacity: 1; transform: translate3d(-50%, -50%, 0); }
+  animation: npd-qfade-in .18s ease backwards;
 }
 @media (prefers-reduced-motion: reduce){
   .npd-qpop, .npd-qpop.is-mobile, .npd-qpop-backdrop{ animation: none; }
