@@ -70,7 +70,7 @@ export default function CosmicLoader({ size = 48, color = "var(--accent-strong)"
       ref={wrapRef}
       className={`cosmicx-starloader cx-loader ${ready ? "is-ready" : ""} ${staticFallback ? "is-static" : ""} ${className}`}
       style={{ width: size, height: size, color, ...style }}
-      {...(decorative ? { "aria-hidden": "true" } : { role: "status", "aria-label": label || "Memuat" })}
+      {...(decorative ? { "aria-hidden": "true" } : { role: "status", "aria-label": label || "Loading" })}
     >
       <svg className="cx-loader-fallback" viewBox="-54 -54 108 108" aria-hidden="true" focusable="false">
         <path d={FALLBACK_PATH} fill="currentColor" />

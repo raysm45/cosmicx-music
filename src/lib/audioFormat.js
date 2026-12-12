@@ -97,6 +97,64 @@ export function getPreferredAudioFormat() {
   return preferredFormat;
 }
 
+const APPLE_QUALITY_KEY = "cosmicx_apple_quality_v1";
+let preferredAppleQuality = (() => {
+  try {
+    const v = typeof localStorage !== "undefined" ? localStorage.getItem(APPLE_QUALITY_KEY) : null;
+    return v && typeof v === "string" && v.trim() ? v.trim() : null;
+  } catch {
+    return null;
+  }
+})();
+const appleQualityListeners = new Set();
+
+export function getPreferredAppleQuality() {
+  return preferredAppleQuality;
+}
+
+export function setPreferredAppleQuality(id) {
+  const next = id && typeof id === "string" ? id.trim() || null : null;
+  if (next === preferredAppleQuality) return;
+  preferredAppleQuality = next;
+  try {
+    if (typeof localStorage !== "undefined") {
+      if (next) localStorage.setItem(APPLE_QUALITY_KEY, next);
+      else localStorage.removeItem(APPLE_QUALITY_KEY);
+    }
+  } catch {}
+  appleQualityListeners.forEach((fn) => { try { fn(next); } catch {} });
+}
+
+export function subscribeAppleQuality(fn) {
+  appleQualityListeners.add(fn);
+  return () => appleQualityListeners.delete(fn);
+}
+
+export function audioFormatFromAppleQuality(entry) {
+  if (!entry || typeof entry !== "object") {
+    return { label: "FLAC", mimeType: "audio/flac", codec: "flac", container: "FLAC" };
+  }
+  const codecRaw = String(entry.codec || "").toLowerCase();
+  const idRaw = String(entry.id || "").toLowerCase();
+  let label = "FLAC";
+  if (idRaw.includes("atmos") || codecRaw.includes("ec-3") || codecRaw.includes("ec3") || codecRaw.includes("atmos")) {
+    label = "Dolby Atmos";
+  } else if (codecRaw.includes("alac") || idRaw.includes("alac") || codecRaw.includes("flac")) {
+    label = entry.bitDepth >= 24 && entry.sampleRate > 48000 ? "Hi-Res Lossless" : "ALAC";
+  } else if (codecRaw.includes("he-aac") || idRaw.includes("heaac")) {
+    label = "HE-AAC";
+  } else if (codecRaw.includes("aac") || idRaw.includes("aac")) {
+    label = "AAC";
+  }
+  return {
+    label,
+    mimeType: "audio/flac",
+    codec: "flac",
+    container: "FLAC",
+    appleQuality: entry,
+  };
+}
+
 function num(v) {
   const n = typeof v === "string" ? parseFloat(v) : v;
   return typeof n === "number" && isFinite(n) && n > 0 ? n : null;

@@ -83,7 +83,9 @@ function artistItem(a, t) {
 
 function useLibraryData() {
   const { playlists, liked, localTracks, playList, setPlaylistDetail, followedArtists, savedAlbums } = usePlayer();
-  const { t, authUser } = useUI();
+  const { t, authUser, settings } = useUI();
+  const en = settings?.language !== "id";
+  const tt = (id, enStr) => (en ? enStr : id);
   const [tab, setTab] = React.useState("all");
   const [q, setQ] = React.useState("");
   const [likedTracks, setLikedTracks] = React.useState([]);
@@ -155,17 +157,17 @@ function useLibraryData() {
   }, [norm, playlists, albums, artists, allSongs, t]);
 
   return {
-    t, tab, setTab, q, setQ, view, setView,
+    t, tt, en, tab, setTab, q, setQ, view, setView,
     liked, likedTracks, allSongs, items, playList,
     songLimit, setSongLimit, collLimit, setCollLimit,
     libSource: { type: "library", label: t("yourLibrary") },
     hasAnything: allSongs.length > 0 || playlists.length > 0 || albums.length > 0 || artists.length > 0,
     tabs: [
-      { id: "all", label: "Semua" },
-      { id: "songs", label: "Lagu" },
-      { id: "artists", label: t("artistLabel") },
-      { id: "albums", label: t("albumLabel") },
-      { id: "playlists", label: t("playlistLabel") },
+      { id: "all", label: tt("Semua", "All") },
+      { id: "songs", label: tt("Lagu", "Songs") },
+      { id: "artists", label: tt("Artis", "Artists") },
+      { id: "albums", label: tt("Album", "Albums") },
+      { id: "playlists", label: tt("Playlist", "Playlists") },
     ],
   };
 }
@@ -210,14 +212,14 @@ function LibPin({ Icon, accent = false, title, sub, to, onOpen, onPlay, playLabe
   );
 }
 
-function LibShelf({ title, items, onMore }) {
+function LibShelf({ title, items, onMore, moreLabel }) {
   const ref = useRef(null);
   const cols = useGridCols(ref);
   return (
     <section className="lib2-section">
       <div className="lib2-section-head">
         <h2>{title}</h2>
-        {items.length > cols && <button type="button" className="lib2-link" onClick={onMore}>Lihat semua</button>}
+        {items.length > cols && <button type="button" className="lib2-link" onClick={onMore}>{moreLabel}</button>}
       </div>
       <div ref={ref} className="lib2-grid is-shelf">
         {items.slice(0, cols).map((it) => <LibItem key={it.key} it={it} layout="grid" />)}
@@ -237,11 +239,11 @@ function LibEmpty({ Icon, title, sub }) {
 }
 
 function LibBody({ lib, isMobile }) {
-  const { t, tab, setTab, q, view, items, allSongs, likedTracks, liked, playList, libSource, songLimit, setSongLimit, collLimit, setCollLimit, hasAnything } = lib;
+  const { t, tt, tab, setTab, q, view, items, allSongs, likedTracks, liked, playList, libSource, songLimit, setSongLimit, collLimit, setCollLimit, hasAnything } = lib;
   const { pls, als, ars, songs } = items;
   const searching = q.trim() !== "";
   const rowMode = isMobile || view === "list";
-  const noResult = <LibEmpty Icon={Search} title="Tidak ada hasil" sub={`Tidak ada yang cocok dengan \u201c${q.trim()}\u201d.`} />;
+  const noResult = <LibEmpty Icon={Search} title={tt("Tidak ada hasil", "No results")} sub={tt(`Tidak ada yang cocok dengan \u201c${q.trim()}\u201d.`, `Nothing matched \u201c${q.trim()}\u201d.`)} />;
 
   const likedPin = (
     <LibPin
@@ -251,7 +253,7 @@ function LibBody({ lib, isMobile }) {
     />
   );
   const songsPin = (
-    <LibPin Icon={Music2} title="Semua lagu" sub={`${allSongs.length} ${t("songsCount")}`} onOpen={() => setTab("songs")} />
+    <LibPin Icon={Music2} title={tt("Semua lagu", "All songs")} sub={`${allSongs.length} ${t("songsCount")}`} onOpen={() => setTab("songs")} />
   );
 
   if (tab === "all") {
@@ -259,6 +261,7 @@ function LibBody({ lib, isMobile }) {
     const hasCollections = mixed.length > 0;
     const previewSongs = searching ? songs.slice(0, 8) : [];
     if (searching && !hasCollections && !previewSongs.length) return noResult;
+    const seeAllLabel = tt("Lihat semua", "See all");
     return (
       <>
         {!searching && <div className="lib2-pins">{likedPin}{songsPin}</div>}
@@ -270,23 +273,23 @@ function LibBody({ lib, isMobile }) {
                 {mixed.slice(0, collLimit).map((it) => <LibItem key={it.key} it={it} layout="row" />)}
               </div>
               {mixed.length > collLimit && (
-                <div className="lib2-more"><button type="button" className="cosmicx-btn-ghost" onClick={() => setCollLimit((n) => n + 40)}>Tampilkan lebih banyak</button></div>
+                <div className="lib2-more"><button type="button" className="cosmicx-btn-ghost" onClick={() => setCollLimit((n) => n + 40)}>{tt("Tampilkan lebih banyak", "Show more")}</button></div>
               )}
             </>
           )
         ) : (
           <>
-            {pls.length > 0 && <LibShelf title={t("playlistLabel")} items={pls} onMore={() => setTab("playlists")} />}
-            {als.length > 0 && <LibShelf title={t("albumLabel")} items={als} onMore={() => setTab("albums")} />}
-            {ars.length > 0 && <LibShelf title={t("artistLabel")} items={ars} onMore={() => setTab("artists")} />}
+            {pls.length > 0 && <LibShelf title={tt("Playlist", "Playlists")} items={pls} onMore={() => setTab("playlists")} moreLabel={seeAllLabel} />}
+            {als.length > 0 && <LibShelf title={tt("Album", "Albums")} items={als} onMore={() => setTab("albums")} moreLabel={seeAllLabel} />}
+            {ars.length > 0 && <LibShelf title={tt("Artis", "Artists")} items={ars} onMore={() => setTab("artists")} moreLabel={seeAllLabel} />}
           </>
         )}
 
         {previewSongs.length > 0 && (
           <section className="lib2-section">
             <div className="lib2-section-head">
-              <h2>Lagu</h2>
-              {songs.length > previewSongs.length && <button type="button" className="lib2-link" onClick={() => setTab("songs")}>Lihat semua</button>}
+              <h2>{tt("Lagu", "Songs")}</h2>
+              {songs.length > previewSongs.length && <button type="button" className="lib2-link" onClick={() => setTab("songs")}>{seeAllLabel}</button>}
             </div>
             <div>
               {previewSongs.map((tr, i) => (
@@ -296,7 +299,7 @@ function LibBody({ lib, isMobile }) {
           </section>
         )}
 
-        {!searching && !hasAnything && <LibEmpty Icon={LibraryIcon} title="Koleksimu masih kosong" sub={t("noPlaylistsYetLong")} />}
+        {!searching && !hasAnything && <LibEmpty Icon={LibraryIcon} title={tt("Koleksimu masih kosong", "Your library is empty")} sub={t("noPlaylistsYetLong")} />}
       </>
     );
   }
@@ -305,7 +308,7 @@ function LibBody({ lib, isMobile }) {
     if (!songs.length) {
       return searching
         ? noResult
-        : <LibEmpty Icon={Music2} title="Belum ada lagu" sub="Suka lagu atau tambahkan ke playlist, nanti muncul di sini." />;
+        : <LibEmpty Icon={Music2} title={tt("Belum ada lagu", "No songs yet")} sub={tt("Suka lagu atau tambahkan ke playlist, nanti muncul di sini.", "Like songs or add them to a playlist and they\u2019ll show up here.")} />;
     }
     return (
       <>
@@ -324,7 +327,7 @@ function LibBody({ lib, isMobile }) {
           ))}
         </div>
         {songs.length > songLimit && (
-          <div className="lib2-more"><button type="button" className="cosmicx-btn-ghost" onClick={() => setSongLimit((n) => n + 60)}>Tampilkan lebih banyak</button></div>
+          <div className="lib2-more"><button type="button" className="cosmicx-btn-ghost" onClick={() => setSongLimit((n) => n + 60)}>{tt("Tampilkan lebih banyak", "Show more")}</button></div>
         )}
       </>
     );
@@ -332,9 +335,9 @@ function LibBody({ lib, isMobile }) {
 
   const list = tab === "artists" ? ars : tab === "albums" ? als : pls;
   const empty = {
-    artists: { Icon: Mic2, title: "Belum ada artist yang diikuti", sub: "Ikuti artist dari halaman artist, nanti muncul di sini." },
-    albums: { Icon: Disc, title: "Belum ada album yang disimpan", sub: "Tekan ikon hati di halaman album untuk menyimpannya ke sini." },
-    playlists: { Icon: ListMusic, title: "Belum ada playlist", sub: t("noPlaylistsYetLong") },
+    artists: { Icon: Mic2, title: tt("Belum ada artist yang diikuti", "No followed artists yet"), sub: tt("Ikuti artist dari halaman artist, nanti muncul di sini.", "Follow artists from their page and they\u2019ll appear here.") },
+    albums: { Icon: Disc, title: tt("Belum ada album yang disimpan", "No saved albums yet"), sub: tt("Tekan ikon hati di halaman album untuk menyimpannya ke sini.", "Tap the heart icon on an album page to save it here.") },
+    playlists: { Icon: ListMusic, title: tt("Belum ada playlist", "No playlists yet"), sub: t("noPlaylistsYetLong") },
   }[tab];
 
   return (
@@ -350,15 +353,16 @@ function LibBody({ lib, isMobile }) {
 }
 
 function LibraryDesktop({ lib }) {
-  const { t, tab, setTab, tabs, q, setQ, view, setView } = lib;
+  const { t, tt, tab, setTab, tabs, q, setQ, view, setView } = lib;
   const showViewToggle = tab === "artists" || tab === "albums" || tab === "playlists";
+  const searchPh = tt("Cari di koleksi", "Search in library");
   return (
     <div className="cosmicx-view-enter lib2 is-desktop">
       <header className="lib2-head">
         <h1>{t("yourLibrary")}</h1>
         <div className="lib2-actions">
-          <Link to="libraryLocal" className="lib2-action"><FolderSearch size={16} /> Lokal</Link>
-          <Link to="libraryImport" className="lib2-action"><Youtube size={16} /> Import dari YouTube</Link>
+          <Link to="libraryLocal" className="lib2-action"><FolderSearch size={16} /> {tt("Lokal", "Local")}</Link>
+          <Link to="libraryImport" className="lib2-action"><Youtube size={16} /> {tt("Import dari YouTube", "Import from YouTube")}</Link>
         </div>
       </header>
 
@@ -373,13 +377,13 @@ function LibraryDesktop({ lib }) {
         <div className="lib2-tools">
           <label className="lib2-search">
             <Search size={15} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari di koleksi" aria-label="Cari di koleksi" />
-            {q && <button type="button" onClick={() => setQ("")} aria-label="Hapus pencarian"><X size={14} /></button>}
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPh} aria-label={searchPh} />
+            {q && <button type="button" onClick={() => setQ("")} aria-label={tt("Hapus pencarian", "Clear search")}><X size={14} /></button>}
           </label>
           {showViewToggle && (
-            <div className="lib2-seg" role="group" aria-label="Tampilan">
-              <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label="Tampilan grid" aria-pressed={view === "grid"}><LayoutGrid size={15} /></button>
-              <button type="button" className={view === "list" ? "active" : ""} onClick={() => setView("list")} aria-label="Tampilan daftar" aria-pressed={view === "list"}><List size={16} /></button>
+            <div className="lib2-seg" role="group" aria-label={tt("Tampilan", "View")}>
+              <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label={tt("Tampilan grid", "Grid view")} aria-pressed={view === "grid"}><LayoutGrid size={15} /></button>
+              <button type="button" className={view === "list" ? "active" : ""} onClick={() => setView("list")} aria-label={tt("Tampilan daftar", "List view")} aria-pressed={view === "list"}><List size={16} /></button>
             </div>
           )}
         </div>
@@ -391,25 +395,26 @@ function LibraryDesktop({ lib }) {
 }
 
 function LibraryMobile({ lib }) {
-  const { t, tab, setTab, tabs, q, setQ } = lib;
+  const { t, tt, tab, setTab, tabs, q, setQ } = lib;
   const [searchOpen, setSearchOpen] = React.useState(q !== "");
   const closeSearch = () => { setQ(""); setSearchOpen(false); };
+  const searchPh = tt("Cari di koleksi", "Search in library");
   return (
     <div className="cosmicx-view-enter lib2 is-mobile">
       <header className="lib2-head">
         <h1>{t("yourLibrary")}</h1>
         <div className="lib2-actions">
-          <button type="button" className="lib2-iconbtn" onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))} aria-label="Cari di koleksi"><Search size={20} /></button>
-          <Link to="libraryLocal" className="lib2-iconbtn" aria-label="Musik lokal"><FolderSearch size={20} /></Link>
-          <Link to="libraryImport" className="lib2-iconbtn" aria-label="Import dari YouTube"><Youtube size={20} /></Link>
+          <button type="button" className="lib2-iconbtn" onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))} aria-label={searchPh}><Search size={20} /></button>
+          <Link to="libraryLocal" className="lib2-iconbtn" aria-label={tt("Musik lokal", "Local music")}><FolderSearch size={20} /></Link>
+          <Link to="libraryImport" className="lib2-iconbtn" aria-label={tt("Import dari YouTube", "Import from YouTube")}><Youtube size={20} /></Link>
         </div>
       </header>
 
       {searchOpen && (
         <label className="lib2-search is-block">
           <Search size={15} />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari di koleksi" aria-label="Cari di koleksi" />
-          <button type="button" onClick={closeSearch} aria-label="Tutup pencarian"><X size={16} /></button>
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPh} aria-label={searchPh} />
+          <button type="button" onClick={closeSearch} aria-label={tt("Tutup pencarian", "Close search")}><X size={16} /></button>
         </label>
       )}
 
@@ -777,8 +782,11 @@ export function PlaylistPage() {
 
 export function LibraryLocalPage() {
   const { localTracks, localScan, scanLocalFiles, clearLocalLibrary, playList } = usePlayer();
-  const { t } = useUI();
+  const { t, settings } = useUI();
+  const en = settings?.language !== "id";
+  const tt = (id, enStr) => (en ? enStr : id);
   const fileInputRef = useRef(null);
+  const localLabel = tt("Lagu Lokal", "Local Songs");
 
   const handlePick = () => fileInputRef.current?.click();
   const handleChange = (e) => {
@@ -789,29 +797,29 @@ export function LibraryLocalPage() {
   const totalDurationLabel = useMemo(() => {
     const secs = localTracks.reduce((sum, tr) => sum + (tr.duration || 0), 0);
     const mins = Math.round(secs / 60);
-    return `${mins} menit`;
-  }, [localTracks]);
+    return en ? `${mins} min` : `${mins} menit`;
+  }, [localTracks, en]);
 
   return (
     <div className="cosmicx-view-enter">
-      <Link to="library" className="cosmicx-import-back"><ArrowLeft size={14} /> Balik ke Koleksi</Link>
+      <Link to="library" className="cosmicx-import-back"><ArrowLeft size={14} /> {tt("Balik ke Koleksi", "Back to Library")}</Link>
       <div className="cosmicx-greet" style={{ paddingBottom: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <div>
-          <h1 className="font-display" style={{ fontSize: "clamp(20px,3vw,26px)" }}>Lagu Lokal</h1>
+          <h1 className="font-display" style={{ fontSize: "clamp(20px,3vw,26px)" }}>{localLabel}</h1>
           <div className="sub" style={{ color: "var(--ink-faint)", fontSize: 13 }}>
             {localTracks.length > 0
-              ? `${localTracks.length} lagu \u00b7 ${totalDurationLabel} \u00b7 dari perangkat ini`
-              : "Pindai folder musik di perangkatmu (file di atas 1 menit dianggap lagu)"}
+              ? tt(`${localTracks.length} lagu \u00b7 ${totalDurationLabel} \u00b7 dari perangkat ini`, `${localTracks.length} songs \u00b7 ${totalDurationLabel} \u00b7 from this device`)
+              : tt("Pindai folder musik di perangkatmu (file di atas 1 menit dianggap lagu)", "Scan a music folder on your device (files over 1 minute count as songs)")}
           </div>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {localTracks.length > 0 && (
             <button className="cosmicx-btn-ghost" onClick={clearLocalLibrary} disabled={localScan.scanning}>
-              <Trash2 size={15} /> Hapus
+              <Trash2 size={15} /> {tt("Hapus", "Clear")}
             </button>
           )}
           <button className="cosmicx-btn-primary" onClick={handlePick} disabled={localScan.scanning}>
-            {localScan.scanning ? <><StarLoader size={20} color="currentColor" /> Memindai...</> : <><FolderSearch size={15} /> {localTracks.length ? "Pindai ulang" : "Pindai folder musik"}</>}
+            {localScan.scanning ? <><StarLoader size={20} color="currentColor" /> {tt("Memindai...", "Scanning...")}</> : <><FolderSearch size={15} /> {localTracks.length ? tt("Pindai ulang", "Rescan") : tt("Pindai folder musik", "Scan music folder")}</>}
           </button>
         </div>
       </div>
@@ -830,29 +838,29 @@ export function LibraryLocalPage() {
 
       {localScan.scanning && (
         <div className="cosmicx-import-tutorial" style={{ marginBottom: 16 }}>
-          <div className="head"><StarLoader size={20} /> Memindai {localScan.checked} / {localScan.total} file...</div>
-          <div className="sub" style={{ fontSize: 13, marginTop: 4 }}>{localScan.found} lagu ditemukan sejauh ini (file di bawah 1 menit dilewati).</div>
+          <div className="head"><StarLoader size={20} /> {tt(`Memindai ${localScan.checked} / ${localScan.total} file...`, `Scanning ${localScan.checked} / ${localScan.total} files...`)}</div>
+          <div className="sub" style={{ fontSize: 13, marginTop: 4 }}>{tt(`${localScan.found} lagu ditemukan sejauh ini (file di bawah 1 menit dilewati).`, `${localScan.found} songs found so far (files under 1 minute are skipped).`)}</div>
         </div>
       )}
 
       {!localScan.scanning && localTracks.length === 0 && (
         <div className="cosmicx-empty">
           <FolderOpen size={32} color="var(--ink-faint)" style={{ marginBottom: 8 }} />
-          <div className="title">Belum ada lagu lokal</div>
-          <div className="sub">Ketuk "Pindai folder musik", lalu pilih folder tempat lagu-lagumu disimpan. Cosmicx akan otomatis melewati file di bawah 1 menit.</div>
+          <div className="title">{tt("Belum ada lagu lokal", "No local songs yet")}</div>
+          <div className="sub">{tt('Ketuk "Pindai folder musik", lalu pilih folder tempat lagu-lagumu disimpan. Cosmicx akan otomatis melewati file di bawah 1 menit.', 'Tap "Scan music folder", then choose the folder where your songs are stored. Cosmicx will automatically skip files under 1 minute.')}</div>
         </div>
       )}
 
       {localTracks.length > 0 && (
         <>
           <div className="cosmicx-import-actions" style={{ marginBottom: 8 }}>
-            <button className="cosmicx-btn-ghost" onClick={() => playList(localTracks, 0, { type: "local", label: "Lagu Lokal" })}>
-              <Play size={15} /> Putar semua
+            <button className="cosmicx-btn-ghost" onClick={() => playList(localTracks, 0, { type: "local", label: localLabel })}>
+              <Play size={15} /> {t("playAll")}
             </button>
           </div>
           <div>
             {localTracks.map((tr, i) => (
-              <TrackRow key={tr.id} track={tr} index={i} list={localTracks} queueMode="context" source={{ type: "local", label: "Lagu Lokal" }} />
+              <TrackRow key={tr.id} track={tr} index={i} list={localTracks} queueMode="context" source={{ type: "local", label: localLabel }} />
             ))}
           </div>
         </>
@@ -861,16 +869,15 @@ export function LibraryLocalPage() {
   );
 }
 
-const IMPORT_STEPS = [
-  { n: 1, label: "Sumber" },
-  { n: 2, label: "Konfigurasi" },
-  { n: 3, label: "Import" },
-];
-
-function ImportStepper({ step }) {
+function ImportStepper({ step, en }) {
+  const steps = [
+    { n: 1, label: en ? "Source" : "Sumber" },
+    { n: 2, label: en ? "Configure" : "Konfigurasi" },
+    { n: 3, label: "Import" },
+  ];
   return (
     <div className="cosmicx-import-steps">
-      {IMPORT_STEPS.map((s, i) => (
+      {steps.map((s, i) => (
         <React.Fragment key={s.n}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <div className={`cosmicx-import-step-dot ${step === s.n ? "active" : step > s.n ? "done" : ""}`}>
@@ -878,19 +885,19 @@ function ImportStepper({ step }) {
             </div>
             <span className={`cosmicx-import-step-label ${step === s.n ? "active" : ""}`}>{s.label}</span>
           </div>
-          {i < IMPORT_STEPS.length - 1 && <div className={`cosmicx-import-step-line ${step > s.n ? "done" : ""}`} />}
+          {i < steps.length - 1 && <div className={`cosmicx-import-step-line ${step > s.n ? "done" : ""}`} />}
         </React.Fragment>
       ))}
     </div>
   );
 }
 
-function formatSongCount(n) {
-  return `${n} lagu`;
-}
-
 export function ImportPage() {
   const { playlists, refreshPlaylists } = usePlayer();
+  const { settings } = useUI();
+  const en = settings?.language !== "id";
+  const tt = (id, enStr) => (en ? enStr : id);
+  const formatSongCount = (n) => (en ? `${n} ${n === 1 ? "song" : "songs"}` : `${n} lagu`);
   const { navigate } = useRouter();
 
   const [step, setStep] = React.useState(1);
@@ -927,10 +934,10 @@ export function ImportPage() {
         ? await Api.resolveSpotifyImport(trimmed)
         : await Api.resolveYoutubeImport(trimmed);
       setResolved(data);
-      setNewName(data.title || "Playlist Impor");
+      setNewName(data.title || tt("Playlist Impor", "Imported Playlist"));
       setStep(2);
     } catch (err) {
-      setResolveError(err.message || "Gagal ambil data playlist, coba cek link-nya lagi.");
+      setResolveError(err.message || tt("Gagal ambil data playlist, coba cek link-nya lagi.", "Couldn\u2019t fetch playlist data. Check the link and try again."));
     } finally {
       setResolving(false);
     }
@@ -957,7 +964,7 @@ export function ImportPage() {
     try {
       const body = { songs: resolved.songs, sourceTitle: resolved.title, source: sourceTab };
       if (targetMode === "existing") body.playlistId = selectedPlaylistId;
-      else body.newPlaylistName = (newName || resolved.title || "Playlist Impor").trim();
+      else body.newPlaylistName = (newName || resolved.title || tt("Playlist Impor", "Imported Playlist")).trim();
 
       const res = await Api.commitYoutubeImport(body);
       stopFakeProgress();
@@ -966,7 +973,7 @@ export function ImportPage() {
       refreshPlaylists();
     } catch (err) {
       stopFakeProgress();
-      setCommitError(err.message || "Import gagal, coba lagi ya.");
+      setCommitError(err.message || tt("Import gagal, coba lagi ya.", "Import failed. Please try again."));
     } finally {
       setCommitting(false);
     }
@@ -974,11 +981,11 @@ export function ImportPage() {
 
   return (
     <div className="cosmicx-view-enter cosmicx-import-page">
-      <Link to="library" className="cosmicx-import-back"><ArrowLeft size={14} /> Balik ke Koleksi</Link>
+      <Link to="library" className="cosmicx-import-back"><ArrowLeft size={14} /> {tt("Balik ke Koleksi", "Back to Library")}</Link>
       <div className="cosmicx-greet" style={{ paddingBottom: 4 }}>
         <h1 className="font-display" style={{ fontSize: "clamp(20px,3vw,26px)" }}>Import Playlist</h1>
       </div>
-      <ImportStepper step={step} />
+      <ImportStepper step={step} en={en} />
 
       {step === 1 && (
         <div>
@@ -995,7 +1002,7 @@ export function ImportPage() {
 
           <input
             className="cosmicx-input"
-            placeholder={sourceTab === "spotify" ? "Tempel link playlist Spotify di sini..." : "Tempel link playlist YouTube di sini..."}
+            placeholder={sourceTab === "spotify" ? tt("Tempel link playlist Spotify di sini...", "Paste a Spotify playlist link here...") : tt("Tempel link playlist YouTube di sini...", "Paste a YouTube playlist link here...")}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && url.trim() && !resolving) handleResolve(); }}
@@ -1004,23 +1011,26 @@ export function ImportPage() {
 
           {sourceTab === "youtube" ? (
             <div className="cosmicx-import-tutorial">
-              <div className="head"><ClipboardList size={15} color="var(--accent-strong)" /> Cara salin link playlist YouTube</div>
+              <div className="head"><ClipboardList size={15} color="var(--accent-strong)" /> {tt("Cara salin link playlist YouTube", "How to copy a YouTube playlist link")}</div>
               <ol>
-                <li>Buka aplikasi atau situs YouTube, lalu buka playlist yang mau diimpor.</li>
-                <li>Ketuk tombol "Bagikan" (ikon panah / titik tiga di atas playlist).</li>
-                <li>Pilih "Salin link", lalu tempel link-nya di kotak di atas.</li>
+                <li>{tt("Buka aplikasi atau situs YouTube, lalu buka playlist yang mau diimpor.", "Open the YouTube app or website and open the playlist you want to import.")}</li>
+                <li>{tt('Ketuk tombol "Bagikan" (ikon panah / titik tiga di atas playlist).', 'Tap the "Share" button (arrow / three-dots icon above the playlist).')}</li>
+                <li>{tt('Pilih "Salin link", lalu tempel link-nya di kotak di atas.', 'Select "Copy link", then paste it into the box above.')}</li>
               </ol>
             </div>
           ) : (
             <div className="cosmicx-import-tutorial">
-              <div className="head"><ClipboardList size={15} color="var(--accent-strong)" /> Cara salin link playlist Spotify</div>
+              <div className="head"><ClipboardList size={15} color="var(--accent-strong)" /> {tt("Cara salin link playlist Spotify", "How to copy a Spotify playlist link")}</div>
               <ol>
-                <li>Buka playlist di aplikasi atau situs Spotify. Pastikan playlist-nya publik.</li>
-                <li>Ketuk titik tiga, pilih "Bagikan", lalu "Salin link playlist".</li>
-                <li>Tempel link-nya di kotak di atas.</li>
+                <li>{tt("Buka playlist di aplikasi atau situs Spotify. Pastikan playlist-nya publik.", "Open the playlist on Spotify and make sure it is public.")}</li>
+                <li>{tt('Ketuk titik tiga, pilih "Bagikan", lalu "Salin link playlist".', 'Tap the three dots, choose "Share", then "Copy link to playlist".')}</li>
+                <li>{tt("Tempel link-nya di kotak di atas.", "Paste the link into the box above.")}</li>
               </ol>
               <div className="sub" style={{ fontSize: 12.5, marginTop: 8, color: "var(--ink-faint)" }}>
-                Yang terbaca maksimal sekitar 100 lagu pertama. Tiap lagu dicocokkan ke YouTube Music, jadi proses ini bisa makan waktu setengah menit. Playlist buatan Spotify (Daily Mix, dll) belum didukung.
+                {tt(
+                  "Yang terbaca maksimal sekitar 100 lagu pertama. Tiap lagu dicocokkan ke YouTube Music, jadi proses ini bisa makan waktu setengah menit. Playlist buatan Spotify (Daily Mix, dll) belum didukung.",
+                  "Up to about the first 100 songs are read. Each track is matched to YouTube Music, which can take around half a minute. Spotify-generated mixes (Daily Mix, etc.) aren\u2019t supported yet."
+                )}
               </div>
             </div>
           )}
@@ -1028,8 +1038,8 @@ export function ImportPage() {
           <div className="cosmicx-import-actions">
             <button className="cosmicx-btn-primary" disabled={!url.trim() || resolving} onClick={handleResolve}>
               {resolving
-                ? <><StarLoader size={20} color="currentColor" /> {sourceTab === "spotify" ? "Mencocokkan lagu..." : "Memuat..."}</>
-                : <>Lanjutkan <ArrowRight size={15} /></>}
+                ? <><StarLoader size={20} color="currentColor" /> {sourceTab === "spotify" ? tt("Mencocokkan lagu...", "Matching songs...") : tt("Memuat...", "Loading...")}</>
+                : <>{tt("Lanjutkan", "Continue")} <ArrowRight size={15} /></>}
             </button>
           </div>
         </div>
@@ -1045,18 +1055,18 @@ export function ImportPage() {
             )}
             <div className="meta">
               <div className="title">{resolved.title}</div>
-              <div className="sub">{resolved.author ? `oleh ${resolved.author} · ` : ""}{formatSongCount(resolved.count)}</div>
+              <div className="sub">{resolved.author ? `${tt("oleh", "by")} ${resolved.author} \u00b7 ` : ""}{formatSongCount(resolved.count)}</div>
             </div>
           </div>
 
           {resolved.unmatched?.length > 0 && (
             <details className="cosmicx-import-tutorial" style={{ marginBottom: 12 }}>
               <summary style={{ cursor: "pointer", fontSize: 13.5 }}>
-                {resolved.unmatched.length} lagu nggak ketemu di YouTube Music dan akan dilewati
+                {tt(`${resolved.unmatched.length} lagu nggak ketemu di YouTube Music dan akan dilewati`, `${resolved.unmatched.length} songs weren\u2019t found on YouTube Music and will be skipped`)}
               </summary>
               <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 12.5, color: "var(--ink-faint)" }}>
                 {resolved.unmatched.map((u, i) => (
-                  <li key={i}>{u.title}{u.artist ? ` — ${u.artist}` : ""}</li>
+                  <li key={i}>{u.title}{u.artist ? ` \u2014 ${u.artist}` : ""}</li>
                 ))}
               </ul>
             </details>
@@ -1069,7 +1079,7 @@ export function ImportPage() {
           >
             <div className="radio" />
             <div className="body">
-              <div className="label">Tambah ke playlist yang sudah ada</div>
+              <div className="label">{tt("Tambah ke playlist yang sudah ada", "Add to an existing playlist")}</div>
               {playlists.length > 0 ? (
                 <div onClick={(e) => e.stopPropagation()}>
                   <CustomSelect
@@ -1080,7 +1090,7 @@ export function ImportPage() {
                   />
                 </div>
               ) : (
-                <div className="hint" style={{ fontSize: 12.5, color: "var(--ink-faint)" }}>Kamu belum punya playlist.</div>
+                <div className="hint" style={{ fontSize: 12.5, color: "var(--ink-faint)" }}>{tt("Kamu belum punya playlist.", "You don\u2019t have any playlists yet.")}</div>
               )}
             </div>
           </div>
@@ -1088,10 +1098,10 @@ export function ImportPage() {
           <div className={`cosmicx-import-option ${targetMode === "new" ? "active" : ""}`} onClick={() => setTargetMode("new")}>
             <div className="radio" />
             <div className="body">
-              <div className="label"><PlusCircle size={13} style={{ verticalAlign: -2, marginRight: 4 }} />Buat playlist baru</div>
+              <div className="label"><PlusCircle size={13} style={{ verticalAlign: -2, marginRight: 4 }} />{tt("Buat playlist baru", "Create a new playlist")}</div>
               <input
                 className="cosmicx-input" style={{ marginBottom: 0 }}
-                placeholder="Nama playlist baru"
+                placeholder={tt("Nama playlist baru", "New playlist name")}
                 value={newName}
                 onClick={(e) => e.stopPropagation()}
                 onFocus={() => setTargetMode("new")}
@@ -1103,13 +1113,13 @@ export function ImportPage() {
           {commitError && <div className="cosmicx-import-error">{commitError}</div>}
 
           <div className="cosmicx-import-actions">
-            <button className="cosmicx-btn-ghost" onClick={() => setStep(1)}><ArrowLeft size={15} /> Kembali</button>
+            <button className="cosmicx-btn-ghost" onClick={() => setStep(1)}><ArrowLeft size={15} /> {tt("Kembali", "Back")}</button>
             <button
               className="cosmicx-btn-primary"
               disabled={targetMode === "existing" ? !selectedPlaylistId : !newName.trim()}
               onClick={handleCommit}
             >
-              Mulai Import <ArrowRight size={15} />
+              {tt("Mulai Import", "Start Import")} <ArrowRight size={15} />
             </button>
           </div>
         </div>
@@ -1120,32 +1130,34 @@ export function ImportPage() {
           {committing || (!result && !commitError) ? (
             <div className="cosmicx-import-progress-wrap">
               <StarLoader size={48} />
-              <div style={{ marginTop: 14, fontWeight: 600 }}>Mengimpor {resolved ? formatSongCount(resolved.count) : "lagu"}...</div>
-              <div className="sub" style={{ fontSize: 12.5, color: "var(--ink-faint)", marginTop: 4 }}>Jangan tutup halaman ini dulu ya.</div>
+              <div style={{ marginTop: 14, fontWeight: 600 }}>{tt(`Mengimpor ${resolved ? formatSongCount(resolved.count) : "lagu"}...`, `Importing ${resolved ? formatSongCount(resolved.count) : "songs"}...`)}</div>
+              <div className="sub" style={{ fontSize: 12.5, color: "var(--ink-faint)", marginTop: 4 }}>{tt("Jangan tutup halaman ini dulu ya.", "Please keep this page open until it finishes.")}</div>
               <div className="cosmicx-import-progress-track"><div className="cosmicx-import-progress-fill" style={{ width: `${progress}%` }} /></div>
             </div>
           ) : commitError ? (
             <div className="cosmicx-import-success">
               <div className="icon" style={{ background: "color-mix(in srgb, var(--berry) 18%, transparent)" }}><Youtube size={30} color="var(--berry-strong)" /></div>
-              <h2>Import gagal</h2>
+              <h2>{tt("Import gagal", "Import failed")}</h2>
               <p>{commitError}</p>
               <div className="actions">
-                <button className="cosmicx-btn-ghost" onClick={() => setStep(2)}><ArrowLeft size={15} /> Kembali</button>
-                <button className="cosmicx-btn-primary" onClick={handleCommit}>Coba lagi</button>
+                <button className="cosmicx-btn-ghost" onClick={() => setStep(2)}><ArrowLeft size={15} /> {tt("Kembali", "Back")}</button>
+                <button className="cosmicx-btn-primary" onClick={handleCommit}>{tt("Coba lagi", "Try again")}</button>
               </div>
             </div>
           ) : (
             <div className="cosmicx-import-success">
               <div className="icon"><Check size={30} color="var(--accent-strong)" /></div>
-              <h2>Import selesai</h2>
+              <h2>{tt("Import selesai", "Import complete")}</h2>
               <p>
-                Berhasil mengimpor {result.imported} dari {result.total} lagu
-                {result.skipped > 0 ? ` (${result.skipped} udah ada sebelumnya)` : ""}.
+                {tt(
+                  `Berhasil mengimpor ${result.imported} dari ${result.total} lagu${result.skipped > 0 ? ` (${result.skipped} udah ada sebelumnya)` : ""}.`,
+                  `Imported ${result.imported} of ${result.total} songs${result.skipped > 0 ? ` (${result.skipped} already existed)` : ""}.`
+                )}
               </p>
               <div className="actions">
-                <button className="cosmicx-btn-ghost" onClick={() => navigate("library")}>Selesai</button>
+                <button className="cosmicx-btn-ghost" onClick={() => navigate("library")}>{tt("Selesai", "Done")}</button>
                 <button className="cosmicx-btn-primary" onClick={() => navigate("playlist", { params: { id: result.playlistId } })}>
-                  Buka playlist <ArrowRight size={15} />
+                  {tt("Buka playlist", "Open playlist")} <ArrowRight size={15} />
                 </button>
               </div>
             </div>

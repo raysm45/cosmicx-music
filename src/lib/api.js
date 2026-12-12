@@ -1,4 +1,4 @@
-import { getPreferredAudioQuality, getPreferredAudioFormat } from "./audioFormat.js";
+import { getPreferredAudioQuality, getPreferredAudioFormat, getPreferredAppleQuality } from "./audioFormat.js";
 
 const DEFAULT_API_BASE = import.meta.env.VITE_API_BASE || "https://api.cosmicx.fun";
 
@@ -112,6 +112,8 @@ const mapSong = (s) => ({
 
 const streamTicketCache = new Map();
 const TICKET_MARGIN_S = 30;
+const appleQualityCache = new Map();
+const appleQualityPending = new Map();
 
 export const Api = {
   discover: (seed, cursor, limit, type, feed) =>
@@ -220,7 +222,8 @@ export const Api = {
     if (!videoId) return null;
     const quality = getPreferredAudioQuality();
     const format = formatOverride || getPreferredAudioFormat();
-    const cacheKey = `${videoId}:${format}`;
+    const appleQuality = getPreferredAppleQuality();
+    const cacheKey = `${videoId}:${format}:${appleQuality || ""}`;
     const nowS = Math.floor(Date.now() / 1000);
     void prefetch;
     const cached = !forceFresh && streamTicketCache.get(cacheKey);
@@ -228,12 +231,56 @@ export const Api = {
       return `${API_BASE}/api/s/${encodeURIComponent(cached.sid)}`;
     }
     const body = { videoId, quality, format };
+    if (appleQuality) body.appleQuality = appleQuality;
     if (title) body.title = title;
     if (artist) body.artist = artist;
     const ticket = await apiSend("/api/stream-ticket", "POST", body, { timeoutMs: 15000 });
     if (!ticket?.sid) throw new Error("tiket stream kosong");
     streamTicketCache.set(cacheKey, ticket);
     return `${API_BASE}/api/s/${encodeURIComponent(ticket.sid)}`;
+  },
+
+  peekAppleQualities({ title = "", artist = "", videoId = "" } = {}) {
+    const key = videoId ? `v:${videoId}` : `t:${String(title || "").trim().toLowerCase()}::${String(artist || "").trim().toLowerCase()}`;
+    return appleQualityCache.has(key) ? appleQualityCache.get(key) : undefined;
+  },
+
+  async appleQualities({ title = "", artist = "", videoId = "" } = {}) {
+    const cleanTitle = String(title || "").trim();
+    if (!cleanTitle) return null;
+    const cleanArtist = String(artist || "").trim();
+    const cleanVid = String(videoId || "").trim();
+    const key = cleanVid ? `v:${cleanVid}` : `t:${cleanTitle.toLowerCase()}::${cleanArtist.toLowerCase()}`;
+    if (appleQualityCache.has(key)) return appleQualityCache.get(key);
+    if (appleQualityPending.has(key)) return appleQualityPending.get(key);
+    const params = new URLSearchParams({ title: cleanTitle });
+    if (cleanArtist) params.set("artist", cleanArtist);
+    if (cleanVid) params.set("videoId", cleanVid);
+    const req = fetchWithTimeout(
+      `${API_BASE}/api/apple/qualities?${params.toString()}`,
+      { credentials: "include", headers: withAuth(undefined) },
+      10000
+    )
+      .then(async (res) => {
+        if (res.status === 404) {
+          appleQualityCache.set(key, null);
+          return null;
+        }
+        if (!res.ok) return null;
+        const data = await res.json().catch(() => null);
+        if (data?.ok && Array.isArray(data.qualities) && data.qualities.length > 0) {
+          appleQualityCache.set(key, data);
+          return data;
+        }
+        appleQualityCache.set(key, null);
+        return null;
+      })
+      .catch(() => null)
+      .finally(() => {
+        appleQualityPending.delete(key);
+      });
+    appleQualityPending.set(key, req);
+    return req;
   },
 
   invalidateStreamTicket(videoId, format = "") {

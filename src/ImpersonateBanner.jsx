@@ -31,7 +31,7 @@ export function ImpersonateBanner() {
       }}
     >
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        Mode impersonate — kamu melihat CosmicX sebagai <strong>{name}</strong>.
+        Impersonate mode &mdash; viewing CosmicX as <strong>{name}</strong>.
       </span>
       <button
         type="button"
@@ -47,7 +47,7 @@ export function ImpersonateBanner() {
           cursor: "pointer",
         }}
       >
-        Keluar
+        Exit
       </button>
     </div>
   );

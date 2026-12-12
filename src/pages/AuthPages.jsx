@@ -5,18 +5,27 @@ import { useUI } from "../context.jsx";
 import { useRouter } from "../router.jsx";
 
 const LOGIN_ERRORS = {
-  discord_denied: "Proses masuk melalui Discord dibatalkan. Silakan coba lagi kapan saja.",
-  google_denied: "Proses masuk melalui Google dibatalkan. Silakan coba lagi kapan saja.",
-  no_code: "Proses masuk terhenti di tengah jalan. Coba klik tombolnya sekali lagi.",
-  user_not_found: "Akun kamu tidak ditemukan setelah proses masuk. Coba ulangi beberapa saat lagi.",
-  login_failed: "Terjadi gangguan saat menghubungkan akunmu. Silakan coba lagi sebentar lagi.",
+  id: {
+    discord_denied: "Proses masuk melalui Discord dibatalkan. Silakan coba lagi kapan saja.",
+    google_denied: "Proses masuk melalui Google dibatalkan. Silakan coba lagi kapan saja.",
+    no_code: "Proses masuk terhenti di tengah jalan. Coba klik tombolnya sekali lagi.",
+    user_not_found: "Akun kamu tidak ditemukan setelah proses masuk. Coba ulangi beberapa saat lagi.",
+    login_failed: "Terjadi gangguan saat menghubungkan akunmu. Silakan coba lagi sebentar lagi.",
+  },
+  en: {
+    discord_denied: "Discord sign-in was canceled. You can try again anytime.",
+    google_denied: "Google sign-in was canceled. You can try again anytime.",
+    no_code: "Sign-in was interrupted. Please click the button again.",
+    user_not_found: "Your account wasn\u2019t found after signing in. Please try again in a moment.",
+    login_failed: "Something went wrong connecting your account. Please try again shortly.",
+  },
 };
 
 const SHOWCASE = [
-  { icon: Search, title: "Cari cepat", desc: "Temukan lagu, artis, dan album dalam hitungan detik." },
-  { icon: Mic, title: "Lirik sinkron", desc: "Lirik jalan baris demi baris, ikut lagu yang diputar." },
-  { icon: Users, title: "Dengerin bareng", desc: "Buat ruang, ajak teman, dan putar lagu yang sama secara real-time." },
-  { icon: ListMusic, title: "Koleksi pribadi", desc: "Simpan playlist dan lagu favorit, atau impor dari YouTube." },
+  { icon: Search, idTitle: "Cari cepat", enTitle: "Fast search", idDesc: "Temukan lagu, artis, dan album dalam hitungan detik.", enDesc: "Find songs, artists, and albums in seconds." },
+  { icon: Mic, idTitle: "Lirik sinkron", enTitle: "Synced lyrics", idDesc: "Lirik jalan baris demi baris, ikut lagu yang diputar.", enDesc: "Line-by-line lyrics that follow along with the track." },
+  { icon: Users, idTitle: "Dengerin bareng", enTitle: "Listen together", idDesc: "Buat ruang, ajak teman, dan putar lagu yang sama secara real-time.", enDesc: "Create a room, invite friends, and listen in real time." },
+  { icon: ListMusic, idTitle: "Koleksi pribadi", enTitle: "Personal library", idDesc: "Simpan playlist dan lagu favorit, atau impor dari YouTube.", enDesc: "Save playlists and favorite songs, or import from YouTube." },
 ];
 
 const EQ_BARS = Array.from({ length: 72 }, (_, i) => ({
@@ -184,7 +193,9 @@ function CosmicMark() {
 const WAVES = Array.from({ length: 9 }, (_, i) =>
   `M-80 ${300 + i * 6} C260 ${150 + i * 9}, 520 ${620 - i * 7}, 900 ${470 + i * 5} S1380 ${360 + i * 6}, 1700 ${540 + i * 4}`);
 
-function SoftLogin({ errorCode, pending, authChecked, onGoogle, onDiscord }) {
+function SoftLogin({ errorCode, pending, authChecked, onGoogle, onDiscord, en }) {
+  const tt = (id, enStr) => (en ? enStr : id);
+  const errors = en ? LOGIN_ERRORS.en : LOGIN_ERRORS.id;
   return (
     <div className="lx-stage">
       <svg className="lx-waves" viewBox="0 0 1600 800" preserveAspectRatio="none" aria-hidden="true">
@@ -202,12 +213,12 @@ function SoftLogin({ errorCode, pending, authChecked, onGoogle, onDiscord }) {
 
         <section className="lx-card" aria-labelledby="lx-welcome">
           <div className="lx-halo" aria-hidden="true" />
-          <h2 id="lx-welcome">Selamat datang</h2>
-          <p className="lx-lead">Masuk untuk lanjut mendengarkan.</p>
+          <h2 id="lx-welcome">{tt("Selamat datang", "Welcome")}</h2>
+          <p className="lx-lead">{tt("Masuk untuk lanjut mendengarkan.", "Sign in to keep listening.")}</p>
           {errorCode && (
             <div className="lx-error" role="alert">
               <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>{LOGIN_ERRORS[errorCode] || LOGIN_ERRORS.login_failed}</span>
+              <span>{errors[errorCode] || errors.login_failed}</span>
             </div>
           )}
           {!authChecked ? (
@@ -216,15 +227,15 @@ function SoftLogin({ errorCode, pending, authChecked, onGoogle, onDiscord }) {
             <div className="lx-actions">
               <button className="lx-btn lx-btn-primary" type="button" onClick={onGoogle} disabled={!!pending}>
                 {pending === "google" ? <StarLoader size={18} color="#fcfaf6" /> : <GoogleGlyph size={18} />}
-                Lanjutkan dengan Google
+                {tt("Lanjutkan dengan Google", "Continue with Google")}
               </button>
               <button className="lx-btn lx-btn-outline" type="button" onClick={onDiscord} disabled={!!pending}>
                 {pending === "discord" ? <StarLoader size={18} color="#1c1814" /> : <DiscordGlyph size={18} />}
-                Lanjutkan dengan Discord
+                {tt("Lanjutkan dengan Discord", "Continue with Discord")}
               </button>
             </div>
           )}
-          <p className="lx-foot">Dengan melanjutkan, kamu menyetujui Ketentuan &amp; Privasi.</p>
+          <p className="lx-foot">{tt("Dengan melanjutkan, kamu menyetujui Ketentuan & Privasi.", "By continuing, you agree to the Terms & Privacy Policy.")}</p>
         </section>
       </main>
     </div>
@@ -232,7 +243,10 @@ function SoftLogin({ errorCode, pending, authChecked, onGoogle, onDiscord }) {
 }
 
 export function LoginPage() {
-  const { authUser, authChecked, login, loginGoogle } = useUI();
+  const { authUser, authChecked, login, loginGoogle, settings } = useUI();
+  const en = settings?.language !== "id";
+  const tt = (id, enStr) => (en ? enStr : id);
+  const errors = en ? LOGIN_ERRORS.en : LOGIN_ERRORS.id;
   const { navigate } = useRouter();
   const [errorCode, setErrorCode] = useState(null);
   const [pending, setPending] = useState(null);
@@ -254,7 +268,7 @@ export function LoginPage() {
   const handleDiscord = () => { setPending("discord"); login(); };
 
   if (!halloween) {
-    return <SoftLogin errorCode={errorCode} pending={pending} authChecked={authChecked} onGoogle={handleGoogle} onDiscord={handleDiscord} />;
+    return <SoftLogin errorCode={errorCode} pending={pending} authChecked={authChecked} onGoogle={handleGoogle} onDiscord={handleDiscord} en={en} />;
   }
 
   return (
@@ -270,13 +284,13 @@ export function LoginPage() {
           <CosmicMark />
 
           <div className="cx-pitch">
-            <h1 className="cx-headline">Semua musikmu, satu tempat.</h1>
-            <p className="cx-sub">Cari, putar, dan dengarkan bareng teman, lengkap dengan lirik yang jalan sendiri.</p>
+            <h1 className="cx-headline">{tt("Semua musikmu, satu tempat.", "All your music, one place.")}</h1>
+            <p className="cx-sub">{tt("Cari, putar, dan dengarkan bareng teman, lengkap dengan lirik yang jalan sendiri.", "Search, play, and listen together with friends, complete with live synced lyrics.")}</p>
             <ul className="cx-features">
-              {SHOWCASE.map(({ icon: Icon, title, desc }) => (
-                <li key={title}>
+              {SHOWCASE.map(({ icon: Icon, idTitle, enTitle, idDesc, enDesc }) => (
+                <li key={enTitle}>
                   <span className="cx-feat-ic"><Icon size={18} strokeWidth={1.75} /></span>
-                  <span className="cx-feat-txt"><b>{title}</b><span>{desc}</span></span>
+                  <span className="cx-feat-txt"><b>{en ? enTitle : idTitle}</b><span>{en ? enDesc : idDesc}</span></span>
                 </li>
               ))}
             </ul>
@@ -285,14 +299,14 @@ export function LoginPage() {
 
         <div className="cx-bottom-group">
           <div className="cx-card-head">
-            <h2>Selamat datang</h2>
-            <p>Masuk untuk lanjut mendengarkan.</p>
+            <h2>{tt("Selamat datang", "Welcome")}</h2>
+            <p>{tt("Masuk untuk lanjut mendengarkan.", "Sign in to keep listening.")}</p>
           </div>
 
           {errorCode && (
             <div className="cx-error" role="alert">
               <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>{LOGIN_ERRORS[errorCode] || LOGIN_ERRORS.login_failed}</span>
+              <span>{errors[errorCode] || errors.login_failed}</span>
             </div>
           )}
 
@@ -302,16 +316,16 @@ export function LoginPage() {
             <div className="cx-actions">
               <button className="cx-btn cx-btn-primary" type="button" onClick={handleGoogle} disabled={!!pending}>
                 {pending === "google" ? <StarLoader size={18} color="#0a0a0a" /> : <GoogleGlyph size={18} />}
-                Lanjutkan dengan Google
+                {tt("Lanjutkan dengan Google", "Continue with Google")}
               </button>
               <button className="cx-btn cx-btn-outline" type="button" onClick={handleDiscord} disabled={!!pending}>
                 {pending === "discord" ? <StarLoader size={18} color="var(--cx-ink)" /> : <DiscordGlyph size={18} />}
-                Lanjutkan dengan Discord
+                {tt("Lanjutkan dengan Discord", "Continue with Discord")}
               </button>
             </div>
           )}
 
-          <p className="cx-foot">Dengan melanjutkan, kamu menyetujui Ketentuan &amp; Privasi.</p>
+          <p className="cx-foot">{tt("Dengan melanjutkan, kamu menyetujui Ketentuan & Privasi.", "By continuing, you agree to the Terms & Privacy Policy.")}</p>
         </div>
       </div>
     </div>

@@ -663,21 +663,20 @@ export function MaintenancePage({ progress: progressProp } = {}) {
           <section className="msnow-copy">
             <span className="msnow-eyebrow">
               <span className="msnow-eyebrow-dot" aria-hidden="true" />
-              <span>Pemeliharaan Layanan</span>
+              <span>Service Maintenance</span>
             </span>
 
             <SnowCappedTitle />
 
             <p className="msnow-desc">
-              Kami sedang meningkatkan kualitas dan stabilitas server{" "}
-              <strong>Stream Lossless</strong> agar pemutaran musik tetap jernih
-              tanpa gangguan. Mohon tunggu sebentar, layanan akan segera kembali
-              normal.
+              We&rsquo;re upgrading the quality and stability of our{" "}
+              <strong>Stream Lossless</strong> servers so playback stays crisp
+              and uninterrupted. Please hold on, we&rsquo;ll be right back.
             </p>
 
             <div
               className="msnow-progress-inline"
-              aria-label="Progres pemeliharaan Stream Lossless"
+              aria-label="Stream Lossless maintenance progress"
             >
               <div className="msnow-progress-head">
                 <span className="msnow-progress-label">
@@ -689,7 +688,7 @@ export function MaintenancePage({ progress: progressProp } = {}) {
               <div
                 className="msnow-track"
                 role="progressbar"
-                aria-label="Progres pemeliharaan Stream Lossless"
+                aria-label="Stream Lossless maintenance progress"
                 aria-valuenow={progress}
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -701,7 +700,7 @@ export function MaintenancePage({ progress: progressProp } = {}) {
               </div>
 
               <p className="msnow-eta">
-                Estimasi selesai: {MAINTENANCE_CONFIG.eta}
+                Estimated completion: {MAINTENANCE_CONFIG.eta}
               </p>
             </div>
 
@@ -711,7 +710,7 @@ export function MaintenancePage({ progress: progressProp } = {}) {
               onClick={handleReload}
             >
               <RefreshCw aria-hidden="true" />
-              <span>Muat Ulang</span>
+              <span>Reload</span>
             </button>
           </section>
 

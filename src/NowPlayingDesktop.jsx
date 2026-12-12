@@ -23,6 +23,7 @@ import { openDownload } from "./DownloadSheet.jsx";
 import { openLyricShare } from "./LyricShareSheet.jsx";
 import { useFlacUpgrade } from "./lib/flacUpgrade.js";
 import { PlaybackErrorNotice, useActivePlaybackError } from "./PlaybackErrorNotice.jsx";
+import { AppleQualityPicker, useAppleQualities } from "./AppleQualityPicker.jsx";
 import "./styles/nowplaying-desktop.css";
 
 const COVER_STYLE = { width: "100%", height: "100%" };
@@ -537,6 +538,7 @@ function FullPlayer({ shown, open, originRectRef, onClose }) {
     return undefined;
   }, [open, reduceMotion, originRectRef]);
   const lyricsDisabled = !currentTrack || !currentTrackHasLyrics;
+  const { catalog: appleCatalog } = useAppleQualities(currentTrack);
   const pane = usePaneTransition(view, reduceMotion);
   const autoplayOn = settings.autoplay !== false;
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
@@ -603,7 +605,7 @@ function FullPlayer({ shown, open, originRectRef, onClose }) {
             >
               <div className={`npd-cover ${isPlaying ? "" : "is-paused"}`}>
                 <CoverCrossfade layerKey={coverTrack.cover || `t:${coverTrack.id}`} reduce={reduceMotion}>{cover}</CoverCrossfade>
-                <QualityLine track={currentTrack} visible={view === "controls"} />
+                {!appleCatalog && <QualityLine track={currentTrack} visible={view === "controls"} />}
               </div>
             </div>
           </div>
@@ -660,7 +662,7 @@ function FullPlayer({ shown, open, originRectRef, onClose }) {
 
         <div className="npd-right" style={{ "--dir": pane.dir }}>
           {(view === "controls" || pane.leaving.includes("controls")) && (
-            <ControlsPanel key="controls" leaving={view !== "controls"} track={currentTrack} tx={tx} onClose={onClose} onOpenLyrics={openLyricsAtLine} onNext={goNext} onPrev={goPrev} />
+            <ControlsPanel key="controls" leaving={view !== "controls"} track={currentTrack} appleCatalog={appleCatalog} tx={tx} onClose={onClose} onOpenLyrics={openLyricsAtLine} onNext={goNext} onPrev={goPrev} />
           )}
           {lyricsReady && (
             <LyricsPanel track={currentTrack} active={view === "lyrics"} leaving={view !== "lyrics" && pane.leaving.includes("lyrics")} tx={tx} onOpenProviders={() => setProvidersOpen(true)} />
@@ -793,7 +795,7 @@ function LyricLine({ track, onAlbum, onOpenLyrics }) {
   );
 }
 
-function ScrubRow({ track }) {
+function ScrubRow({ track, appleCatalog, tx }) {
   const { loadingAudio } = usePlayer();
   const { settings } = useUI();
   const { registerFill, registerThumb, registerBuffer, getRatio, onSeekRatio, currentTime, duration } = useScrubberBinding();
@@ -806,14 +808,17 @@ function ScrubRow({ track }) {
         waveformSeed={settings.waveformSeekbar && track ? String(track.id || track.title || "") : null}
       />
       <div className="npd-times">
-        <span>{loadingAudio || failed ? "\u2013\u2013" : formatTime(currentTime)}</span>
-        <span>{loadingAudio || failed ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
+        <span className="npd-time-l">{loadingAudio || failed ? "\u2013\u2013" : formatTime(currentTime)}</span>
+        <span className="npd-time-mid">
+          {appleCatalog && <AppleQualityPicker track={track} catalog={appleCatalog} tx={tx} />}
+        </span>
+        <span className="npd-time-r">{loadingAudio || failed ? "\u2013\u2013" : `-${formatTime(remaining)}`}</span>
       </div>
     </div>
   );
 }
 
-function ControlsPanel({ track, tx, onClose, onOpenLyrics, onNext, onPrev, leaving }) {
+function ControlsPanel({ track, appleCatalog, tx, onClose, onOpenLyrics, onNext, onPrev, leaving }) {
   const { isPlaying, togglePlay, next, prev, room, liked, toggleLike, playSource, isPreviewClip } = usePlayer();
   const { authUser, t, openContextMenu, pushToast, settings } = useUI();
   const { navigate } = useRouter();
@@ -899,7 +904,7 @@ function ControlsPanel({ track, tx, onClose, onOpenLyrics, onNext, onPrev, leavi
 
       <PlaybackErrorNotice />
 
-      <ScrubRow track={track} />
+      <ScrubRow track={track} appleCatalog={appleCatalog} tx={tx} />
 
       <div className="npd-transport">
         <button type="button" className="npd-tbtn is-skip" onClick={handlePrevClick} disabled={locked} aria-label={t("previous")}>

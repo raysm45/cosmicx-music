@@ -4,7 +4,7 @@ import React, { useSyncExternalStore,
 import { io } from "socket.io-client";
 import { Api, SOCKET_ORIGIN, SOCKET_PATH, getAuthToken } from "./lib/api.js";
 import { isImpersonating, exitImpersonate } from "./lib/impersonate.js";
-import { setPreferredAudioFormat, getPreferredAudioFormat, audioFormatFromServed, detectAudioFormat } from "./lib/audioFormat.js";
+import { setPreferredAudioFormat, getPreferredAudioFormat, getPreferredAppleQuality, setPreferredAppleQuality, subscribeAppleQuality, audioFormatFromAppleQuality, audioFormatFromServed, detectAudioFormat } from "./lib/audioFormat.js";
 import { qualityKeys, confirmLossless, forgetQuality } from "./lib/qualityMemory.js";
 import { clamp, uid, debounce, pickBestAudioMatch, trackArtists } from "./lib/utils.js";
 import { makeT } from "./lib/i18n.js";
@@ -688,7 +688,7 @@ function normalizeTrack(raw) {
   if (raw.source === "local") {
     return {
       id: raw.id, videoId: null, title: raw.title,
-      artist: raw.artist || { name: "Perangkat saya" },
+      artist: raw.artist || { name: "My device" },
       album: null, cover: raw.cover || null,
       duration: raw.duration || null, preview: null,
       explicit: false,
@@ -729,7 +729,10 @@ export function PlayerProvider({ children }) {
   const [clipDuration, setClipDuration] = useState(0);
   const [isPreviewClip, setIsPreviewClip] = useState(true);
   const [audioFormat, setAudioFormat] = useState(null);
+  const [appleQuality, setAppleQualityState] = useState(getPreferredAppleQuality);
+  const [switchingQualityId, setSwitchingQualityId] = useState(null);
   const [volume, setVolumeState] = useState(0.7);
+  useEffect(() => subscribeAppleQuality(setAppleQualityState), []);
   const [muted, setMuted] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState("off");
@@ -1643,9 +1646,11 @@ export function PlayerProvider({ children }) {
         const keys = qualityKeys(currentTrack, resolved.videoId);
         const applyServed = (fmt) => {
           setAudioFormat(fmt);
-          if (fmt.codec === "flac") {
+          const aq = getPreferredAppleQuality();
+          const aqIsLossless = !aq || /alac|lossless|flac/i.test(aq);
+          if (fmt.codec === "flac" && aqIsLossless) {
             confirmLossless(resolved.videoId, keys); // simpan badge hanya kalau terbukti lossless
-          } else if (getPreferredAudioFormat() === "flac") {
+          } else if (fmt.codec !== "flac" && getPreferredAudioFormat() === "flac") {
             forgetQuality(keys); // minta lossless tapi dapat fallback: cabut badge lama
           }
         };
@@ -1828,18 +1833,21 @@ export function PlayerProvider({ children }) {
     let stalledTimer = null;
     const clearStalledTimer = () => { if (stalledTimer) { clearTimeout(stalledTimer); stalledTimer = null; } };
 
-    // stage: "media" (elemen <audio> error) | "stall" (macet buffering). Setelah 3x percobaan ulang gagal,
-    // error dinyatakan final -> user melihat penyebabnya (bukan durasi 0:00 yang menggantung).
-    const recoverPlayback = async (stage = "stall", mediaError = null) => {
-      if (recoveringRef.current) return;
-      if (!currentTrack || !srcReadyRef.current) return;
+    // stage: "media" (elemen <audio> error) | "stall" (macet buffering) | "quality" (ganti kualitas Apple).
+    // Setelah 3x percobaan ulang gagal, error dinyatakan final -> user melihat penyebabnya.
+    const recoverPlayback = async (stage = "stall", mediaError = null, opts = {}) => {
+      const isQualitySwitch = stage === "quality";
+      if (recoveringRef.current && !isQualitySwitch) return;
+      if (!currentTrack || (!srcReadyRef.current && !isQualitySwitch)) return;
       const failInfo = { stage, mediaCode: mediaError?.code || 0, message: mediaError?.message || "", attempts: retryCountRef.current };
       if (inRoom) { if (stage === "media") failPlayback(currentTrack, failInfo); return; } // di room tidak ada retry otomatis
-      if (retryCountRef.current >= 3) { failPlayback(currentTrack, failInfo); return; }
+      if (opts.resetRetries) retryCountRef.current = 0;
+      if (!isQualitySwitch && retryCountRef.current >= 3) { failPlayback(currentTrack, failInfo); return; }
+      if (isQualitySwitch && (mixRef.current.active || mixRef.current.starting)) abortMixRef.current?.();
       const epoch = loadEpochRef.current;
       const resumeAt = audio.currentTime || 0;
       recoveringRef.current = true;
-      retryCountRef.current += 1;
+      if (!isQualitySwitch) retryCountRef.current += 1;
       const attempt = retryCountRef.current;
       setLoadingAudio(true);
       let resolveErr = null;
@@ -1848,10 +1856,12 @@ export function PlayerProvider({ children }) {
         const cachedVid = resolvedFullCache.current.get(currentTrack.id);
         if (cachedVid) Api.invalidateStreamTicket(cachedVid);
         if (nextResolvedRef.current?.id === currentTrack.id) nextResolvedRef.current = null;
-        // Jeda singkat bertahap supaya server sempat menyelesaikan transcode/upstream recovery.
-        const backoffMs = attempt === 1 ? 350 : attempt === 2 ? 900 : 1600;
-        await new Promise((r) => setTimeout(r, backoffMs));
-        if (epoch !== loadEpochRef.current) return; // lagu sudah ganti selagi menunggu
+        if (!opts.immediate) {
+          // Jeda singkat bertahap supaya server sempat menyelesaikan transcode/upstream recovery.
+          const backoffMs = attempt === 1 ? 350 : attempt === 2 ? 900 : 1600;
+          await new Promise((r) => setTimeout(r, backoffMs));
+          if (epoch !== loadEpochRef.current) return; // lagu sudah ganti selagi menunggu
+        }
         const resolved = await resolveAudioSrc(currentTrack, { forceFresh: true, onError: (e) => { resolveErr = e; } });
         if (epoch !== loadEpochRef.current) return; // lagu sudah ganti selagi menunggu
         if (!resolved) {
@@ -1861,8 +1871,17 @@ export function PlayerProvider({ children }) {
           });
           return;
         }
+        if (opts.appleEntry) {
+          setAudioFormat(audioFormatFromAppleQuality(opts.appleEntry));
+        } else if (getPreferredAppleQuality()) {
+          setAudioFormat(audioFormatFromServed(resolved.format) || { label: "FLAC", mimeType: "audio/flac", codec: "flac", container: "FLAC" });
+        } else if (resolved.format) {
+          const served = audioFormatFromServed(resolved.format);
+          if (served) setAudioFormat(served);
+        }
         if (resumeAt > 0.5) pendingResumeTimeRef.current = resumeAt;
         audio.src = resolved.src;
+        srcReadyRef.current = true;
         srcAssignedAtRef.current = Date.now();
         lastProgressSampleRef.current = { time: resumeAt > 0.5 ? resumeAt : 0, at: Date.now(), epoch };
         try { audio.load(); } catch {}
@@ -1870,10 +1889,14 @@ export function PlayerProvider({ children }) {
         if (isPlayingRef.current) {
           resumeAudioCtx();
           startPlay(audio, currentTrack);
+        } else {
+          setLoadingAudio(false);
         }
       } catch {
+        setLoadingAudio(false);
       } finally {
         if (epoch === loadEpochRef.current) recoveringRef.current = false;
+        if (isQualitySwitch) setSwitchingQualityId(null);
       }
     };
     recoverPlaybackRef.current = recoverPlayback;
@@ -2070,11 +2093,12 @@ export function PlayerProvider({ children }) {
       return LOCAL_AUDIO_EXT_RE.test(f.name);
     });
     if (!files.length) {
-      pushToast(t("toastNoAudioFilesFound") || "Nggak ada file audio ditemukan di folder itu.");
+      pushToast(t("toastNoAudioFilesFound", "No audio files found in that folder."));
       return;
     }
     setLocalScan({ scanning: true, checked: 0, total: files.length, found: 0 });
     const results = [];
+    const deviceLabel = settings.language === "id" ? "Perangkat saya" : "My device";
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       const url = URL.createObjectURL(file);
@@ -2086,7 +2110,7 @@ export function PlayerProvider({ children }) {
         results.push({
           id: `local-${file.name}-${file.size}-${file.lastModified}`,
           title: nameNoExt || file.name,
-          artist: { name: "Perangkat saya" },
+          artist: { name: deviceLabel },
           cover: null,
           duration,
           localUrl: url,
@@ -2103,8 +2127,10 @@ export function PlayerProvider({ children }) {
       return [...prev, ...results.filter((r) => !knownIds.has(r.id))];
     });
     setLocalScan((s) => ({ ...s, scanning: false }));
-    pushToast(`${results.length} lagu ditemukan (di atas 1 menit)`);
-  }, [pushToast, t]);
+    pushToast(settings.language === "id"
+      ? `${results.length} lagu ditemukan (di atas 1 menit)`
+      : `${results.length} ${results.length === 1 ? "song" : "songs"} found (over 1 minute)`);
+  }, [pushToast, t, settings.language]);
 
   const clearLocalLibrary = useCallback(() => {
     localObjectUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
@@ -2857,10 +2883,24 @@ export function PlayerProvider({ children }) {
   const upNext = useMemo(() => order.slice(posInOrder + 1).map((i) => queueList[i]).filter(Boolean), [order, posInOrder, queueList]);
   const history = useMemo(() => order.slice(0, posInOrder).map((i) => queueList[i]).filter(Boolean), [order, posInOrder, queueList]);
 
+  const selectAppleQuality = useCallback((id, entry = null) => {
+    const nextId = id && typeof id === "string" ? id.trim() || null : null;
+    setPreferredAppleQuality(nextId);
+    nextResolvedRef.current = null;
+    if (!currentTrack || currentTrack.source === "local") return;
+    if (currentTrack.videoId) Api.invalidateStreamTicket(currentTrack.videoId);
+    const cachedVid = resolvedFullCache.current.get(currentTrack.id);
+    if (cachedVid) Api.invalidateStreamTicket(cachedVid);
+    if (inRoom) return;
+    setSwitchingQualityId(nextId || "__auto__");
+    recoverPlaybackRef.current?.("quality", null, { immediate: true, resetRetries: true, appleEntry: entry });
+  }, [currentTrack, inRoom]);
+
   const value = {
     queueList, order, posInOrder, currentTrack, upNext, history,
     currentTrackHasLyrics, playSource,
     isPlaying, duration: clipDuration, isPreviewClip, audioFormat, loadingAudio,
+    appleQuality, switchingQualityId, selectAppleQuality,
     playbackError, retryPlayback, reportPlaybackError,
     isMixing, mixMarkerRatio, mixSeconds,
     volume, muted, shuffle, repeat, liked, playlists,

@@ -599,6 +599,13 @@ const dict = {
     shufflePlay: "Acak & putar",
     trackCountLabel: "lagu",
     minutesLabel: "mnt",
+    airplayUnavailable: "Output perangkat tidak tersedia di browser",
+    collapsePanel: "Tutup panel",
+    expandPanel: "Buka panel",
+    toastNoAudioFilesFound: "Tidak ada file audio ditemukan di folder itu.",
+    search: "Cari",
+    singToggle: "Sing",
+    singLabel: "Sing",
   },
   en: {
     appTagline: "Music Player",
@@ -1195,6 +1202,13 @@ const dict = {
     shufflePlay: "Shuffle & play",
     trackCountLabel: "songs",
     minutesLabel: "min",
+    airplayUnavailable: "Device output isn\u2019t available in this browser",
+    collapsePanel: "Collapse panel",
+    expandPanel: "Expand panel",
+    toastNoAudioFilesFound: "No audio files found in that folder.",
+    search: "Search",
+    singToggle: "Sing",
+    singLabel: "Sing",
   },
 };
 

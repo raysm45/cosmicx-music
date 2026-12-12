@@ -187,10 +187,10 @@ export class ErrorBoundary extends Component {
     return (
       <div className="cosmicx-crash">
         <StarMark size={40} color="var(--ink-faint)" />
-        <div className="title">Ada yang salah di halaman ini</div>
-        <div className="sub">Coba muat ulang. Kalau masih kejadian, kabarin ke kami ya.</div>
+        <div className="title">Something went wrong on this page</div>
+        <div className="sub">Try reloading. If it keeps happening, let us know.</div>
         <button className="cosmicx-btn-primary" onClick={() => { this.setState({ error: null }); window.location.href = "/beranda"; }}>
-          Kembali ke beranda
+          Back to home
         </button>
       </div>
     );
@@ -310,7 +310,7 @@ export function Scrubber({ getRatio, onSeekRatio, registerFill, registerThumb, r
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       onLostPointerCapture={endDrag}
-      role="slider" aria-label="Posisi lagu" aria-busy={showSkeleton || undefined} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((getRatio ? getRatio() : 0) * 100)}
+      role="slider" aria-label="Track position" aria-busy={showSkeleton || undefined} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((getRatio ? getRatio() : 0) * 100)}
     >
       <div className="track">
         {waveformSeed && <WaveformBars seed={waveformSeed} className="wave-bg" />}
@@ -934,7 +934,7 @@ function CardTrackBase({ track, list }) {
     <div className={`cosmicx-card ${blur.className}`} style={blur.style} onContextMenu={(e) => { e.preventDefault(); openContextMenu(e.clientX, e.clientY, items); }}>
       <div className="art-wrap">
         <SmartCover src={track.cover} seed={track.id + track.title} size={140} radius={8} style={{ width: "100%", height: "auto", aspectRatio: "1 / 1" }} />
-        <button className="cosmicx-card-play" onClick={handlePlay} aria-label="Putar">{isCurrent && isPlaying ? <Pause size={16} /> : <Play size={16} />}</button>
+        <button className="cosmicx-card-play" onClick={handlePlay} aria-label="Play">{isCurrent && isPlaying ? <Pause size={16} /> : <Play size={16} />}</button>
       </div>
       <MarqueeText
         as="div" className="title" text={track.title}
@@ -1133,7 +1133,7 @@ function CardAlbumBase({ album }) {
     <div className={`cosmicx-card ${compact ? "is-compact" : ""} ${blur.className}`} onClick={() => navigate("album", { params: { id: album.id } })} style={{ cursor: "pointer", ...blur.style }}>
       <div className="art-wrap">
         <SmartCover src={album.cover} seed={"album" + album.id + album.title} size={compact ? 96 : 220} radius={compact ? 6 : 8} style={{ width: "100%", height: "auto", aspectRatio: "1 / 1" }} />
-        <button className="cosmicx-card-play" onClick={handlePlay} aria-label="Putar album"><Play size={compact ? 13 : 16} /></button>
+        <button className="cosmicx-card-play" onClick={handlePlay} aria-label="Play album"><Play size={compact ? 13 : 16} /></button>
       </div>
       <div className="title">
         {album.explicit && <span className="cosmicx-explicit-badge" title="Explicit">E</span>}
@@ -1212,7 +1212,7 @@ export function HoverRail({ children, className = "", step = 0.86 }) {
         className="cosmicx-hoverrail-btn prev"
         onClick={() => scrollBy(-1)}
         disabled={edge.start}
-        aria-label="Sebelumnya"
+        aria-label="Previous"
       >
         <ChevronLeft size={20} />
       </button>
@@ -1222,7 +1222,7 @@ export function HoverRail({ children, className = "", step = 0.86 }) {
         className="cosmicx-hoverrail-btn next"
         onClick={() => scrollBy(1)}
         disabled={edge.end}
-        aria-label="Berikutnya"
+        aria-label="Next"
       >
         <ChevronRight size={20} />
       </button>
@@ -4911,7 +4911,7 @@ export function Sidebar() {
 
   const chips = [
     ["playlists", tt("Playlist", "Playlists")],
-    ["albums", "Album"],
+    ["albums", tt("Album", "Albums")],
     ["artists", tt("Artis", "Artists")],
   ];
   const showCreateCard = !playlists.length && !query && (filter === "all" || filter === "playlists") && !creating;
@@ -5063,7 +5063,7 @@ export function MobileDock({ onExpandPlayer }) {
   return (
     <div className={`sp-dock ${hasTrack ? "has-track" : ""}`}>
       {hasTrack && <MiniPlayer onExpand={onExpandPlayer} />}
-      <nav className="sp-tabbar" aria-label="Navigasi utama">
+      <nav className="sp-tabbar" aria-label="Main navigation">
         {tabItems.map(({ route, labelKey, icon: Icon }) => {
           const active = name === route;
           return (
@@ -5098,7 +5098,7 @@ export function TopBar({ isMobile }) {
       <div className={`sp-topbar ${scrolled ? "scrolled" : ""}`}>
         {isRoot ? (
           authUser ? (
-            <Link to="settings" className="sp-topbar-avatar" aria-label={resolveDisplayName(authUser) || "Akun"}><Avatar user={authUser} /></Link>
+            <Link to="settings" className="sp-topbar-avatar" aria-label={resolveDisplayName(authUser) || "Account"}><Avatar user={authUser} /></Link>
           ) : (
             <AnimatedLogo size={30} />
           )

@@ -238,7 +238,7 @@ export function ArtistPage() {
     const path = `/artist/${encodeURIComponent(params.id)}`;
     setSeo({
       title: `${artist.name} | cosmicx Music`,
-      description: `${artist.name} di cosmicx Music. Dengarkan lagu terpopuler, album, dan single dari ${artist.name}.`,
+      description: `${artist.name} on cosmicx Music. Listen to top songs, albums, and singles by ${artist.name}.`,
       path, image: artist.image || artist.banner || null, type: "profile",
       jsonLd: { "@context": "https://schema.org", "@type": "MusicGroup", name: artist.name, url: SITE_URL + path, ...(artist.image ? { image: artist.image } : {}) },
     });
@@ -555,8 +555,8 @@ export function AlbumPage() {
     const path = `/album/${encodeURIComponent(params.id)}`;
     const by = album.artist?.name || "";
     setSeo({
-      title: by ? `${album.title} - Album oleh ${by} | cosmicx Music` : `${album.title} | cosmicx Music`,
-      description: `Dengarkan ${album.title}${by ? ` oleh ${by}` : ""} di cosmicx Music${album.tracks?.length ? `. ${album.tracks.length} lagu.` : "."}`,
+      title: by ? `${album.title} - Album by ${by} | cosmicx Music` : `${album.title} | cosmicx Music`,
+      description: `Listen to ${album.title}${by ? ` by ${by}` : ""} on cosmicx Music${album.tracks?.length ? `. ${album.tracks.length} songs.` : "."}`,
       path, image: album.cover || null, type: "music.album",
       jsonLd: { "@context": "https://schema.org", "@type": "MusicAlbum", name: album.title, url: SITE_URL + path, ...(by ? { byArtist: { "@type": "MusicGroup", name: by } } : {}), ...(album.cover ? { image: album.cover } : {}), ...(album.tracks?.length ? { numTracks: album.tracks.length } : {}) },
     });

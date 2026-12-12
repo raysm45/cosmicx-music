@@ -387,23 +387,23 @@ export function ServerDownPage({ eta = "± 5 jam", updatedAt = "13:30:00 WIB" } 
 
         <div className="status-badge">
           <span className="dot-indicator"></span>
-          Outage Terdeteksi
+          Outage Detected
         </div>
 
-        <h1>Server Sedang Gangguan</h1>
+        <h1>Server Unavailable</h1>
 
         <p className="description">
-          Layanan kami saat ini sedang tidak bisa menghubungi server.
-          kami sedang bekerja keras untuk memulihkan layanan secepat mungkin.
+          We&rsquo;re currently unable to reach the server.
+          We&rsquo;re working to restore service as quickly as possible.
         </p>
         <p className="description-sub">
-          Mohon maaf atas ketidaknyamanan yang ditimbulkan.
+          Sorry for the inconvenience.
         </p>
 
         <div className="divider"></div>
 
         <div className="simulation-panel">
-          <div className="simulation-header">Menghubungi Server...</div>
+          <div className="simulation-header">Reconnecting to Server...</div>
           <div className="server-labels">
             <span className="server-label">
               <span className="status-dot error"></span> Player
@@ -441,14 +441,14 @@ export function ServerDownPage({ eta = "± 5 jam", updatedAt = "13:30:00 WIB" } 
         <div className="info-grid">
           <div className="info-item">
             <div className="label">Status</div>
-            <div className="value">⚠ Tidak Tersedia</div>
+            <div className="value">⚠ Unavailable</div>
           </div>
           <div className="info-item">
-            <div className="label">Estimasi Pemulihan</div>
+            <div className="label">Estimated Recovery</div>
             <div className="value">{eta}</div>
           </div>
           <div className="info-item">
-            <div className="label">Terakhir Update</div>
+            <div className="label">Last Updated</div>
             <div className="value">{updatedAt}</div>
           </div>
         </div>
@@ -459,19 +459,19 @@ export function ServerDownPage({ eta = "± 5 jam", updatedAt = "13:30:00 WIB" } 
               <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
               <path d="M21 3v5h-5" />
             </svg>
-            Muat Ulang
+            Reload
           </button>
           <a href="mailto:sultansyamsuddin1@gmail.com" className="btn btn-primary">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
               <path d="M22 6l-10 7L2 6" />
             </svg>
-            Hubungi Support
+            Contact Support
           </a>
         </div>
 
         <div className="footer">
-          &copy; 2025 Cosmicx Music &mdash; Semua hak dilindungi
+          &copy; 2025 Cosmicx Music &mdash; All rights reserved
         </div>
       </div>
     </div>

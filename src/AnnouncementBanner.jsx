@@ -173,7 +173,7 @@ function AnnouncementBannerInner({ standalone = false }) {
           type="button"
           className="cx-ann-close"
           onClick={handleDismiss}
-          aria-label="Tutup pengumuman"
+          aria-label="Close announcement"
         >
           <X aria-hidden="true" />
         </button>
