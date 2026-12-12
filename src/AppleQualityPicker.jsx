@@ -4,6 +4,10 @@ import { createPortal } from "react-dom";
 import { Check, RefreshCw } from "lucide-react";
 import { usePlayer, useUI } from "./context.jsx";
 import { Api } from "./lib/api.js";
+import { applyLiquidFilter, supportsRefraction } from "./lib/liquidGlass.js";
+import { LiquidFilter } from "./lib/LiquidFilter.jsx";
+import { LosslessMark } from "./LosslessBadge.jsx";
+import "./styles/apple-quality.css";
 
 function trackQueryArgs(track) {
   if (!track || track.source === "local") return null;
@@ -182,14 +186,17 @@ function CodecBadgeMini({ kind, compact = false }) {
   );
 }
 
-export function AppleQualityPicker({ track, catalog, tx }) {
+export function AppleQualityPicker({ track, catalog, tx, variant = "desktop" }) {
   const { appleQuality, switchingQualityId, selectAppleQuality, room } = usePlayer();
   const { settings } = useUI();
   const en = settings?.language !== "id";
+  const isMobile = variant === "mobile";
   const [open, setOpen] = useState(false);
   const pillRef = useRef(null);
   const popRef = useRef(null);
   const [pos, setPos] = useState(null);
+  const refract = supportsRefraction();
+  const [lg, setLg] = useState("off");
 
   const qualities = catalog?.qualities || [];
   const activeItem = useMemo(() => {
@@ -208,8 +215,9 @@ export function AppleQualityPicker({ track, catalog, tx }) {
     setOpen(false);
   }, [track?.id]);
 
+  // Anchor position on desktop (mobile uses centered modal CSS).
   useLayoutEffect(() => {
-    if (!open) { setPos(null); return undefined; }
+    if (!open || isMobile) { setPos(null); return undefined; }
     const updatePos = () => {
       const pill = pillRef.current;
       if (!pill) return;
@@ -219,7 +227,6 @@ export function AppleQualityPicker({ track, catalog, tx }) {
       const margin = 14;
       let left = r.left + r.width / 2 - popW / 2;
       left = Math.max(margin, Math.min(window.innerWidth - popW - margin, left));
-      // Prefer opening centered/above the pill (matching Apple Music reference), clamped inside viewport.
       let top = r.top - popH - 12;
       if (top < margin) {
         top = Math.max(margin, Math.min(window.innerHeight - popH - margin, (window.innerHeight - popH) / 2));
@@ -233,7 +240,36 @@ export function AppleQualityPicker({ track, catalog, tx }) {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", updatePos);
     };
-  }, [open, qualities.length, activeItem?.id]);
+  }, [open, isMobile, qualities.length, activeItem?.id]);
+
+  // Exact same SVG displacement-refraction Liquid Glass engine as desktop PlayerBar (.cosmicx-player).
+  useEffect(() => {
+    if (!open || !refract) { setLg("off"); return undefined; }
+    const el = popRef.current;
+    if (!el) { setLg("off"); return undefined; }
+    let tm = 0;
+    const regen = () => {
+      const flt = el.querySelector("#lg-qpop");
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (!flt || w < 8 || h < 8) return;
+      const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 26;
+      applyLiquidFilter(flt, w, h, r);
+      setLg("ready");
+    };
+    const raf = requestAnimationFrame(regen);
+    const onSize = () => {
+      clearTimeout(tm);
+      tm = setTimeout(regen, 100);
+    };
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onSize) : null;
+    if (ro) ro.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(tm);
+      if (ro) ro.disconnect();
+    };
+  }, [open, refract, qualities.length, activeItem?.id, pos?.width]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -279,101 +315,151 @@ export function AppleQualityPicker({ track, catalog, tx }) {
     selectAppleQuality(q.id, q);
   };
 
+  const mobileKindCls = activeKind === "atmos"
+    ? "is-atmos has-ico"
+    : activeKind === "hires"
+      ? "is-hires has-ico"
+      : activeKind === "lossless"
+        ? "is-lossless has-ico"
+        : "";
+
+  const trigger = isMobile ? (
+    <button
+      ref={pillRef}
+      type="button"
+      className={`cosmicx-quality ${mobileKindCls} ${isSwitching ? "is-switching" : ""}`}
+      onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
+      onPointerDown={(e) => e.stopPropagation()}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-label={tx ? tx("Kualitas audio", "Audio quality") : "Audio quality"}
+      title={formatPrimaryLabel(activeItem)}
+    >
+      {isSwitching
+        ? <RefreshCw size={11} className="npd-spin" />
+        : (activeKind === "lossless" || activeKind === "hires" || activeKind === "atmos")
+          ? <LosslessMark className="q-ico" />
+          : null}
+      <span className="m">{badgeLabelFor(activeKind)}</span>
+    </button>
+  ) : (
+    <button
+      ref={pillRef}
+      type="button"
+      className={`npd-qpill ${open ? "is-open" : ""} ${isSwitching ? "is-switching" : ""}`}
+      onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
+      onPointerDown={(e) => e.stopPropagation()}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-label={tx ? tx("Kualitas audio", "Audio quality") : "Audio quality"}
+      title={formatPrimaryLabel(activeItem)}
+    >
+      {isSwitching
+        ? <RefreshCw size={11} className="npd-spin" />
+        : activeKind === "atmos"
+          ? <IconDolby size={12} />
+          : (activeKind === "lossless" || activeKind === "hires")
+            ? <IconLosslessWave size={15} />
+            : <IconAac size={11} />}
+      <span>{badgeLabelFor(activeKind)}</span>
+    </button>
+  );
+
   return (
     <>
-      <button
-        ref={pillRef}
-        type="button"
-        className={`npd-qpill ${open ? "is-open" : ""} ${isSwitching ? "is-switching" : ""}`}
-        onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
-        onPointerDown={(e) => e.stopPropagation()}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={tx ? tx("Kualitas audio", "Audio quality") : "Audio quality"}
-        title={formatPrimaryLabel(activeItem)}
-      >
-        {isSwitching
-          ? <RefreshCw size={11} className="npd-spin" />
-          : activeKind === "atmos"
-            ? <IconDolby size={12} />
-            : (activeKind === "lossless" || activeKind === "hires")
-              ? <IconLosslessWave size={15} />
-              : <IconAac size={11} />}
-        <span>{badgeLabelFor(activeKind)}</span>
-      </button>
+      {trigger}
 
       {open && createPortal(
-        <div
-          ref={popRef}
-          className="npd-qpop"
-          role="dialog"
-          aria-label={tx ? tx("Pilih kualitas audio", "Select audio quality") : "Select audio quality"}
-          style={pos ? { left: pos.left, top: pos.top, width: pos.width } : { opacity: 0, pointerEvents: "none" }}
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="npd-qpop-head">
-            <CodecBadgeMini kind={activeKind} />
-            <div className="npd-qpop-title">{formatPrimaryLabel(activeItem)}</div>
+        <>
+          {isMobile && (
+            <div
+              className="npd-qpop-backdrop"
+              onClick={(e) => { e.stopPropagation(); setOpen(false); }}
+              onPointerDown={(e) => e.stopPropagation()}
+            />
+          )}
+          <div
+            ref={popRef}
+            className={`npd-qpop ${isMobile ? "is-mobile" : ""} ${lg === "ready" ? "lg-ready" : ""}`}
+            role="dialog"
+            aria-modal={isMobile ? "true" : undefined}
+            aria-label={tx ? tx("Pilih kualitas audio", "Select audio quality") : "Select audio quality"}
+            style={!isMobile ? (pos ? { left: pos.left, top: pos.top, width: pos.width } : { opacity: 0, pointerEvents: "none" }) : undefined}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {refract && (
+              <svg width="0" height="0" style={{ position: "absolute", pointerEvents: "none" }} aria-hidden="true" focusable="false">
+                <defs><LiquidFilter id="lg-qpop" /></defs>
+              </svg>
+            )}
+            <span className="lg-warp" aria-hidden="true" />
+            <span className="lg-rim lg-rim-screen" aria-hidden="true" />
+            <span className="lg-rim lg-rim-overlay" aria-hidden="true" />
 
-            <div className="npd-qpop-meta">
-              <span className="k">{en ? "Playback method" : "Metode putar"}</span>
-              <span className="v">{playbackMethod}</span>
-              {activeBitrate && (
-                <>
-                  <span className="k">{en ? "Bitrate" : "Bitrate"}</span>
-                  <span className="v">{activeBitrate}</span>
-                </>
-              )}
-              {Number(activeItem.channels) > 0 && (
-                <>
-                  <span className="k">{en ? "Channels" : "Saluran"}</span>
-                  <span className="v">{activeItem.channels}</span>
-                </>
-              )}
+            <div className="npd-qpop-head">
+              <CodecBadgeMini kind={activeKind} />
+              <div className="npd-qpop-title">{formatPrimaryLabel(activeItem)}</div>
+
+              <div className="npd-qpop-meta">
+                <span className="k">{en ? "Playback method" : "Metode putar"}</span>
+                <span className="v">{playbackMethod}</span>
+                {activeBitrate && (
+                  <>
+                    <span className="k">{en ? "Bitrate" : "Bitrate"}</span>
+                    <span className="v">{activeBitrate}</span>
+                  </>
+                )}
+                {Number(activeItem.channels) > 0 && (
+                  <>
+                    <span className="k">{en ? "Channels" : "Saluran"}</span>
+                    <span className="v">{activeItem.channels}</span>
+                  </>
+                )}
+              </div>
+
+              {activeNote && <p className="npd-qpop-note">{activeNote}</p>}
             </div>
 
-            {activeNote && <p className="npd-qpop-note">{activeNote}</p>}
-          </div>
+            <div className="npd-qpop-sep" />
+            <div className="npd-qpop-sec">{en ? "Switch quality" : "Ganti kualitas"}</div>
 
-          <div className="npd-qpop-sep" />
-          <div className="npd-qpop-sec">{en ? "Switch quality" : "Ganti kualitas"}</div>
-
-          <div className="npd-qpop-list cosmicx-scroll" role="menu">
-            {qualities.map((q) => {
-              const kind = classifyQuality(q);
-              const isActive = q.id === activeItem.id;
-              const isItemSwitching = switchingQualityId === q.id;
-              const sub = formatSubline(q);
-              return (
-                <button
-                  key={q.id}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={isActive}
-                  disabled={!!room}
-                  className={`npd-qpop-row ${isActive ? "is-active" : ""}`}
-                  onClick={() => handlePick(q)}
-                >
-                  <span className="npd-qpop-ico">
-                    <CodecBadgeMini kind={kind} compact />
-                  </span>
-                  <span className="npd-qpop-txt">
-                    <span className="t">{formatPrimaryLabel(q)}</span>
-                    {sub && <span className="s">{sub}</span>}
-                  </span>
-                  <span className="npd-qpop-end" aria-hidden="true">
-                    {isItemSwitching
-                      ? <RefreshCw size={14} className="npd-spin" />
-                      : isActive
-                        ? <Check size={15} strokeWidth={2.4} />
-                        : null}
-                  </span>
-                </button>
-              );
-            })}
+            <div className="npd-qpop-list cosmicx-scroll" role="menu">
+              {qualities.map((q) => {
+                const kind = classifyQuality(q);
+                const isActive = q.id === activeItem.id;
+                const isItemSwitching = switchingQualityId === q.id;
+                const sub = formatSubline(q);
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={isActive}
+                    disabled={!!room}
+                    className={`npd-qpop-row ${isActive ? "is-active" : ""}`}
+                    onClick={() => handlePick(q)}
+                  >
+                    <span className="npd-qpop-ico">
+                      <CodecBadgeMini kind={kind} compact />
+                    </span>
+                    <span className="npd-qpop-txt">
+                      <span className="t">{formatPrimaryLabel(q)}</span>
+                      {sub && <span className="s">{sub}</span>}
+                    </span>
+                    <span className="npd-qpop-end" aria-hidden="true">
+                      {isItemSwitching
+                        ? <RefreshCw size={14} className="npd-spin" />
+                        : isActive
+                          ? <Check size={15} strokeWidth={2.4} />
+                          : null}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>,
+        </>,
         document.body
       )}
     </>

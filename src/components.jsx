@@ -32,6 +32,7 @@ import { openDownload } from "./DownloadSheet.jsx";
 import { openLyricShare } from "./LyricShareSheet.jsx";
 import { useFlacUpgrade } from "./lib/flacUpgrade.js";
 import { PlaybackErrorNotice, PlaybackErrorInline, useActivePlaybackError } from "./PlaybackErrorNotice.jsx";
+import { AppleQualityPicker, useAppleQualities } from "./AppleQualityPicker.jsx";
 import { registerNowPlayingSheet, sheetPeekStart, sheetPeekMove, sheetPeekEnd } from "./lib/sheetPeek.js";
 import { MeshGradient, useCoverPalette } from "./lib/MeshGradient.jsx";
 export function resolveAvatarUrl(user) {
@@ -2756,6 +2757,7 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
   const lyricsDisabled = !currentTrack || !currentTrackHasLyrics;
   const formatLabel = audioFormat && audioFormat !== "unavailable" ? audioFormat.label : null;
   const { format: techFormat } = useReconciledFormat(currentTrack);
+  const { catalog: appleCatalog } = useAppleQualities(currentTrack);
   const formatBadge = formatLabel ? formatBadgeText(formatLabel, techFormat) : null;
   const tx = (idText, enText) => (settings.language === "en" ? enText : idText);
   const qualityInfo = qualityDialogInfo(techFormat, formatLabel, settings.language === "en" ? "en" : "id");
@@ -3160,7 +3162,9 @@ export function NowPlayingSheet({ open, onClose, onOpenQueue }) {
                   waveformSeed={settings.waveformSeekbar && currentTrack ? String(currentTrack.id || currentTrack.title || "") : null}
                 />
                 <NpxRemaining loading={loadingAudio || playFailed} duration={duration} />
-                {!isPreviewClip && <QualityPill track={currentTrack} fallbackLabel={formatLabel} onClick={() => setQualityOpen(true)} />}
+                {!isPreviewClip && (appleCatalog
+                  ? <AppleQualityPicker track={currentTrack} catalog={appleCatalog} tx={tx} variant="mobile" />
+                  : <QualityPill track={currentTrack} fallbackLabel={formatLabel} onClick={() => setQualityOpen(true)} />)}
               </div>
               <NpxTransport />
               <VolumeControl showEndIcon coneAtZero />
